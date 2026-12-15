@@ -31,3 +31,6 @@ data/traces/
 
 # OS
 .DS_Store
+
+# Assistant working-notes pointer; conventions live in docs/conventions/ (committed).
+CLAUDE.md
