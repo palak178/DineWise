@@ -1,0 +1,100 @@
+[project]
+name = "dinewise"
+version = "0.1.0"
+description = "Agentic restaurant planner for San Francisco: KB retrieval first, live web to fill gaps, evidence-checked recommendations with a readable trace."
+requires-python = ">=3.12"
+
+dependencies = [
+    # API + validation
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    # Orchestration (graph only; model calls go through LiteLLM inside nodes)
+    "langgraph>=0.2.50",
+    "langgraph-checkpoint-sqlite>=2.0",
+    # Provider-agnostic model gateway
+    "litellm>=1.55",
+    # Persistence: Neon PostgreSQL in production, pgvector for semantic search,
+    # Postgres FTS (tsvector/GIN) for keyword search. Local dev uses the same engine
+    # via the pgvector/pgvector Docker image, so dev and prod differ only by URL.
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "pgvector>=0.3.6",
+    "alembic>=1.14",
+    "greenlet>=3.1",  # required by SQLAlchemy's async bridge
+    # Embeddings: local and free, so evals stay offline and reproducible
+    "fastembed>=0.4",
+    # Ingest
+    "httpx>=0.28",
+    "beautifulsoup4>=4.12",
+    "lxml>=5.3",
+    # Config + misc
+    "pyyaml>=6.0",
+    "tenacity>=9.0",
+    "python-dateutil>=2.9",
+    # UI (thin HTTP client over the API)
+    "streamlit>=1.40",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "respx>=0.21",
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "types-pyyaml",
+    "types-beautifulsoup4",
+    "types-python-dateutil",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dinewise"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --strict-markers"
+markers = [
+    "needs_llm: requires a live LLM API key; skipped by default",
+    "needs_db: requires a reachable PostgreSQL with pgvector; skipped by default",
+    "needs_network: requires outbound network access; skipped by default",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    # This codebase carries a lot of prose in docstrings explaining *why* a decision was
+    # made, and that prose uses en dashes deliberately. The rule exists to catch homoglyph
+    # attacks in identifiers, which these are not.
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # PEP 695 `class Provenanced[T]` would be tidier, but Pydantic's generic-model support
+    # is better exercised with the explicit `Generic[T]` form, and ruff flags the rewrite
+    # as unsafe. Not worth the risk on a type the whole KB depends on.
+    "UP046",
+]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["dinewise"]
+mypy_path = "src"
+strict = true
+warn_return_any = true
+disallow_untyped_defs = true
+# Third-party stubs we accept as untyped
+[[tool.mypy.overrides]]
+module = ["fastembed.*", "litellm.*", "langgraph.*", "streamlit.*", "pgvector.*"]
+ignore_missing_imports = true

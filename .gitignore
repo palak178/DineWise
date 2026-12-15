@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.local
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local database attempts (we use Docker Compose / Neon, never an in-tree cluster)
+.pgdata/
+.pgsock/
+
+# Embedding model cache (FastEmbed downloads ~130MB on first use)
+.fastembed_cache/
+
+# Raw crawl artifacts: large, regenerable, and some pages' terms discourage
+# redistribution. The *derived* KB and its exported sample are committed instead.
+data/raw/
+data/html_cache/
+
+# Run artifacts. A curated, annotated golden trace is committed under docs/ instead.
+data/traces/
+*.log
+
+# OS
+.DS_Store

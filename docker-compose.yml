@@ -1,0 +1,89 @@
+# Local development stack.
+#
+# Production uses Neon for the database and Railway for the two app services; this file
+# exists so the whole system — including evals — can be run and reproduced offline, which
+# the committed SQLite file used to provide before the move to PostgreSQL.
+#
+#   docker compose up -d db        # just the database
+#   docker compose up --build      # database + API + UI
+#
+# The database image is pinned to pgvector/pgvector so the extension is present on first
+# boot; a plain postgres image would need the extension compiled in, and discovering that
+# at `CREATE EXTENSION` time is a waste of an afternoon.
+
+name: dinewise
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: dinewise-db
+    environment:
+      POSTGRES_USER: dinewise
+      POSTGRES_PASSWORD: dinewise
+      POSTGRES_DB: dinewise
+      # Deterministic collation: text ordering differs between locales, and an FTS or
+      # ORDER BY that changes behaviour between a laptop and CI is a bad afternoon.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      # 5433 on the host so this never collides with a local PostgreSQL on 5432.
+      - "5433:5432"
+    volumes:
+      - dinewise_pgdata:/var/lib/postgresql/data
+      # Seed data and extension bootstrap, applied on first initialisation only.
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Depends on the extension, not merely on the server accepting connections, so
+      # `depends_on: service_healthy` means "actually usable".
+      test:
+        - CMD-SHELL
+        - pg_isready -U dinewise -d dinewise && psql -U dinewise -d dinewise -tAc "SELECT 1 FROM pg_extension WHERE extname='vector'" | grep -q 1
+      interval: 3s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: dinewise-api
+    environment:
+      ENVIRONMENT: local
+      DATABASE_URL: postgresql+asyncpg://dinewise:dinewise@db:5432/dinewise
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health', timeout=4).status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    container_name: dinewise-ui
+    environment:
+      # The UI is a thin HTTP client. It never touches the database or the agents directly,
+      # because the brief requires inputs to pass "through a backend you build".
+      BACKEND_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  dinewise_pgdata:
