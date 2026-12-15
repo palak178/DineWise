@@ -30,7 +30,18 @@ now been made** — see WS-9 below for measured per-step latencies.
 | 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Palak runs `docker compose up -d db`, or supplies Neon. |
 | 4 | **PostgreSQL cannot run locally in the sandbox** | A local cluster was attempted as a Docker workaround; `initdb` fails at `shmget` because SysV shared memory is denied. Also, pgvector is not installed in the Homebrew PostgreSQL 16. | Same as above. Documented so the attempt is not repeated. |
 | 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
-| 6 | **The supplied Neon endpoint hostname does not resolve** | Same impact as blocker 2. | `ep-young-scene-awdmmauj-pooler.c-12.us-east-1.aws.neon.tech` returns no DNS record, and neither do the `-pooler`-without-`c-12` or direct-endpoint variants. **This is not a sandbox restriction** — `neon.tech` and `api.groq.com` both resolve from the same shell, and the Groq and Gemini API calls above went out over that network. Needs the string re-copied from the Neon console, or confirmation that the project and endpoint still exist. |
+| 6 | **The supplied Neon endpoint hostname does not resolve** | Same impact as blocker 2. | `ep-young-scene-awdmmauj-pooler.c-12.us-east-1.aws.neon.tech` has no DNS record, and neither do the `-pooler`-without-`c-12` or direct-endpoint variants. Needs the string re-copied from the Neon console, or confirmation that the project and endpoint still exist. |
+| 7 | **The sandbox cannot make a direct TCP/DNS connection at all** | Independent of blocker 6: even a valid PostgreSQL hostname cannot be reached from a sandboxed shell. HTTPS works because it goes through a filtering proxy that resolves on the caller's behalf; `asyncpg` opens a raw socket and resolves itself, so it gets `gaierror`. | Database verification has to run from an unsandboxed shell. Recorded because it also determines what CI can and cannot prove locally. |
+
+**A correction, kept rather than overwritten.** Blocker 6 was first recorded with the
+evidence *"this is not a sandbox restriction — `neon.tech` and `api.groq.com` both resolve
+from the same shell."* That evidence was wrong. Inside the sandbox
+`socket.getaddrinfo` fails for **every** host including `api.groq.com`, which the live model
+calls above had just succeeded against over HTTPS — so the comparison proved nothing, and the
+conclusion was right by accident. Re-run from an unsandboxed shell, `neon.tech` resolves to
+`104.18.22.51` while all three endpoint variants still return `gaierror`, which is what
+actually supports the blocker. Left in the file because a conclusion that happened to be
+correct on bad evidence is the kind of thing this ledger exists to catch.
 
 None of these were worked around with fabricated data or mocked results presented as real.
 
