@@ -282,22 +282,15 @@ def test_find_unknown_entities_ignores_known_neighborhoods() -> None:
 
 
 def _voice_exemplars() -> list[str]:
-    """The blockquoted exemplar blocks from prompts/voice.md."""
-    from pathlib import Path
+    """The blockquoted exemplar blocks from prompts/voice.md.
 
-    text = (Path(__file__).parents[2] / "prompts" / "voice.md").read_text(encoding="utf-8")
-    body = text.split("## Three exemplars", 1)[1].split("## Notes for whoever", 1)[0]
-    blocks: list[list[str]] = []
-    current: list[str] = []
-    for line in body.splitlines():
-        if line.startswith(">"):
-            current.append(line.lstrip("> ").rstrip())
-        elif current:
-            blocks.append(current)
-            current = []
-    if current:
-        blocks.append(current)
-    return [" ".join(b).strip() for b in blocks if " ".join(b).strip()]
+    Imported from `dinewise.llm.voice` rather than reimplemented here: this test's whole
+    purpose is that the voice spec and the citation gate agree, which a second private
+    parser would quietly undermine.
+    """
+    from dinewise.llm.voice import parse_exemplars
+
+    return parse_exemplars()
 
 
 def test_the_voice_file_actually_contains_three_exemplars() -> None:

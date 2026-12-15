@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import functools
 from enum import StrEnum
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     openai_api_key: str | None = None
     gemini_api_key: str | None = None
+    groq_api_key: str | None = None
     azure_api_key: str | None = None
 
     # ---- Web search -----------------------------------------------------------------
@@ -89,6 +90,28 @@ class Settings(BaseSettings):
         description="'replay' (deterministic, default), 'record', or 'live'.",
     )
 
+    LIBPQ_ONLY_PARAMS: ClassVar[frozenset[str]] = frozenset(
+        {
+            "sslmode",
+            "channel_binding",
+            "sslrootcert",
+            "sslcert",
+            "sslkey",
+            "target_session_attrs",
+            "connect_timeout",
+            "application_name",
+            "options",
+            "gssencmode",
+        }
+    )
+    """Query parameters libpq understands and asyncpg does not.
+
+    Neon hands out `?sslmode=require&channel_binding=require` and asyncpg raises
+    `connect() got an unexpected keyword argument 'sslmode'` on it - a confusing failure,
+    because the URL is perfectly valid and works in psql. TLS is configured through
+    `engine_kwargs()` instead, which is where asyncpg actually wants it.
+    """
+
     @field_validator("database_url")
     @classmethod
     def _normalise_driver(cls, v: str) -> str:
@@ -97,6 +120,11 @@ class Settings(BaseSettings):
         Neon's console shows `postgresql://...`; Railway and some tools emit `postgres://`.
         Both work with psycopg but silently select the *sync* driver under SQLAlchemy, which
         then fails at the first `await`. Normalising here is cheaper than diagnosing that.
+
+        libpq-only query parameters are also stripped - see `LIBPQ_ONLY_PARAMS`. Dropping
+        `sslmode=require` does NOT weaken the connection: `engine_kwargs()` passes
+        `ssl="require"` to asyncpg for any Neon host, which is the same guarantee expressed
+        in the way this driver accepts. A test asserts that pairing so the two cannot drift.
         """
         if v.startswith("postgres://"):
             v = "postgresql://" + v[len("postgres://") :]
@@ -106,7 +134,16 @@ class Settings(BaseSettings):
             raise ValueError(
                 f"database_url must be a PostgreSQL URL, got {v.split('://')[0]!r}://..."
             )
-        return v
+
+        base, sep, query = v.partition("?")
+        if not sep:
+            return v
+        kept = [
+            pair
+            for pair in query.split("&")
+            if pair and pair.split("=", 1)[0].lower() not in cls.LIBPQ_ONLY_PARAMS
+        ]
+        return f"{base}?{'&'.join(kept)}" if kept else base
 
     @field_validator("cassette_mode")
     @classmethod
@@ -138,8 +175,30 @@ class Settings(BaseSettings):
     @property
     def llm_configured(self) -> bool:
         return any(
-            (self.anthropic_api_key, self.openai_api_key, self.gemini_api_key, self.azure_api_key)
+            (
+                self.anthropic_api_key,
+                self.openai_api_key,
+                self.gemini_api_key,
+                self.groq_api_key,
+                self.azure_api_key,
+            )
         )
+
+    @property
+    def configured_providers(self) -> tuple[str, ...]:
+        """Which providers have a key, in the order profiles should be preferred.
+
+        Used to pick a default `active_profile` when the configured one has no key, so a
+        checkout with a Groq key but an Anthropic profile degrades to something that works
+        instead of failing at the first call with a confusing auth error.
+        """
+        present = {
+            "anthropic": self.anthropic_api_key,
+            "openai": self.openai_api_key,
+            "gemini": self.gemini_api_key,
+            "groq": self.groq_api_key,
+        }
+        return tuple(name for name, key in present.items() if key)
 
     @computed_field  # type: ignore[prop-decorator]
     @property

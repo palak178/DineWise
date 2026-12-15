@@ -18,27 +18,54 @@
 version: 1
 
 # Which profile is live. Override with MODEL_PROFILE in the environment.
-active_profile: anthropic
+#
+# `groq` rather than `gemini`, on measured grounds rather than preference. Both were probed
+# with a real structured-output call (`scripts/probe_models.py`, 2026-12-15):
+#
+#   groq    openai/gpt-oss-20b     OK  1.2s      gemini  gemini-3.5-flash-lite  OK   4.4s
+#           openai/gpt-oss-120b    OK  0.8s              gemini-3.6-flash       OK  24.8s
+#           qwen/qwen3.8-27b       OK  0.3s              gemini-3.5-flash       OK  33.5s
+#           allam-2-7b             OK  0.4s              gemini-pro-latest      429 quota
+#
+# The eval suite makes several model calls per case across 46 cases, so a 20-40x latency
+# difference is the difference between a suite that runs in minutes and one that runs in
+# hours. Groq also had no quota rejections where Gemini's pro tier returned 429 outright.
+active_profile: groq
 
 profiles:
-  # Fully specified. Model ids verified against the provider's current list.
-  anthropic:
-    small: anthropic/claude-haiku-5-5
-    mid: anthropic/claude-sonnet-5-5
-    large: anthropic/claude-opus-5-5
+  # MEASURED. Every id below returned valid schema-conforming JSON on a real call.
+  groq:
+    small: groq/openai/gpt-oss-20b
+    mid: groq/openai/gpt-oss-120b
+    large: groq/openai/gpt-oss-120b
+    # NOTE the honest limitation: Groq's catalogue on this account tops out at gpt-oss-120b,
+    # so `mid` and `large` resolve to the same model and the tier ladder has no real top
+    # step. The verifier is therefore NOT running on a stronger model than the writer, which
+    # is a departure from the design intent recorded under `verifier` below. Recorded rather
+    # than hidden; the judge override further down is what keeps the eval honest regardless.
 
-  # TEMPLATES - the tier mapping is the considered part; the concrete ids below must be
-  # confirmed against the provider's current model list before use rather than trusted from
-  # this file. Guessing a model id produces a 404 at the first call, which is a cheap failure
-  # but a confusing one.
-  openai:
-    small: openai/gpt-5-mini        # confirm id
-    mid: openai/gpt-5               # confirm id
-    large: openai/gpt-5             # confirm id
+  # MEASURED, and usable - slower, with a hard limitation at the top tier.
   gemini:
-    small: gemini/gemini-2.5-flash  # confirm id
-    mid: gemini/gemini-2.5-pro      # confirm id
-    large: gemini/gemini-2.5-pro    # confirm id
+    small: gemini/gemini-3.5-flash-lite
+    mid: gemini/gemini-3.6-flash
+    large: gemini/gemini-3.5-flash
+    # `large` is a flash model because every pro-tier id on this key returns 429 "exceeded
+    # your current quota" (gemini-pro-latest, gemini-4-neon, gemini-4-carbon). The 2.5 family
+    # returns 404 "no longer available to new users", and 3.7/3.8-flash plus 4-hydrogen were
+    # 503 "experiencing high demand" at probe time. This is exactly why the file refuses to
+    # carry unverified ids: none of that is predictable from the model names.
+
+  # TEMPLATES - no key held, so nothing below has been executed. The tier mapping is the
+  # considered part; confirm the concrete ids against the provider's current model list
+  # before use rather than trusting them from this file.
+  anthropic:
+    small: anthropic/claude-haiku-5-5   # confirm id
+    mid: anthropic/claude-sonnet-5-5    # confirm id
+    large: anthropic/claude-opus-5-5    # confirm id
+  openai:
+    small: openai/gpt-5-mini            # confirm id
+    mid: openai/gpt-5                   # confirm id
+    large: openai/gpt-5                 # confirm id
 
 # Defaults inherited by every step unless overridden.
 defaults:
@@ -105,9 +132,17 @@ steps:
   judge:
     tier: large
     fallback_tiers: []     # offline; a failed judge run is re-run, never silently downgraded
-    timeout_s: 60
+    timeout_s: 120         # measured: gemini-3.5-flash took 33.5s on a trivial prompt
     max_tokens: 1200
     temperature: 0.0
+    # PINNED ACROSS PROFILES, and this is load-bearing. The judge must not be the same model
+    # as the writer, or it scores its own family's output and self-preference bias quietly
+    # inflates every groundedness number. With `groq` active both would otherwise resolve to
+    # gpt-oss-120b, so the judge is pinned to a different provider entirely. The override is
+    # ignored when no key for that provider is configured, and `evals/graders/judge.py`
+    # refuses to publish numbers when judge and writer resolve to the same model, so this
+    # cannot silently stop being true.
+    model_override: gemini/gemini-3.5-flash
     why: >
       Runs offline during evals, so cost and latency are nearly irrelevant and capability is
       what counts. Deliberately a DIFFERENT model than the writer to reduce self-preference

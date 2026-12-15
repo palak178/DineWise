@@ -138,3 +138,87 @@ class TestEnvironment:
         connection cannot be traced back to an environment."""
         args = settings(environment=Environment.PRODUCTION).engine_kwargs()["connect_args"]
         assert args["server_settings"]["application_name"] == "dinewise-production"
+
+
+# ---------------------------------------------------------------------------
+# libpq-only query parameters
+#
+# Added after a real failure: Neon hands out
+# `?sslmode=require&channel_binding=require`, and asyncpg raises
+# `connect() got an unexpected keyword argument 'sslmode'` on it. The URL is valid and works
+# in psql, which is what makes the error confusing, and it was invisible until a real
+# database was reachable.
+# ---------------------------------------------------------------------------
+
+
+def test_libpq_only_params_are_stripped_from_the_async_url() -> None:
+    s = Settings(
+        database_url=(
+            "postgresql://u:p@ep-x-pooler.c-12.us-east-1.aws.neon.tech/db"
+            "?sslmode=require&channel_binding=require"
+        )
+    )
+    assert "sslmode" not in s.database_url
+    assert "channel_binding" not in s.database_url
+    assert s.database_url.startswith("postgresql+asyncpg://")
+    assert s.database_url.endswith("/db")
+
+
+def test_stripping_sslmode_does_not_weaken_tls_for_neon() -> None:
+    """The pairing that makes the strip safe, asserted so the two halves cannot drift.
+
+    Dropping `sslmode=require` would be a real downgrade if nothing replaced it. What
+    replaces it is `engine_kwargs()` passing `ssl` to asyncpg, which is the same guarantee
+    expressed the way this driver accepts it.
+    """
+    s = Settings(database_url="postgresql://u:p@ep-x.us-east-1.aws.neon.tech/db?sslmode=require")
+    assert s.is_neon
+    connect_args = s.engine_kwargs().get("connect_args", {})
+    assert connect_args.get("ssl"), "TLS must still be required after stripping sslmode"
+
+
+def test_non_libpq_query_params_are_preserved() -> None:
+    """`pgbouncer=true` is read by `uses_pgbouncer`, so it must survive the strip."""
+    s = Settings(database_url="postgresql://u:p@host/db?pgbouncer=true&sslmode=require")
+    assert "pgbouncer=true" in s.database_url
+    assert "sslmode" not in s.database_url
+    assert s.uses_pgbouncer
+
+
+def test_a_url_with_only_libpq_params_loses_the_question_mark() -> None:
+    s = Settings(database_url="postgresql://u:p@host/db?sslmode=require")
+    assert s.database_url == "postgresql+asyncpg://u:p@host/db"
+
+
+def test_a_url_with_no_query_string_is_untouched() -> None:
+    s = Settings(database_url="postgresql://u:p@host/db")
+    assert s.database_url == "postgresql+asyncpg://u:p@host/db"
+
+
+def test_groq_key_counts_as_a_configured_provider() -> None:
+    """`_env_file=None` is load-bearing, not boilerplate.
+
+    `Settings` reads `.env`, so a developer who has a real Gemini key on disk would see
+    `configured_providers` include `gemini` here and this assertion would fail for them and
+    pass in CI - the worst shape of flaky test, since it blames the wrong thing. Caught
+    exactly that way: the first version of this test failed locally once a real key existed.
+    """
+    s = Settings(
+        groq_api_key="gsk_test",
+        database_url="postgresql://u:p@host/db",
+        _env_file=None,
+    )
+    assert s.llm_configured
+    assert "groq" in s.configured_providers
+    assert "gemini" not in s.configured_providers
+
+
+def test_settings_can_be_constructed_without_reading_the_developers_dotenv() -> None:
+    """Guards the escape hatch the test above depends on.
+
+    If `_env_file=None` ever stops being honoured, every test asserting the *absence* of a
+    provider silently starts depending on whoever is running it.
+    """
+    s = Settings(database_url="postgresql://u:p@host/db", _env_file=None)
+    assert s.configured_providers == ()
+    assert not s.llm_configured
