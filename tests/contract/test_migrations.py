@@ -11,6 +11,7 @@ Run with `make db-up && pytest -m needs_db`, or let CI's `migrations` job do it.
 
 from __future__ import annotations
 
+import datetime as dt
 from typing import ClassVar
 
 import pytest
@@ -192,3 +193,108 @@ class TestSafetyConstraintsAreEnforcedByTheServer:
                     TestGeneratedColumnActuallyComputes._INSERT,
                     {**TestGeneratedColumnActuallyComputes._ROW, "coverage_tier": "medium"},
                 )
+
+
+class TestWhatOnlyRealDataExposed:
+    """Three bugs that every unit test and the whole compiled-DDL suite passed over.
+
+    Each one is here because it was found by running the real pipeline against a real server,
+    and each would have reached the submission: two as crashes, one - the worst - as a
+    confident false statistic.
+    """
+
+    async def test_osm_id_holds_a_real_modern_node_id(self, engine) -> None:  # type: ignore[no-untyped-def]
+        """`sa.Integer` was wrong from the start. OSM node ids passed 2^31 years ago, and the
+        first real ingest hit 4852810421. No test caught it because the committed 50-element
+        sample from the coverage spike happened to contain only ids below the limit - it was
+        small enough to be lucky.
+        """
+        row = {**TestGeneratedColumnActuallyComputes._ROW, "id": "test:rollback:bigint"}
+        async with engine.begin() as conn:
+            await conn.execute(
+                sa.text(
+                    "INSERT INTO restaurants (id, name, cuisines, style_tags, neighborhood,"
+                    " menu_text, website, phone, coverage_tier, lat, lon, osm_type, osm_id,"
+                    " built_at)"
+                    " VALUES (:id, :name, :cuisines, :style_tags, :neighborhood, :menu_text,"
+                    " :website, :phone, :coverage_tier, :lat, :lon, 'node', 4852810421, now())"
+                ),
+                row,
+            )
+            stored = await conn.scalar(
+                sa.text("SELECT osm_id FROM restaurants WHERE id = :id"), {"id": row["id"]}
+            )
+            await conn.rollback()
+        assert stored == 4852810421
+
+    async def test_absent_hours_are_sql_null_not_the_jsonb_scalar_null(self, engine) -> None:  # type: ignore[no-untyped-def]
+        """The most dangerous of the three, because it did not crash.
+
+        Without `none_as_null=True`, SQLAlchemy stores Python `None` in a JSONB column as the
+        JSON value `null`, which is *not* SQL NULL. `hours IS NULL` is then FALSE for a row
+        with no hours, and the first real build duly reported a **100% hours fill rate** while
+        10 of 121 rows had no usable hours at all. That number was on its way into the
+        submission as a data-coverage claim.
+        """
+        from dinewise.db.models import RestaurantRow
+
+        row = {
+            **TestGeneratedColumnActuallyComputes._ROW,
+            "id": "test:rollback:jsonbnull",
+            "built_at": dt.datetime.now(dt.UTC),
+            "hours": None,
+        }
+        async with engine.begin() as conn:
+            await conn.execute(sa.insert(RestaurantRow).values(row))
+            is_sql_null, is_jsonb_null = (
+                await conn.execute(
+                    sa.text(
+                        "SELECT hours IS NULL, hours = 'null'::jsonb"
+                        " FROM restaurants WHERE id = :id"
+                    ),
+                    {"id": row["id"]},
+                )
+            ).one()
+            await conn.rollback()
+
+        assert is_sql_null is True, "absent hours must be SQL NULL"
+        assert is_jsonb_null is not True, "and must not be the JSONB scalar null"
+
+    async def test_an_embedding_round_trips_without_the_asyncpg_codec(self, engine) -> None:  # type: ignore[no-untyped-def]
+        """`pgvector.asyncpg.register_vector` is deliberately NOT registered: its codec wants
+        a Python list while `pgvector.sqlalchemy.Vector` binds the text form, and with both
+        active every insert failed with "expected list or ndarray". This asserts the write and
+        the read both work without it, so nobody adds it back to fix a problem it causes.
+        """
+        from dinewise.config import EMBEDDING_DIM
+        from dinewise.db.models import RestaurantRow
+
+        vector = [round(0.001 * i, 6) for i in range(EMBEDDING_DIM)]
+        row = {
+            **TestGeneratedColumnActuallyComputes._ROW,
+            "id": "test:rollback:vector",
+            "built_at": dt.datetime.now(dt.UTC),
+            "embedding": vector,
+        }
+        async with engine.begin() as conn:
+            await conn.execute(sa.insert(RestaurantRow).values(row))
+            stored = await conn.scalar(
+                sa.select(RestaurantRow.embedding).where(RestaurantRow.id == row["id"])
+            )
+            # Cosine distance to itself must be ~0, which also proves the value is stored as
+            # a vector rather than as text that merely looks like one.
+            #
+            # Via pgvector's own `cosine_distance`, not hand-written SQL: a raw `:v` bind is
+            # sent as VARCHAR and PostgreSQL answers "operator does not exist: vector <=>
+            # character varying". That is the same text-versus-vector confusion this test is
+            # about, so getting it wrong here would have been fitting but unhelpful.
+            distance = await conn.scalar(
+                sa.select(RestaurantRow.embedding.cosine_distance(vector)).where(
+                    RestaurantRow.id == row["id"]
+                )
+            )
+            await conn.rollback()
+
+        assert stored is not None
+        assert len(stored) == EMBEDDING_DIM
+        assert distance == pytest.approx(0.0, abs=1e-6)

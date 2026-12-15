@@ -17,7 +17,7 @@ import logging
 from collections.abc import AsyncIterator
 from typing import Any
 
-from sqlalchemy import event, text
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -33,27 +33,29 @@ _engine: AsyncEngine | None = None
 _sessionmaker: async_sessionmaker[AsyncSession] | None = None
 
 
-def _register_pgvector(engine: AsyncEngine) -> None:
-    """Teach asyncpg the `vector` type on every pooled connection."""
+def _register_pgvector(_engine: AsyncEngine) -> None:
+    """Deliberately a no-op. See below — removing this call would be the bug.
 
-    @event.listens_for(engine.sync_engine, "connect")
-    def _on_connect(dbapi_connection: Any, _record: Any) -> None:
-        async def _setup(conn: Any) -> None:
-            from pgvector.asyncpg import register_vector
+    This used to call `pgvector.asyncpg.register_vector` on every pooled connection, which
+    looks obviously right and is actively wrong for this stack. `register_vector` installs an
+    asyncpg codec that expects a Python `list`, while `pgvector.sqlalchemy.Vector`'s
+    `bind_processor` unconditionally converts the list to pgvector's text form `'[1,2,3]'`.
+    With both active, every insert failed with:
 
-            await register_vector(conn)
+        invalid input for query argument $20: '[-0.0332...' (expected list or ndarray)
 
-        try:
-            dbapi_connection.run_async(_setup)
-        except Exception as exc:
-            # Happens when the extension is not installed yet (a fresh database, before
-            # migrations). Degrade loudly rather than failing connection setup, so that
-            # `alembic upgrade head` — which is what creates the extension — can still run.
-            log.warning(
-                "pgvector codec not registered (%s). Vector columns will read back as "
-                "strings until `CREATE EXTENSION vector` has run.",
-                exc,
-            )
+    and the error named neither pgvector nor the column, which is what made it slow to place.
+
+    `register_vector` is for code that talks to asyncpg directly. Everything here goes through
+    SQLAlchemy, so the `Vector` type already handles both directions and asyncpg sends the
+    text form, which PostgreSQL accepts for a `vector` parameter. The function is kept as a
+    no-op with this explanation rather than deleted, because "teach the driver about the
+    vector type" is the first thing anyone will try to add back.
+
+    `tests/contract/test_migrations.py` round-trips a real embedding to prove reads and
+    writes both work without it.
+    """
+    return
 
 
 def create_engine(settings: Settings | None = None) -> AsyncEngine:

@@ -32,6 +32,7 @@ from typing import Any, ClassVar
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Computed,
     DateTime,
@@ -118,7 +119,13 @@ class RestaurantRow(Base):
     # JSONB rather than a child table: hours are always read as a whole record and never
     # joined on. The "is it open at T" predicate is evaluated in Python (`dinewise.kb.hours`)
     # so the deterministic graders can recompute it independently of any SQL.
-    hours: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # `none_as_null=True` is load-bearing, not tidiness. Without it SQLAlchemy stores Python
+    # `None` as the JSONB scalar `null` rather than SQL NULL, so `hours IS NULL` is FALSE for
+    # a row with no hours. The first real build reported a 100% hours fill rate with 10 of 121
+    # rows carrying no usable hours at all - a false statistic that was on its way into the
+    # submission as a coverage claim. `tests/contract/` asserts the distinction on a real
+    # server, because no amount of compiled DDL can show it.
+    hours: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     hours_fetched_at: Mapped[dt.datetime | None] = mapped_column(
         DateTime(timezone=True), index=True, comment="Drives the 7-day hours TTL."
     )
@@ -151,7 +158,11 @@ class RestaurantRow(Base):
 
     # ---- Build metadata -------------------------------------------------------------
     osm_type: Mapped[str | None] = mapped_column(String(16))
-    osm_id: Mapped[int | None] = mapped_column(Integer)
+    osm_id: Mapped[int | None] = mapped_column(
+        BigInteger,
+        comment="BigInteger, not Integer: real OSM node ids passed 2^31 years ago "
+        "(4852810421 appears in this very dataset).",
+    )
     built_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     dietary: Mapped[list[DietaryRow]] = relationship(
@@ -255,7 +266,10 @@ class RunRow(Base):
         index=True,
         comment="Hash of the request, so an eval re-run can be matched to a prior run.",
     )
-    response: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Same `none_as_null` reasoning as `restaurants.hours`: "this run produced no response"
+    # and "this run produced the JSON value null" must stay distinguishable, or a failed run
+    # looks like a successful one that answered nothing.
+    response: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[str | None] = mapped_column(Text)
     kb_snapshot_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
