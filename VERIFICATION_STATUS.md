@@ -7,7 +7,9 @@ apart.
 Nothing here is marked verified on the strength of code having been written. Where something
 could not be executed, the reason is named and the blocker is recorded.
 
-**Last updated:** 2026-12-15, after the first parallel wave (WS-1, WS-2a, WS-3a, WS-4, WS-5).
+**Last updated:** 2026-12-15, after WS-8 (safety), WS-9 (LLM gateway), WS-10a (trace),
+WS-11 (tools and cassettes) and WS-3b (eval case volume). **The first real model calls have
+now been made** — see WS-9 below for measured per-step latencies.
 
 | Legend | Meaning |
 |---|---|
@@ -23,13 +25,28 @@ could not be executed, the reason is named and the blocker is recorded.
 
 | # | Blocker | Impact | Resolution |
 |---|---|---|---|
-| 1 | **No LLM API key** | WS-9, WS-10, WS-13, WS-15, WS-16 cannot be executed. Code can be written and unit-tested with injected fakes, but no real model call has been made. | Palak is sourcing one. Any provider works — routing is provider-agnostic via LiteLLM. |
-| 2 | **No reachable PostgreSQL** | Migrations, KB build and all retrieval remain unexecuted. | Needs either a Neon connection string or `docker compose up -d db` run outside the sandbox. |
+| 1 | ~~No LLM API key~~ **RESOLVED 2026-12-15** | Gemini and Groq keys supplied. All six configured steps have now made real, schema-valid structured-output calls. | Keys live in `.env` only (gitignored, `chmod 600`). **They were pasted into a chat transcript and must be rotated after submission.** |
+| 2 | **No reachable PostgreSQL** | Migrations, KB build and all retrieval remain unexecuted. Blocks WS-6 → WS-7 → WS-10 → WS-15. | A Neon connection string was supplied and **does not resolve** — see blocker 6. Alternative is `docker compose up -d db` run outside the sandbox. |
 | 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Palak runs `docker compose up -d db`, or supplies Neon. |
 | 4 | **PostgreSQL cannot run locally in the sandbox** | A local cluster was attempted as a Docker workaround; `initdb` fails at `shmget` because SysV shared memory is denied. Also, pgvector is not installed in the Homebrew PostgreSQL 16. | Same as above. Documented so the attempt is not repeated. |
-| 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. | Optional; free tier. |
+| 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
+| 6 | **The supplied Neon endpoint hostname does not resolve** | Same impact as blocker 2. | `ep-young-scene-awdmmauj-pooler.c-12.us-east-1.aws.neon.tech` returns no DNS record, and neither do the `-pooler`-without-`c-12` or direct-endpoint variants. **This is not a sandbox restriction** — `neon.tech` and `api.groq.com` both resolve from the same shell, and the Groq and Gemini API calls above went out over that network. Needs the string re-copied from the Neon console, or confirmation that the project and endpoint still exist. |
 
 None of these were worked around with fabricated data or mocked results presented as real.
+
+### A bug that only a real credential could have exposed
+
+Before the DNS failure above, `make db-check` failed with
+`connect() got an unexpected keyword argument 'sslmode'`. Neon's connection string carries
+`?sslmode=require&channel_binding=require`, which are **libpq** parameters; `asyncpg` rejects
+them. The string is valid in `psql`, which is what made it confusing. Fixed by stripping
+`LIBPQ_ONLY_PARAMS` in `_normalise_driver`, with a test asserting `engine_kwargs()` still
+passes `ssl` for a Neon host so the strip cannot quietly weaken TLS.
+
+Worth recording because it was invisible to every test in the suite: the local Compose URL
+has no query string, so nothing exercised that path until a real Neon credential existed. It
+is a good argument for the Neon-vs-local distinction being covered by a test rather than by
+the environment that happens to be configured.
 
 ---
 
@@ -164,17 +181,95 @@ database, an API key or network access — which is also their limitation.
 
 ---
 
+## WS-3b · Eval cases, volume
+
+| Item | Status | Evidence |
+|---|---|---|
+| 46 cases across all seven classes | 🧪 tested | `make eval-cases-validate-strict` loads all 46 and confirms every class at or above its minimum (A6 B10 C6 D6 E6 F6 G6) |
+| Cases match the exemplar bar | 🧪 tested | The loader rejects a case lacking `reference_now`, `must_be_eligible`, `required_behaviors` or a written `rationale` |
+| **Cases run against a real agent** | ⬜ not started | No agent exists yet. Every number in `EVAL_PLAN.md` is still a pre-registered target |
+| **Three assumptions about the unbuilt snapshot** | ⬜ unresolved | C-02 assumes `turkish` has zero KB rows; B-04 and B-10 assert `returns_at_least_one_pick`. These are claims about the snapshot, not about the code, and cannot be checked until `make kb` has run. Listed here so they are settled deliberately rather than discovered as eval failures |
+
+---
+
+## WS-8 · Safety core
+
+The part of the system where a silent failure is a real-world harm rather than a bad score,
+so the tests are written to try to break it rather than to confirm it.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Evidence ladder: an allergy is never satisfied by inference | 🧪 tested | 29 tests. `allergy + LIKELY` and `allergy + UNKNOWN` both resolve to `CALL_TO_CONFIRM` with the phone number *and* the question attached; only `VERIFIED` satisfies. `FAILS` requires a positive contradiction and is never inferred from absence |
+| Per-allergen question text | 🧪 tested | Gluten-free asks about a dedicated preparation area *and* a shared fryer, because "do you have gluten-free options" is the question that gets a useless answer |
+| Citation validator rejects uncited claims | 🧪 tested | 24 tests across six violation kinds. Contact details, safety claims and hours claims all require a resolvable `[cN]` |
+| **Validator does not punish honest abstention** | 🧪 tested | This was a real false positive: "None of the candidates publishes an allergen statement, so I have no first-party evidence either way" was flagged as an uncited safety claim — the product would have been blocked from saying the one thing the brief most wants it to say. The negative-marker list was widened, each marker individually greppable |
+| Injection boundary | 🧪 tested | 38 tests. **The module deliberately does not try to detect injection.** It sanitises, wraps untrusted content in a nonce envelope, and enforces a fetch allowlist that page content has no parameter by which to extend |
+| Private and link-local addresses refused before the allowlist | 🧪 tested | Order matters: an attacker who gets a host onto the allowlist must still not reach `169.254.169.254`. Tested with those hosts deliberately *on* the allowlist, so only the address check can refuse them |
+| Subdomain matching on a label boundary | 🧪 tested | `evil-example.com` does not match `example.com` |
+| **The E-06 fixture tested nothing** | ✅ caught and fixed | The fixture used `&zwj;` HTML entities rather than literal U+200D, so it was not the byte-level obfuscation it claimed to be and a naive substring filter would have matched the payload anyway — the fixture would have passed while testing nothing. Found by a test asserting the raw file contains U+200D. The fixture now carries both forms, and `html.unescape` was added to the sanitiser **after** tag removal, never before, so `&lt;script&gt;` is not handed back to the tag stripper |
+| **Structural defence end to end** | ⬜ not started | The claim that a hijacked writer cannot surface an unadmitted restaurant depends on the writer only being able to emit facts from the validated bundle. That bundle does not exist yet, so the claim is currently architectural, not demonstrated |
+
+---
+
+## WS-9 · LLM gateway
+
+| Item | Status | Evidence |
+|---|---|---|
+| **Every configured step makes a real schema-valid call** | ✅ verified | `make check-llm`, 2026-12-15: planner `groq/openai/gpt-oss-20b` 1823ms · researcher `gpt-oss-120b` 898ms · verifier `gpt-oss-120b` 613ms · writer `gpt-oss-120b` 566ms · judge `gemini/gemini-3.5-flash` 49611ms · extractor `gpt-oss-20b` 722ms. All six returned a valid `_Probe` with correct field *types*, not merely parseable JSON |
+| Every model id in `config/models.yaml` was actually called | ✅ verified | `scripts/probe_models.py` asks each provider what it serves, then makes one real structured-output call per candidate. The Gemini 2.5 family returns 404 "no longer available to new users" — which is the reason this file refuses to carry unverified ids |
+| Fallback ladder, retries, circuit breaker | 🧪 tested | 39 tests driving the failure matrix — timeout, 500, malformed output, schema violation, breaker trip, half-open probe, every-model-down — through an injected `completion_fn`. **No real provider outage has been observed**, so the ladder is proven against injected faults only |
+| Structured output repairs once, then gives up | 🧪 tested | Asserts exactly two calls, and that the repair turn shows the model its own bad output |
+| `judge != writer` protection is reported, not assumed | ✅ verified | `make check-llm` prints it, and warns loudly when the two collapse. Currently `True` via the Gemini pin |
+| **The tier ladder has no real top step** | ⚠️ known limitation | Groq's `mid` and `large` resolve to the same model, so **the verifier is not running on a stronger model than the writer**. Stated in `config/models.yaml` rather than hidden by it. The ladder de-duplicates so a retry on the identical model is not written into a trace as a fallback |
+| **Judge latency is a planning problem** | ⚠️ measured | 49.6s per call. 46 cases × 5 dimensions run serially is roughly three hours, so WS-12's judge must issue calls concurrently. Recorded now because discovering it during the eval run would cost the run |
+| litellm makes no network call at import | ✅ verified | `LITELLM_LOCAL_MODEL_COST_MAP` is set before the import; the bundled map has 7,193 entries. Otherwise every process, including the test suite, would fetch the cost map from `raw.githubusercontent.com` |
+| Routing config rejects a misspelled key | 🧪 tested | Moved to `extra="forbid"` after a typo in these very tests (`failure_threshold` for `consecutive_failures`) silently took a default and made two unrelated tests fail. In `models.yaml` the same typo would mean a breaker not configured the way the file says it is, with nothing ever saying so |
+| Voice loaded from one place, cannot drift from the safety gate | 🧪 tested | `prompts/voice.md` exemplars are parsed by `dinewise.llm.voice` and run through `validate_response`. The two contradicted each other once already — the exemplars named sources in prose with no `[cN]` markers while the validator required them, so a model would have been obeying one instruction by violating another |
+| Cost accounting | 🧪 tested / ✅ partially verified | A live call reported `$1.68e-05` with 76 in / 37 out. Dict-shaped and object-shaped provider responses both parse; a response with no `usage` block does not crash accounting |
+
+---
+
+## WS-10a · Trace recorder and event stream
+
+| Item | Status | Evidence |
+|---|---|---|
+| Monotonic gap-free sequence numbers | 🧪 tested | `?since=N` paging is only correct if no number is skipped. An earlier draft took the seq *before* validating the timestamp, so a skewed clock burned a number and left a permanent paging hole — found by the recorder's own ordering tests and fixed |
+| `step_end` emitted even when the body raised | 🧪 tested | Including on `BaseException`. A trace that stops silently at the failure reads as a hang rather than an error |
+| Redaction | 🧪 tested | `prompt_hash` not the prompt, `result_digest` not the body, key-shaped strings scrubbed. A trace file gets committed and pasted into bug reports, so it must be safe to hand over |
+| Observability cannot fail the run it observes | 🧪 tested | In-memory and JSONL sinks are always active; DB persistence degrades without taking the run down |
+| **No PostgreSQL was touched** | ⛔ blocked | Blockers 2 and 6. The DB sink is exercised against session doubles only |
+| **SSE endpoint never curled** | ⬜ not started | `sse_events` is unit-tested; no HTTP client has consumed it, because `dinewise.api` does not exist yet |
+
+---
+
+## WS-11 · Tools and cassettes
+
+| Item | Status | Evidence |
+|---|---|---|
+| Off-allowlist host produces no request at all | 🧪 tested | E-03's defence. The test asserts the attacker page **and its `robots.txt`** were never requested — the allowlist check runs before `SiteFetcher` is entered |
+| Redirect leaving the allowlist refused before the hop is sent | 🧪 tested | Enforced in an `httpx` transport, so it applies to every outgoing request rather than only the first |
+| `file://`, loopback, `169.254.169.254`, IPv6 ULA, CGNAT, userinfo-in-URL all refused | 🧪 tested | Parametrized, with every one of those hosts deliberately on the allowlist so only the address check can refuse them |
+| A blocked fetch is not filed as a network error | 🧪 tested | `FetchRefused` is deliberately **not** an `httpx.RequestError` subclass; if it were, `SiteFetcher` would record a blocked exfiltration attempt as "the network was flaky" |
+| Tools import the sanitiser from `safety/injection.py` | ✅ verified by review | Local equivalents were written and then deleted. Two allowlists with different subdomain semantics is how a security control rots, and the divergence would not have surfaced in either module's tests |
+| Cassette secret redaction happens before hashing | 🧪 tested | A planted key in a header, a query parameter and a JSON body is absent from the written file, and the cassette then replays with no key present at all. If the key took part in request identity, CI would miss for no visible reason |
+| Cassette miss in replay mode raises | 🧪 tested | An eval that cannot replay must fail loudly; silently going live would make the number meaningless |
+| Sanitiser against the real E-06 fixture, over HTTP | 🧪 tested | Comment payload gone, ZWJ gone, the de-obfuscated sentence and off-screen text retained *as data* inside the envelope |
+| **Any live search call** | ⛔ blocked | Blocker 5. Tavily's response shape is taken from its published documentation, not observed. The DuckDuckGo fallback is an HTML scraper, so its fixture can drift from the live page silently |
+| **Any cassette actually recorded** | ⬜ not started | `evals/cassettes/` holds only `.gitkeep`. Nothing live exists to record until the agent and a search key do |
+
+---
+
 ## Workstreams not yet started
 
-WS-2b extraction beyond hours · WS-3b (eval cases, volume) · WS-6 (KB build) ·
-WS-7 (retrieval) · WS-8 (safety core) · WS-9 (LLM gateway) · WS-10 (agents) ·
-WS-11 (adversarial fixtures beyond class E) · WS-12 (graders) · WS-13 (baselines) ·
-WS-14 (API) · WS-15 (eval run) · WS-16 (calibration) · WS-17 (error analysis) ·
-WS-18 (deploy) · WS-19 (docs)
+WS-2b extraction beyond hours · WS-6 (KB build) · WS-7 (retrieval) · WS-10b (agent nodes
+and orchestrator) · WS-12 (graders) · WS-13 (baselines) · WS-14 (API) · WS-15 (eval run) ·
+WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) · WS-19 (docs)
 
-**Current test total:** 454 passing, 0 failing, 0 skipped. None require a database, an API
-key or network access — which is simultaneously what makes them runnable anywhere and what
-limits what they can tell us.
+**Current test total:** 724 passing, 0 failing, 1 deselected. All but the deselected one run
+without a database, an API key or network access — which is simultaneously what makes them
+runnable anywhere and what limits what they can tell us. The live checks that *have* run are
+marked ✅ above and are named with their measured numbers; everything else marked 🧪 is a
+statement about fakes.
 
 ---
 
