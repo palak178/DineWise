@@ -17,6 +17,7 @@ from sqlalchemy.schema import CreateIndex, CreateTable
 
 from dinewise.config import EMBEDDING_DIM
 from dinewise.db.models import (
+    _SEARCH_DOCUMENT_SQL,
     Base,
     DietaryRow,
     KBSnapshotRow,
@@ -76,6 +77,71 @@ class TestRestaurantDDL:
         assert "GENERATED ALWAYS AS" in sql
         assert "STORED" in sql
         assert "to_tsvector" in sql
+
+    def test_generated_column_calls_no_stable_function(self) -> None:
+        """PostgreSQL rejects a STORED generated column whose expression is not IMMUTABLE,
+        and it only says so at DDL execution time - the dialect compiles the invalid SQL
+        happily, so every test in this file passed while the migration could not run.
+
+        The real failure was `array_to_string`, which is STABLE because it must accept any
+        element type and some output functions depend on session state (`timestamptz[]`
+        renders against the session TimeZone). `to_tsvector('english', ...)` in the same
+        line was already correct, so the rule had been understood and then not applied twice.
+
+        This checks the known-STABLE names by hand rather than asking a server, so it runs
+        with no database. `tests/contract/test_migrations.py` is where a real server
+        actually executes the DDL; this is the fast guard that fails in CI first.
+        """
+        sql = ddl(RestaurantRow)
+        generated = re.search(r"GENERATED ALWAYS AS \((.*?)\) STORED", sql, re.DOTALL)
+        assert generated, "no STORED generated column found"
+        expression = generated.group(1)
+
+        # Each of these is STABLE in PostgreSQL and would be rejected inside the expression.
+        # The one-argument to_tsvector/to_tsquery forms depend on default_text_search_config,
+        # which is a session GUC.
+        # Matched on a word boundary, not as a substring: `dinewise_array_to_string` ends
+        # with `array_to_string`, so a naive `in` check flags the safe wrapper as the bug it
+        # was written to fix.
+        stable_calls = {
+            r"\barray_to_string\s*\(": (
+                "STABLE - use dinewise_array_to_string(text[], text), created in 0001"
+            ),
+            r"to_tsvector\(\s*'english'::text": (
+                "STABLE - use the regconfig literal form, not a text cast"
+            ),
+        }
+        for pattern, advice in stable_calls.items():
+            assert not re.search(pattern, expression), f"{pattern}: {advice}"
+
+        # The one-arg forms are STABLE; the two-arg regconfig forms are IMMUTABLE. Catch a
+        # bare `to_tsvector(` that is not followed by a quoted config name.
+        bare = re.findall(r"to_tsvector\(\s*(?!')", expression)
+        assert not bare, "to_tsvector must be called with an explicit regconfig literal"
+
+    def test_migration_and_model_search_sql_match(self) -> None:
+        """The migration deliberately keeps its own copy of this SQL, so that history stays
+        fixed when the model moves on. The copy is only safe while something compares them.
+
+        It earned its keep immediately: the immutability fix was first applied to the model
+        alone, so the migration kept emitting the old SQL and failed with an identical error
+        message, which made a correct fix look wrong.
+        """
+        # Loaded by path: "0001_initial_schema" is not a valid module name, and the
+        # versions directory is not a package.
+        import importlib.util
+        from pathlib import Path
+
+        path = Path(__file__).parents[2] / "migrations" / "versions" / "0001_initial_schema.py"
+        spec = importlib.util.spec_from_file_location("_mig0001", path)
+        assert spec and spec.loader
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+
+        def norm(s: str) -> str:
+            return " ".join(s.split())
+
+        assert norm(migration.SEARCH_DOCUMENT_SQL) == norm(_SEARCH_DOCUMENT_SQL)
 
     def test_search_document_weights_name_above_menu(self) -> None:
         """Weighting is what makes ts_rank_cd rank a name match above an incidental menu

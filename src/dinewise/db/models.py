@@ -48,13 +48,26 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from dinewise.config import EMBEDDING_DIM
 
-# Weighted FTS document. Immutable expressions only — Postgres requires that for a STORED
+# Weighted FTS document. Immutable expressions only — PostgreSQL requires that for a STORED
 # generated column, which is why the two-argument `to_tsvector('english', ...)` form is used
 # rather than the one-argument form that depends on a session GUC.
+#
+# `dinewise_array_to_string` is ours, created in migration 0001. The built-in
+# `array_to_string` is STABLE, not IMMUTABLE, so PostgreSQL rejects the whole generated
+# column with "generation expression is not immutable". Narrowing the signature to `text[]`
+# makes IMMUTABLE true rather than merely asserted; the reasoning is in the migration.
+#
+# Worth noting how this got missed: the comment above was already here and the
+# `to_tsvector` half was correct, so the rule was understood and then not applied to the
+# second function in the same line. 31 tests compiled this DDL against the PostgreSQL
+# dialect and all passed, because volatility is checked by the server at DDL execution
+# time, not by the compiler. Nothing short of a real server was ever going to catch it.
 _SEARCH_DOCUMENT_SQL = """
     setweight(to_tsvector('english', coalesce(name, '')), 'A') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(cuisines, ' '), '')), 'B') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(style_tags, ' '), '')), 'B') ||
+    setweight(to_tsvector('english',
+        coalesce(dinewise_array_to_string(cuisines, ' '), '')), 'B') ||
+    setweight(to_tsvector('english',
+        coalesce(dinewise_array_to_string(style_tags, ' '), '')), 'B') ||
     setweight(to_tsvector('english', coalesce(neighborhood, '')), 'C') ||
     setweight(to_tsvector('english', coalesce(menu_text, '')), 'D')
 """

@@ -62,8 +62,14 @@ services:
     container_name: dinewise-neon-local
     profiles: ["neon-local"]
     environment:
-      NEON_API_KEY: ${NEON_API_KEY:?set NEON_API_KEY in .env to use the neon-local profile}
-      NEON_PROJECT_ID: ${NEON_PROJECT_ID:?set NEON_PROJECT_ID in .env}
+      # `:-` and not `:?`. Compose interpolates every service in the file, including ones
+      # behind an inactive profile, so `:?` here made `docker compose up -d db` fail with
+      # "required variable NEON_API_KEY is missing" - an optional service breaking the
+      # default one. The profile gate still keeps this container from starting, and
+      # neon_local itself fails loudly on an empty key, so the error surfaces to whoever
+      # actually asked for this profile instead of to everyone who did not.
+      NEON_API_KEY: ${NEON_API_KEY:-}
+      NEON_PROJECT_ID: ${NEON_PROJECT_ID:-}
       # Branch from main and throw it away on shutdown, so a test run can never corrupt
       # the real KB. Set DELETE_BRANCH=false to keep a branch for post-mortem inspection.
       PARENT_BRANCH_ID: ${NEON_PARENT_BRANCH:-main}

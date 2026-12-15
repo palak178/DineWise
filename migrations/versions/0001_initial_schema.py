@@ -27,11 +27,23 @@ EMBEDDING_DIM = 384  # bge-small-en-v1.5; asserted against dinewise.config in te
 
 SEARCH_DOCUMENT_SQL = """
     setweight(to_tsvector('english', coalesce(name, '')), 'A') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(cuisines, ' '), '')), 'B') ||
-    setweight(to_tsvector('english', coalesce(array_to_string(style_tags, ' '), '')), 'B') ||
+    setweight(to_tsvector('english',
+        coalesce(dinewise_array_to_string(cuisines, ' '), '')), 'B') ||
+    setweight(to_tsvector('english',
+        coalesce(dinewise_array_to_string(style_tags, ' '), '')), 'B') ||
     setweight(to_tsvector('english', coalesce(neighborhood, '')), 'C') ||
     setweight(to_tsvector('english', coalesce(menu_text, '')), 'D')
 """
+
+# This string is a deliberate copy of `dinewise.db.models._SEARCH_DOCUMENT_SQL`, not an
+# import: a migration must keep describing the schema as it was at this revision even after
+# the model moves on, so importing from the live model would make history mutable.
+#
+# The copy has a cost, and it was paid immediately. The first fix for the immutability error
+# below was applied only to the model, so the migration kept emitting the old SQL and failed
+# with an identical message - the fix looked wrong when it was merely incomplete. The test in
+# tests/unit/test_db_schema.py asserting these two strings match is what makes the
+# duplication safe, and it is now the thing that would catch this directly.
 
 
 def upgrade() -> None:
@@ -39,6 +51,35 @@ def upgrade() -> None:
     # never runs that script, so the migration must be self-sufficient. Both are idempotent.
     op.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+
+    # An immutable `array_to_string`, needed before the table because the STORED generated
+    # column below calls it.
+    #
+    # Built-in `array_to_string(anyarray, text)` is STABLE, not IMMUTABLE, and PostgreSQL
+    # refuses a STABLE call inside a generated column - correctly, since the stored bytes
+    # would then depend on session state. It is STABLE because it must accept *any* element
+    # type, and some output functions genuinely are session-dependent: `timestamptz[]`
+    # renders against the session's TimeZone.
+    #
+    # Constraining the signature to `text[]` removes that entirely. The output function for
+    # text is the identity, so for this element type the result cannot vary with session
+    # state, and declaring it IMMUTABLE is accurate rather than a convenient lie. Both
+    # columns it is used on (`cuisines`, `style_tags`) are `ARRAY(Text)`.
+    #
+    # Declaring the general `anyarray` version immutable would be the lie, and it would
+    # corrupt stored data silently - the index would hold values computed under one session
+    # setting and be read under another. That is why this is narrow on purpose.
+    op.execute(
+        """
+        CREATE OR REPLACE FUNCTION dinewise_array_to_string(text[], text)
+        RETURNS text
+        LANGUAGE sql
+        IMMUTABLE
+        PARALLEL SAFE
+        STRICT
+        AS $$ SELECT array_to_string($1, $2) $$
+        """
+    )
 
     op.create_table(
         "restaurants",
@@ -245,5 +286,8 @@ def downgrade() -> None:
     op.drop_table("runs")
     op.drop_table("restaurant_dietary")
     op.drop_table("restaurants")
+    # Dropped after the table that depends on it, and unlike the extensions this one is
+    # ours alone, so removing it cannot affect anything else on the server.
+    op.execute("DROP FUNCTION IF EXISTS dinewise_array_to_string(text[], text)")
     # Extensions are deliberately NOT dropped: they may be shared with other databases on
     # the same Neon project, and dropping `vector` would cascade to any dependent object.
