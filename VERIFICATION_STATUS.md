@@ -26,11 +26,11 @@ now been made** — see WS-9 below for measured per-step latencies.
 | # | Blocker | Impact | Resolution |
 |---|---|---|---|
 | 1 | ~~No LLM API key~~ **RESOLVED 2026-12-15** | Gemini and Groq keys supplied. All six configured steps have now made real, schema-valid structured-output calls. | Keys live in `.env` only (gitignored, `chmod 600`). **They were pasted into a chat transcript and must be rotated after submission.** |
-| 2 | **No reachable PostgreSQL** | Migrations, KB build and all retrieval remain unexecuted. Blocks WS-6 → WS-7 → WS-10 → WS-15. | A Neon connection string was supplied and **does not resolve** — see blocker 6. Alternative is `docker compose up -d db` run outside the sandbox. |
+| 2 | ~~No reachable PostgreSQL~~ **RESOLVED 2026-12-16** | Was blocking WS-6 → WS-7 → WS-10 → WS-15. | **Both** targets now verified: local Docker `pgvector/pgvector:pg16` (PostgreSQL 16.16) and Neon (PostgreSQL 18.7). The migration applies cleanly to each and the same 14 contract tests pass against both. |
 | 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Palak runs `docker compose up -d db`, or supplies Neon. |
 | 4 | **PostgreSQL cannot run locally in the sandbox** | A local cluster was attempted as a Docker workaround; `initdb` fails at `shmget` because SysV shared memory is denied. Also, pgvector is not installed in the Homebrew PostgreSQL 16. | Same as above. Documented so the attempt is not repeated. |
 | 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
-| 6 | **The local DNS resolver refuses the Neon endpoint** | Same impact as blocker 2, but the cause is local, not remote. | The endpoint is **fine**: `8.8.8.8` and `1.1.1.1` both resolve it (CNAME → `c-12.us-east-1.aws.neon.tech`), and TCP connects to `44.206.211.72:5432`, `52.204.15.108:5432` and `34.232.160.223:5432`. The machine's configured resolver returns `REFUSED`. Fix is to set DNS to `8.8.8.8`/`1.1.1.1` on the workstation; nothing in the project changes. |
+| 6 | ~~The local DNS resolver refuses the Neon endpoint~~ **RESOLVED 2026-12-16** | Was blocking Neon only; never a project defect. | Workstation DNS set to `8.8.8.8`/`1.1.1.1`. `scutil --dns` confirms both, the endpoint resolves, and `make db-check` against Neon reports PostgreSQL 18.7 with pgvector present. Nothing in the project changed. |
 | 7 | **The sandbox cannot make a direct TCP/DNS connection at all** | Independent of blocker 6: even a valid PostgreSQL hostname cannot be reached from a sandboxed shell. HTTPS works because it goes through a filtering proxy that resolves on the caller's behalf; `asyncpg` opens a raw socket and resolves itself, so it gets `gaierror`. | Database verification has to run from an unsandboxed shell. Recorded because it also determines what CI can and cannot prove locally. |
 
 **Two corrections to blocker 6, kept rather than overwritten, because the mistake is
@@ -203,6 +203,21 @@ database, an API key or network access — which is also their limitation.
 | Unparsed fragments invalidate the expression | 🧪 tested | `Mo-Fr 09:00-17:00; Dec 25 off` resolves to PARTIAL and can never return OPEN. Dropping the restriction would produce a record confidently claiming "open on Christmas Day" |
 | Three-valued open/closed/unknown | 🧪 tested | "No hours on file" and "closed" stay distinguishable end to end |
 | Public holiday without an override ⇒ UNKNOWN | 🧪 tested | The canonical case's escalation trigger. US federal holidays computed, including weekend-observed shifting |
+
+---
+
+## WS-0b · The database, on two real servers
+
+| Item | Status | Evidence |
+|---|---|---|
+| Migration applies to local Docker | ✅ verified | PostgreSQL 16.16, pgvector 1.0.0. 6 tables, 10 indexes, HNSW with `vector_cosine_ops`, GIN on the tsvector and both arrays |
+| Migration applies to Neon | ✅ verified | PostgreSQL **18.7**, pgvector present, pgbouncer pooling detected and handled |
+| Same contract suite passes on both | ✅ verified | 14 tests in `tests/contract/test_migrations.py`, green against 16.16 *and* 18.7. Two major versions apart is the cheapest cross-version evidence available, and it is the difference between "works" and "works on my server" |
+| `upgrade → downgrade base → upgrade head` round trip | ✅ verified | Clean on local; the custom function is dropped and recreated |
+| The generated FTS column actually computes | ✅ verified | All five weighted fields reach `search_document`, and `ts_rank` puts a name match above a menu mention. Every writing test rolls back, with a further test asserting nothing leaked — no synthesized restaurant may survive a test run in a database `make kb` also writes to |
+| **Two bugs that only a real server could find** | ✅ caught and fixed | (1) `generation expression is not immutable` — the STORED generated column called `array_to_string`, which PostgreSQL marks STABLE. **36 unit tests compiled this DDL and passed while `alembic upgrade head` could not run at all**, because volatility is checked at execution time and never by the dialect. (2) `docker compose up -d db` failed on a missing `NEON_API_KEY` belonging to a *profile-gated* service, because Compose interpolates every service in the file regardless of profile |
+| A near-miss inside the fix itself | 📝 recorded | The first fix changed only the model. Migration 0001 keeps a deliberate copy of that SQL — history must stay fixed when the model moves on — so it kept emitting the old expression and failed with an identical error, making a correct fix look wrong. A test now asserts the two copies match |
+| Development target chosen on measured grounds | ✅ verified | Neon: 307ms median per query, 713ms first. Local Docker: 0.3ms median. Roughly 1000×, because the endpoint is `us-east-1` and this workstation is not. Hybrid retrieval makes several round trips per request, so development and the eval suite run against local Docker and **deployment runs against Neon** — both now proven to accept the identical schema. A consequence worth acting on at WS-18: the Railway service should sit in a US region, or the deployed app inherits this latency on every query |
 
 ---
 
