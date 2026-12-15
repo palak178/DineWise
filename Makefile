@@ -123,3 +123,17 @@ api:  ## Run the API locally
 
 ui:  ## Run the Streamlit UI locally (expects the API on :8000)
 	.venv/bin/streamlit run ui/app.py --server.port 8501
+
+# ---------------------------------------------------------------------------
+# Neon Local — proxy to an ephemeral branch of the real Neon project.
+# Not an offline path: needs NEON_API_KEY, NEON_PROJECT_ID and network access.
+# ---------------------------------------------------------------------------
+
+.PHONY: neon-local-up neon-local-down
+
+neon-local-up:  ## Start the Neon Local proxy on :5434 (ephemeral cloud branch)
+	docker compose --profile neon-local up -d neon-local
+	@echo "Proxy on :5434. Point DATABASE_URL at it, then: make db-migrate"
+
+neon-local-down:  ## Stop the proxy (deletes the ephemeral branch unless DELETE_BRANCH=false)
+	docker compose --profile neon-local down neon-local

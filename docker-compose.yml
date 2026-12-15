@@ -43,6 +43,37 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  # OPTIONAL, profile-gated: `docker compose --profile neon-local up neon-local`
+  #
+  # Neon Local is NOT a local Neon. Neon's storage engine is open source but its control
+  # plane is managed, so there is no self-hostable Neon; this image is a *proxy* that
+  # exposes a local Postgres endpoint and forwards to a real Neon branch in the cloud,
+  # creating an ephemeral branch on start and deleting it on stop.
+  #
+  # What it is good for: integration-testing against genuinely-Neon behaviour (its
+  # connection handling, its pgvector build, scale-to-zero latency) on a throwaway branch
+  # of real data, and the same trick in CI.
+  #
+  # What it cannot do: work offline. It needs NEON_API_KEY and NEON_PROJECT_ID and an
+  # internet connection. The `db` service above remains the default and the only offline
+  # reproduction path, which is why `make db-up` targets `db` and not this.
+  neon-local:
+    image: neondatabase/neon_local:latest
+    container_name: dinewise-neon-local
+    profiles: ["neon-local"]
+    environment:
+      NEON_API_KEY: ${NEON_API_KEY:?set NEON_API_KEY in .env to use the neon-local profile}
+      NEON_PROJECT_ID: ${NEON_PROJECT_ID:?set NEON_PROJECT_ID in .env}
+      # Branch from main and throw it away on shutdown, so a test run can never corrupt
+      # the real KB. Set DELETE_BRANCH=false to keep a branch for post-mortem inspection.
+      PARENT_BRANCH_ID: ${NEON_PARENT_BRANCH:-main}
+      DELETE_BRANCH: ${NEON_DELETE_BRANCH:-true}
+    ports:
+      # 5434 on the host: 5432 is a likely local PostgreSQL and 5433 is the `db` service
+      # above, so all three can run at once without a collision.
+      - "5434:5432"
+    restart: "no"
+
   api:
     build:
       context: .
