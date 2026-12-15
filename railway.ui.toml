@@ -1,0 +1,37 @@
+# Railway config-as-code — DineWise **ui** service.
+#
+# Point the `ui` service at this file: Settings -> Config-as-code -> "railway.ui.toml".
+# See the header of railway.toml for why the two services are two files, and
+# docs/deployment.md for the variables this service needs.
+
+"$schema" = "https://railway.com/railway.schema.json"
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.ui"
+# The UI ships ui/ and the installed package; schemas are included because the UI imports
+# the wire contracts from dinewise.schemas rather than redefining them.
+watchPatterns = [
+  "ui/**",
+  "src/dinewise/schemas/**",
+  "pyproject.toml",
+  "Dockerfile.ui",
+  ".dockerignore",
+]
+
+[deploy]
+# Streamlit's own health endpoint. It answers before the first script run completes, which is
+# the right semantics here: the UI is ready when it can serve the page, and its data comes
+# from the API over HTTP afterwards.
+healthcheckPath = "/_stcore/health"
+healthcheckTimeout = 60
+
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+numReplicas = 1
+
+# The UI may sleep. Streamlit holds per-session state in memory, so a sleeping instance only
+# costs a returning visitor their page state — and unlike the API there is no model to load,
+# so waking it is fast.
+sleepApplication = true

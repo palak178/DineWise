@@ -1,0 +1,101 @@
+# On-demand eval suite.
+#
+# Deliberately NOT on push or pull_request. The full suite makes real model calls, including
+# judge calls, and a per-commit judge bill is a bad reason to stop running evals. CI (ci.yml)
+# stays free and keyless; this workflow is run by hand when a result is wanted.
+#
+# It also skips cleanly instead of failing when the secrets are absent, so a fork or a clone
+# without keys gets a green "nothing to run" rather than a red cross that says nothing about
+# the code. That is the honest signal: the suite did not run, and the job says so.
+
+name: eval (on demand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Which suite to run"
+        type: choice
+        default: deterministic
+        options:
+          # Deterministic first: hard rules only, no judge, no spend. If these are red there
+          # is no point paying a judge to confirm it.
+          - deterministic
+          - retrieval
+          - full
+
+env:
+  UV_CACHE_DIR: /tmp/uv-cache
+  UV_LINK_MODE: copy
+
+jobs:
+  eval:
+    name: eval suite
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: dinewise
+          POSTGRES_PASSWORD: dinewise
+          POSTGRES_DB: dinewise
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dinewise -d dinewise"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ENVIRONMENT: ci
+      DATABASE_URL: postgresql+asyncpg://dinewise:dinewise@localhost:5432/dinewise
+      # replay: cassettes, so a dispatched run is reproducible and spends nothing on the web
+      # tools. Recording is a local operation, never a CI one.
+      CASSETTE_MODE: replay
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Is a model key configured?
+        id: guard
+        # Secrets cannot be read in a job-level `if:`, so the gate is a step that publishes
+        # an output and every later step consumes it. The job stays green when it skips.
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Skipped::No ANTHROPIC_API_KEY secret is configured, so no suite was run. Every suite drives the agent, which needs a model."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.guard.outputs.run == 'true'
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.guard.outputs.run == 'true'
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+      - run: make install
+        if: steps.guard.outputs.run == 'true'
+      - run: make db-migrate
+        if: steps.guard.outputs.run == 'true'
+
+      - name: Run the suite
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          case "${{ inputs.suite }}" in
+            deterministic) make eval-deterministic ;;
+            retrieval)     make eval-retrieval ;;
+            full)          make eval ;;
+          esac
+
+      - name: Upload results
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-${{ inputs.suite }}
+          # `make eval` writes EVAL_RESULTS.md; the deterministic and retrieval suites may
+          # not. if-no-files-found: warn, because an absent report is a fact about which
+          # suite ran, not a failure of the run.
+          path: EVAL_RESULTS.md
+          if-no-files-found: warn

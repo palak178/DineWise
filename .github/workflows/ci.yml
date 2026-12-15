@@ -1,0 +1,166 @@
+# Continuous integration.
+#
+# Every job here runs the same `make` targets a developer runs locally, so a green CI run
+# means `make check` passes rather than meaning "CI's own idea of the checks passes".
+#
+# Nothing in this workflow needs an LLM key, a Tavily key or any other secret. The
+# judge-based eval suite costs money per run and lives in eval.yml behind workflow_dispatch.
+#
+# The `migrations` and `images` jobs exist because of two environment blockers recorded in
+# VERIFICATION_STATUS.md: the development sandbox can run neither PostgreSQL nor Docker, so
+# CI is the only place the Alembic migration will ever meet a real server and the only place
+# the two images will ever actually be built.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# A push to a branch that has an open PR fires both events. Cancel the superseded run rather
+# than paying for the same commit twice.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # GitHub-hosted runners are ephemeral single-tenant Linux VMs, so /tmp is the correct
+  # scratch location. (The repo's "$TMPDIR, never /tmp" note is a local sandbox rule and
+  # does not apply to a runner.) setup-uv reads this to decide what to cache.
+  UV_CACHE_DIR: /tmp/uv-cache
+  # Hardlinks across the cache and the venv land on different filesystems on the runners;
+  # copying avoids a warning on every install.
+  UV_LINK_MODE: copy
+
+jobs:
+  lint:
+    name: lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          # There is no uv.lock, so the resolution input is pyproject.toml alone. Without
+          # this the default glob would also key the cache on files this repo does not have.
+          cache-dependency-glob: "pyproject.toml"
+      - run: make install
+      # `make lint` is `ruff check` *and* `ruff format --check`. The format gate is included
+      # because the repo already satisfies it: `ruff format --check src tests evals scripts`
+      # reports "34 files already formatted" as of this commit.
+      - run: make lint
+
+  types:
+    name: types (mypy --strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+      - run: make install
+      - run: make type
+
+  test:
+    name: test (unit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+      - run: make install
+      # Unit tests only: no database, no API key, no network. The marker filter is belt and
+      # braces — if a test under tests/unit ever acquires one of those needs, it is excluded
+      # here and belongs in the job that provides it instead.
+      - run: make test-unit
+
+  migrations:
+    name: migrations (real PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # The same image Compose uses locally, so the extension is present. Service
+        # containers cannot mount docker/initdb, but migration 0001 issues its own
+        # `CREATE EXTENSION IF NOT EXISTS vector` for exactly this reason (Neon never runs
+        # that script either).
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: dinewise
+          POSTGRES_PASSWORD: dinewise
+          POSTGRES_DB: dinewise
+          # Matches docker-compose.yml. Text ordering is locale-dependent, and an FTS result
+          # that differs between a laptop and CI is not a result.
+          POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dinewise -d dinewise"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ENVIRONMENT: ci
+      DATABASE_URL: postgresql+asyncpg://dinewise:dinewise@localhost:5432/dinewise
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+      - run: make install
+      - name: Apply migrations
+        run: make db-migrate
+      - name: Report reachability, version and pgvector
+        run: make db-check
+      - name: Migration is reversible
+        # A downgrade that has never been run is a downgrade that does not work, and the one
+        # time it is needed is the worst time to find out.
+        run: |
+          .venv/bin/alembic downgrade base
+          .venv/bin/alembic upgrade head
+
+  images:
+    name: images (docker build)
+    runs-on: ubuntu-latest
+    env:
+      # Both Dockerfiles declare `# syntax=docker/dockerfile:1` and use `RUN --mount=
+      # type=cache`, so they need BuildKit. Recent Docker uses it by default; setting it
+      # explicitly means a runner image that does not cannot fail this job confusingly.
+      DOCKER_BUILDKIT: 1
+    steps:
+      - uses: actions/checkout@v7
+      # No registry push: the point is to prove the Dockerfiles build and that their
+      # invariants hold, not to publish. Railway builds its own images from this repo.
+      - name: Build the API image
+        run: docker build --file Dockerfile.api --tag dinewise-api:ci .
+      - name: Build the UI image
+        run: docker build --file Dockerfile.ui --tag dinewise-ui:ci .
+      - name: Images run as a non-root user
+        run: |
+          for image in dinewise-api:ci dinewise-ui:ci; do
+            user="$(docker run --rm "$image" sh -c 'id -un')"
+            echo "$image runs as $user"
+            [ "$user" = "app" ]
+          done
+      - name: No .env reached either image
+        run: |
+          for image in dinewise-api:ci dinewise-ui:ci; do
+            if docker run --rm "$image" sh -c 'ls -A /app/.env* 2>/dev/null' | grep -q .; then
+              echo "::error::$image contains a dotenv file" && exit 1
+            fi
+          done
+      - name: The API image carries the embedding model and can import the package
+        run: |
+          docker run --rm dinewise-api:ci sh -c \
+            'test -n "$(ls -A "$FASTEMBED_CACHE_PATH")" && python -c "import dinewise, uvicorn"'
+      - name: The UI image carries neither migrations nor the model
+        run: |
+          docker run --rm dinewise-ui:ci sh -c \
+            '! test -e /app/migrations && ! test -e /app/alembic.ini && python -c "import streamlit"'

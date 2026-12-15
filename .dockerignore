@@ -1,0 +1,61 @@
+# Build context exclusions, shared by Dockerfile.api and Dockerfile.ui.
+#
+# Two jobs: keep the context small (a 130MB model cache or a .venv uploaded to the daemon on
+# every build is pure latency), and make it impossible for a secret to reach an image by
+# accident. The second matters more. A `COPY . .` someone adds later must not be able to pick
+# up a .env, which is why the exclusions below are deny-by-default for secrets rather than a
+# tidy-up list.
+
+# --- Secrets. Never in an image, under any circumstances. ---------------------------
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# --- VCS and tooling state -----------------------------------------------------------
+.git
+.gitignore
+.github
+.claude
+
+# --- Local Python environments and caches ---------------------------------------------
+.venv
+venv
+__pycache__
+*.py[cod]
+*.egg-info
+.mypy_cache
+.pytest_cache
+.ruff_cache
+dist
+build
+
+# --- Model and crawl caches (regenerated in the builder stage, never shipped from here) ---
+.fastembed_cache
+data/raw
+data/html_cache
+data/traces
+*.log
+
+# --- Not needed by either runtime image -------------------------------------------------
+# Tests, evals and the docs are run and read from a checkout, not from a container. Keeping
+# them out also keeps evals/cassettes (recorded HTTP bodies) out of a deployed artifact.
+tests
+evals
+docs
+scripts
+*.md
+*.pdf
+
+# --- Infrastructure definitions describe the image; they are not part of it ---------------
+Dockerfile*
+.dockerignore
+docker-compose.yml
+docker
+railway.toml
+railway.*.toml
+Makefile
+
+# --- OS noise ----------------------------------------------------------------------------
+.DS_Store

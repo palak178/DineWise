@@ -1,0 +1,82 @@
+# syntax=docker/dockerfile:1
+
+# DineWise UI — Streamlit, a thin HTTP client over the API.
+#
+# Same two-stage shape as Dockerfile.api and the same reasoning for /opt/venv over
+# `uv pip install --system` (see the header there). Two deliberate differences:
+#
+#   1. No embedding model. The UI never embeds anything — it posts a request to the API and
+#      renders the trace that comes back — so baking BAAI/bge-small-en-v1.5 in here would add
+#      ~130MB to an image that would never read it.
+#   2. No migrations/, no alembic.ini, no evals/, no config/models.yaml. The UI does not own
+#      a database connection or a model routing table, and an image that cannot migrate is an
+#      image that cannot migrate the production database by accident.
+#
+# The dependency set is still the whole of [project.dependencies], because this project keeps
+# one dependency list rather than splitting api/ui extras. That costs image size here (the UI
+# carries asyncpg, fastembed's wheels and litellm it will not import) and buys a single
+# resolved set shared by both services, which is the trade the dependency list was chosen
+# for. Splitting it is a pyproject.toml change and therefore not this workstream's to make.
+
+FROM python:3.12-slim AS builder
+
+COPY --from=ghcr.io/astral-sh/uv:0.12.0 /uv /usr/local/bin/uv
+
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+
+RUN uv venv /opt/venv
+
+# Dependency layer: pyproject.toml alone, so editing ui/ never re-resolves dependencies.
+COPY pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install -r pyproject.toml
+
+# The package is installed because ui/ imports the wire contracts from dinewise.schemas
+# rather than redefining them (hard rule 1). src/ itself does not ship in the runtime stage.
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --no-deps .
+
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
+    # Railway injects PORT at runtime; this is the local/Compose default.
+    PORT=8501 \
+    # Headless: there is no browser to open inside a container, and without this Streamlit
+    # waits on an email prompt on first run and never binds.
+    STREAMLIT_SERVER_HEADLESS=true \
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+
+# The only source the UI process reads from disk. Streamlit needs the script by path, so
+# unlike the API this cannot come from site-packages alone.
+COPY --chown=10001:10001 ui ./ui
+
+USER app
+
+EXPOSE 8501
+
+# /_stcore/health is Streamlit's own health endpoint (it answers 200 "ok" once the server is
+# accepting connections). urllib again, so the image needs no apt layer.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD python -c "import os, sys, urllib.request; \
+sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8501') + '/_stcore/health', timeout=4).status == 200 else 1)"
+
+# sh -c for ${PORT} expansion at start time; exec so Streamlit is PID 1 and gets SIGTERM.
+# --server.address 0.0.0.0 because the default binds loopback only, which a container
+# publishes as nothing at all.
+CMD ["sh", "-c", "exec streamlit run ui/app.py --server.address 0.0.0.0 --server.port ${PORT:-8501}"]

@@ -3,9 +3,10 @@ PY := .venv/bin/python
 PYTEST := .venv/bin/pytest
 SHELL := /bin/bash
 
-.PHONY: help install check lint type test test-all db-up db-down db-check db-migrate \
+.PHONY: help install check lint type test test-unit test-all db-up db-down db-check db-migrate \
         db-revision db-seed db-dump kb kb-stats kb-refresh eval eval-retrieval \
-        eval-deterministic eval-regression judge-calibration check-llm smoke api ui fmt
+        eval-deterministic eval-regression judge-calibration check-llm smoke api ui fmt \
+        docker-build docker-up docker-down eval-cases-validate eval-cases-validate-strict
 
 help:  ## Show available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -19,19 +20,28 @@ install:  ## Create the venv and install everything
 	uv venv --python 3.12
 	uv pip install -e ".[dev]"
 
+LINT_PATHS := src tests evals scripts ui
+
 fmt:  ## Format
-	.venv/bin/ruff format src tests evals scripts
-	.venv/bin/ruff check --fix src tests evals scripts
+	.venv/bin/ruff format $(LINT_PATHS)
+	.venv/bin/ruff check --fix $(LINT_PATHS)
 
 lint:  ## Lint
-	.venv/bin/ruff check src tests evals scripts
-	.venv/bin/ruff format --check src tests evals scripts
+	.venv/bin/ruff check $(LINT_PATHS)
+	.venv/bin/ruff format --check $(LINT_PATHS)
 
 type:  ## Type-check
+	# `ui` is checked by path rather than as a package: it is an application tree, not an
+	# installed distribution, so it has no entry in [tool.mypy] packages. Leaving it out
+	# entirely would exempt the one component a reviewer actually looks at.
 	.venv/bin/mypy
+	.venv/bin/mypy --strict ui
 
 test:  ## Run tests that need no database, no API key and no network
 	$(PYTEST) -m "not needs_db and not needs_llm and not needs_network"
+
+test-unit:  ## Unit tests only — what CI's `test` job runs
+	$(PYTEST) tests/unit -m "not needs_db and not needs_llm and not needs_network"
 
 test-all:  ## Run every test, including those needing a database and keys
 	$(PYTEST)
@@ -93,6 +103,12 @@ kb-sample:  ## Export the deliverable KB sample (strips non-redistributable valu
 # Evals
 # ---------------------------------------------------------------------------
 
+eval-cases-validate:  ## Validate the eval case corpus (schema + corpus-level invariants)
+	$(PY) -m evals.loader
+
+eval-cases-validate-strict:  ## Also enforce the pre-registered per-class minimums
+	$(PY) -m evals.loader --strict
+
 eval-retrieval:  ## Retrieval metrics only: recall@10 and constraint-violation rate
 	$(PY) -m evals.run_eval --retrieval-only
 
@@ -123,6 +139,21 @@ api:  ## Run the API locally
 
 ui:  ## Run the Streamlit UI locally (expects the API on :8000)
 	.venv/bin/streamlit run ui/app.py --server.port 8501
+
+# ---------------------------------------------------------------------------
+# Containers — the same two images Railway builds, run locally against the
+# Compose database. See docs/deployment.md.
+# ---------------------------------------------------------------------------
+
+docker-build:  ## Build the API and UI images (no containers started)
+	docker compose build api ui
+
+docker-up:  ## Build if needed and start the whole stack: database + API + UI
+	docker compose up -d --build
+	@echo "API on http://localhost:8000  ·  UI on http://localhost:8501"
+
+docker-down:  ## Stop the whole stack and remove its containers (keeps the data volume)
+	docker compose down
 
 # ---------------------------------------------------------------------------
 # Neon Local — proxy to an ephemeral branch of the real Neon project.

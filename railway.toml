@@ -1,0 +1,66 @@
+# Railway config-as-code — DineWise **api** service.
+#
+# Two services are deployed from this one repository: `api` (this file) and `ui`
+# (railway.ui.toml). They are two files rather than two tables in one file because Railway's
+# config schema has no notion of services: fetched from
+# https://backboard.railway.app/railway.schema.json (2026-12-15) its only top-level keys are
+# `build`, `deploy` and `environments.<name>.{build,deploy}`. A `[services.api]` table would
+# be silently ignored, the Dockerfile path would never be applied, and Railway would fall
+# back to Nixpacks and build the wrong thing. So:
+#
+#   service `api` -> root directory `/`, config file `railway.toml`     (Railway's default)
+#   service `ui`  -> root directory `/`, config file `railway.ui.toml`  (set in the dashboard:
+#                    Settings -> Config-as-code -> "railway.ui.toml")
+#
+# Environment variables are NOT set here — the schema has no key for them, by design, since
+# config-as-code is committed and most of these are secrets. They are set per service in the
+# dashboard and are listed in docs/deployment.md.
+#
+# `tests/unit/test_infra_config.py` parses this file and checks every key against the schema
+# above, because a typo'd key here is ignored rather than rejected.
+
+"$schema" = "https://railway.com/railway.schema.json"
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.api"
+# Only rebuild the API when something it ships changes. Without this, every commit to ui/ or
+# docs/ rebuilds both services, and the API's build is the expensive one — it downloads the
+# embedding model.
+watchPatterns = [
+  "src/**",
+  "config/**",
+  "migrations/**",
+  "alembic.ini",
+  "pyproject.toml",
+  "Dockerfile.api",
+  ".dockerignore",
+]
+
+[deploy]
+# Migrations run from the image that is about to serve traffic, before it serves any. A
+# failing migration therefore fails the deploy and leaves the previous version running,
+# which is the behaviour we want: the alternative is a new revision live against a schema it
+# cannot use. Alembic's `upgrade head` is idempotent, so a retried deploy is harmless.
+preDeployCommand = "alembic upgrade head"
+preDeployTimeoutSeconds = 300
+
+# The route WS-14 owns. Railway holds the old deployment until this answers, so a slow
+# first model load delays the cutover instead of serving 502s through it.
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
+
+# Restart a crashed container, but bounded: an unbounded restart loop against, say, a bad
+# DATABASE_URL burns the instance's lifetime looking like a transient fault. Five failures
+# is a configuration error and should be visible as one.
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+
+# One replica. The API is stateless (runs and traces live in PostgreSQL precisely so a poll
+# can land on any replica), so this is a cost decision and not an architectural one.
+numReplicas = 1
+
+# Do not scale to zero. Cold start is a measured acceptance criterion, and a sleeping
+# container pays the uvicorn boot plus the first ONNX model load on whichever unlucky
+# request wakes it.
+sleepApplication = false

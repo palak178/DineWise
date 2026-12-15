@@ -108,7 +108,13 @@ services:
     environment:
       # The UI is a thin HTTP client. It never touches the database or the agents directly,
       # because the brief requires inputs to pass "through a backend you build".
-      BACKEND_URL: http://api:8000
+      #
+      # Name must match ui/config.py's ENV_API_BASE_URL exactly. This previously read
+      # BACKEND_URL, which nothing read: the UI fell back to http://localhost:8000, which
+      # inside the UI container is the UI container itself. Resolved in favour of the
+      # namespaced name the code uses, since an unprefixed BACKEND_URL is the sort of
+      # variable that collides with something else in a shared environment.
+      DINEWISE_API_BASE_URL: http://api:8000
     ports:
       - "8501:8501"
     depends_on:

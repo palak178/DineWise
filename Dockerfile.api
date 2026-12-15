@@ -1,0 +1,128 @@
+# syntax=docker/dockerfile:1
+
+# DineWise API — FastAPI on uvicorn.
+#
+# Two stages. The builder owns uv, the resolver's scratch space and the FastEmbed model
+# download; the runtime stage receives the finished virtualenv, the model cache, and only the
+# files the API actually reads at runtime. uv never reaches the final image, and neither does
+# `ui/`, `tests/` or `evals/`.
+#
+# Why a virtualenv at /opt/venv rather than `uv pip install --system`:
+#   - one `COPY --from` moves the entire dependency set, instead of copying site-packages and
+#     /usr/local/bin separately and risking a clobber of the base image's own scripts;
+#   - the path is identical in both stages, so console-script shebangs (uvicorn, alembic)
+#     stay valid with no relocation step;
+#   - the system interpreter stays clean, so a stray `pip install` inside a running container
+#     cannot half-upgrade a dependency the process is mid-flight on.
+#
+# There is no uv.lock in this repo, so the dependency layer is driven by pyproject.toml via
+# `uv pip install -r pyproject.toml`, which reads [project.dependencies] and nothing else.
+# When a lock file is committed, this line should become `uv sync --frozen --no-dev
+# --no-install-project`. It is deliberately not written as an `if [ -f uv.lock ]` conditional
+# today: that branch could not be executed or tested here, and an untested branch in the one
+# file that cannot be built locally is worse than a comment.
+
+FROM python:3.12-slim AS builder
+
+# Pinned by digest-bearing tag rather than :latest so a rebuild resolves the same uv. The
+# distroless uv image ships the binary at /uv; this is Astral's documented install path for
+# containers and avoids a pip bootstrap in the builder.
+COPY --from=ghcr.io/astral-sh/uv:0.12.0 /uv /usr/local/bin/uv
+
+ENV UV_LINK_MODE=copy \
+    # Pre-compile .pyc at build time. The runtime stage sets PYTHONDONTWRITEBYTECODE=1, which
+    # stops the container writing bytecode but not reading it — so compiling here converts a
+    # per-cold-start cost into a one-off build cost. Cold start is a measured criterion.
+    UV_COMPILE_BYTECODE=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+
+RUN uv venv /opt/venv
+
+# --- Dependency layer -----------------------------------------------------------------
+# Only pyproject.toml, so editing source never invalidates the ~700MB dependency install.
+COPY pyproject.toml ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install -r pyproject.toml
+
+# --- Project layer --------------------------------------------------------------------
+# --no-deps: everything was resolved above, and re-resolving would silently drift from the
+# layer the cache just restored.
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --no-deps .
+
+# --- Embedding model ------------------------------------------------------------------
+# FastEmbed downloads BAAI/bge-small-en-v1.5 (~130MB of ONNX weights) on first use.
+#
+# Trade-off, decided in favour of baking it in:
+#   - Pre-downloaded (this): ~130MB larger image and a slower, network-dependent *build*;
+#     in exchange, cold start does not include a HuggingFace download, the first request
+#     after a scale-from-zero is not 20-40s slower than the rest, and the deployed image
+#     cannot be broken by a HuggingFace outage or a moved repo. Determinism matters here:
+#     the image carries a known set of weights rather than whatever the hub serves that day.
+#   - Downloaded at runtime: smaller image, but the first request on every fresh container
+#     pays the download, the container needs egress to huggingface.co in production, and a
+#     partial download turns into an application error rather than a build failure.
+# Cold start is measured in the acceptance criteria, which settles it.
+#
+# The model name is read from dinewise.config rather than repeated here, so the weights in
+# the image can never be for a different model than the code asks for.
+ENV FASTEMBED_CACHE_PATH=/opt/fastembed
+RUN python -c "\
+from dinewise.config import EMBEDDING_MODEL; \
+from fastembed import TextEmbedding; \
+TextEmbedding(EMBEDDING_MODEL); \
+print('cached', EMBEDDING_MODEL)"
+
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    VIRTUAL_ENV=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
+    FASTEMBED_CACHE_PATH=/opt/fastembed \
+    # Railway injects PORT at runtime; this is the local/Compose default and the value
+    # docker-compose.yml publishes. Never hardcoded in the start command.
+    PORT=8000
+
+# Non-root. A fixed high uid keeps file ownership predictable across rebuilds, and
+# --create-home gives the process a writable HOME for any library that insists on one.
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+
+WORKDIR /app
+
+COPY --from=builder /opt/venv /opt/venv
+# Owned by the app user: FastEmbed takes a lock inside its cache directory when it loads a
+# model, so a root-owned read-only cache would fail at the first embedding call.
+COPY --from=builder --chown=10001:10001 /opt/fastembed /opt/fastembed
+
+# Runtime inputs only. config/models.yaml is the default MODEL_CONFIG_PATH; migrations and
+# alembic.ini are here so `alembic upgrade head` can run as the Railway pre-deploy command
+# against the same image that serves traffic. No ui/, no tests/, no evals/, no data/.
+COPY --chown=10001:10001 config ./config
+COPY --chown=10001:10001 migrations ./migrations
+COPY --chown=10001:10001 alembic.ini ./alembic.ini
+
+USER app
+
+EXPOSE 8000
+
+# Documentation plus a real liveness signal for Compose. urllib rather than curl so the image
+# needs no apt layer at all; `python` here is the venv interpreter.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+    CMD python -c "import os, sys, urllib.request; \
+sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '8000') + '/api/health', timeout=4).status == 200 else 1)"
+
+# sh -c because ${PORT} must be expanded at container start, not at build time; `exec` so
+# uvicorn becomes PID 1 and receives SIGTERM directly, which is what lets Railway drain a
+# deploy instead of killing it after the grace period.
+#
+# One worker per container: the ONNX embedding model is loaded per process, so a second
+# worker doubles resident memory for no throughput gain on a single small instance. Scale
+# with replicas instead. --proxy-headers because TLS terminates at Railway's edge, so
+# without it every client IP logs as the proxy's.
+CMD ["sh", "-c", "exec uvicorn dinewise.api.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips=*"]
