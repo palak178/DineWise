@@ -38,8 +38,9 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import time
 import urllib.parse
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from enum import StrEnum
 from typing import Any, NamedTuple
 
@@ -85,6 +86,7 @@ __all__ = [
     "build_overpass_query",
     "derive_style_tags",
     "extract_contact",
+    "extract_osm3s_error",
     "fetch_osm_venues",
     "load_ingest_config",
     "normalize_cuisines",
@@ -117,6 +119,11 @@ or more, and a short timeout turns a slow success into a spurious failure."""
 
 SF_BBOX_TIMEOUT_S = 180
 """The server-side budget declared inside the query itself, in seconds."""
+
+_RETRYABLE_STATUS = frozenset({429, 502, 503, 504})
+"""Statuses the public instance itself tells clients to retry with exponential backoff.
+A 400 or 404 is excluded deliberately: those mean the query is wrong, and retrying a wrong
+query just makes us a worse citizen on a free service."""
 
 FOOD_AMENITIES: frozenset[str] = frozenset({"restaurant", "cafe", "fast_food"})
 
@@ -179,25 +186,78 @@ def build_overpass_query(bbox: tuple[float, float, float, float] = SF_BBOX) -> s
     )
 
 
+def extract_osm3s_error(body: str) -> str | None:
+    """Pull the error message out of an Overpass XHTML error page.
+
+    Overpass returns some failures as **HTTP 200 with an XHTML body**, which is the worst
+    shape a failure can take: `raise_for_status()` passes, and the only symptom is
+    `JSONDecodeError: Expecting value: line 1 column 1`. That message sent an earlier
+    investigation looking for a parsing bug in our code when the real answer was
+    `runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base` — two
+    mirrors with a broken database.
+
+    Returning the server's own words means the next failure is diagnosable from the log.
+    """
+    head = body.lstrip()[:400]
+
+    # A JSON payload is never an error page. Checked first and explicitly, because the
+    # success body *contains the string* `"osm3s"` as an object key - the first version of
+    # this function keyed off that substring and so classified every successful response as
+    # an error, taking the one working mirror out of service. It then returned the whole
+    # body when no error text was found, which made the log unreadable as well as wrong.
+    if head.startswith(("{", "[")):
+        return None
+
+    lowered = head.lower()
+    if "<html" not in lowered and "osm3s response" not in lowered:
+        return None
+
+    stripped = re.sub(r"<[^>]+>", " ", body)
+    stripped = re.sub(r"\s+", " ", stripped).strip()
+
+    # Require the literal "Error:" label. No label means this is some other non-JSON body,
+    # and letting JSON parsing fail on it reports that more accurately than a guess.
+    match = re.search(r"[Ee]rror\s*:\s*(.+?)(?:$|\s{2,})", stripped)
+    if match is None:
+        return None
+    return match.group(1).strip()[:300] or None
+
+
 def fetch_osm_venues(
     bbox: tuple[float, float, float, float] = SF_BBOX,
     *,
     mirrors: Sequence[str] = OVERPASS_MIRRORS,
     timeout_s: float = OVERPASS_TIMEOUT_S,
     client: httpx.Client | None = None,
+    max_attempts_per_mirror: int = 4,
+    backoff_s: float = 5.0,
+    sleeper: Callable[[float], None] = time.sleep,
 ) -> list[dict[str, Any]]:
     """Fetch raw OSM elements for food venues in `bbox`, trying each mirror in order.
 
-    The mirror list is the bounded retry: each endpoint is attempted exactly once, and a
-    failure is logged with the mirror that produced it rather than swallowed. If every
-    mirror fails, `OverpassError` is raised with all of the collected errors — an ingest
-    that quietly returned `[]` would look like "San Francisco has no restaurants".
+    Two failure modes are handled differently, because they call for different responses:
+
+    **Transient (502/503/504/429, timeouts).** The public instance answers a 502 with
+    "This Overpass API server is currently at capacity... Retry your request using
+    exponential backoff", so that is exactly what happens: up to
+    `max_attempts_per_mirror` attempts with a doubling delay. Moving straight to the next
+    mirror would skip the instance most likely to have the data.
+
+    **Permanent (a broken database, a malformed query).** No amount of retrying fixes it, so
+    the mirror is abandoned immediately and the server's own error text is carried into the
+    log and the exception.
+
+    If every mirror fails, `OverpassError` is raised with all collected errors — an ingest
+    that quietly returned `[]` would look like "San Francisco has no restaurants", which is
+    the kind of empty result that silently becomes a knowledge base with no rows in it.
 
     Returns raw `dict` elements on purpose: this is the untyped outside world, and
     validation happens in `build_osm_records`, which is the boundary that matters.
     """
     if not mirrors:
         raise ValueError("at least one Overpass mirror is required")
+    if max_attempts_per_mirror < 1:
+        raise ValueError("max_attempts_per_mirror must be at least 1")
 
     query = build_overpass_query(bbox)
     failures: list[str] = []
@@ -205,31 +265,74 @@ def fetch_osm_venues(
     http = client if client is not None else httpx.Client(timeout=timeout_s)
     try:
         for mirror in mirrors:
-            try:
-                logger.info("overpass: querying %s", mirror)
-                response = http.post(
-                    mirror,
-                    data={"data": query},
-                    timeout=timeout_s,
-                    headers={"User-Agent": OVERPASS_USER_AGENT},
-                )
-                response.raise_for_status()
-                payload = response.json()
-            # Broad on purpose: a timeout, a 504, a gateway HTML page and malformed JSON are
-            # all the same event here — "this mirror is unusable, try the next one".
-            except Exception as exc:
-                failures.append(f"{mirror}: {type(exc).__name__}: {exc}")
-                logger.warning("overpass: mirror %s failed: %s", mirror, exc)
-                continue
+            for attempt in range(1, max_attempts_per_mirror + 1):
+                retryable = True
+                try:
+                    logger.info(
+                        "overpass: querying %s (attempt %d/%d)",
+                        mirror,
+                        attempt,
+                        max_attempts_per_mirror,
+                    )
+                    response = http.post(
+                        mirror,
+                        data={"data": query},
+                        timeout=timeout_s,
+                        headers={"User-Agent": OVERPASS_USER_AGENT},
+                    )
 
-            elements = payload.get("elements") if isinstance(payload, dict) else None
-            if not isinstance(elements, list):
-                failures.append(f"{mirror}: response had no 'elements' list")
-                logger.warning("overpass: mirror %s returned no 'elements' list", mirror)
-                continue
+                    # Checked before raise_for_status, because the 200-with-an-error-page
+                    # case never reaches an HTTP exception at all.
+                    osm3s_error = extract_osm3s_error(response.text)
+                    if osm3s_error is not None:
+                        # A broken server-side database or a rejected query. Retrying a
+                        # missing file on the server accomplishes nothing.
+                        retryable = False
+                        raise OverpassError(f"server reported: {osm3s_error}")
 
-            logger.info("overpass: %s returned %d elements", mirror, len(elements))
-            return [el for el in elements if isinstance(el, dict)]
+                    if response.status_code in _RETRYABLE_STATUS:
+                        raise OverpassError(
+                            f"HTTP {response.status_code} (at capacity or overloaded)"
+                        )
+                    if response.status_code >= 400:
+                        # Any other 4xx/5xx: the query is wrong or the server is broken in a
+                        # way another identical request will not fix. Set the flag *before*
+                        # raising, or the generic handler below treats it as transient and
+                        # hammers a free public API with a request it already rejected.
+                        retryable = False
+                    response.raise_for_status()
+                    payload = response.json()
+                    elements = payload.get("elements") if isinstance(payload, dict) else None
+                    if not isinstance(elements, list):
+                        retryable = False
+                        raise OverpassError("response contained no 'elements' list")
+
+                # Broad on purpose: a timeout, a gateway page and malformed JSON are the
+                # same event here. `retryable` is what distinguishes them, not the type.
+                except Exception as exc:
+                    last = attempt == max_attempts_per_mirror
+                    if retryable and not last:
+                        delay = backoff_s * (2 ** (attempt - 1))
+                        logger.warning(
+                            "overpass: %s attempt %d failed (%s); retrying in %.0fs",
+                            mirror,
+                            attempt,
+                            exc,
+                            delay,
+                        )
+                        sleeper(delay)
+                        continue
+                    failures.append(f"{mirror}: {type(exc).__name__}: {exc}")
+                    logger.warning(
+                        "overpass: mirror %s failed%s: %s",
+                        mirror,
+                        "" if retryable else " (not retryable)",
+                        exc,
+                    )
+                    break
+
+                logger.info("overpass: %s returned %d elements", mirror, len(elements))
+                return [el for el in elements if isinstance(el, dict)]
     finally:
         if owns_client:
             http.close()

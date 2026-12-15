@@ -19,6 +19,7 @@ import json
 import logging
 import pathlib
 import re
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -635,8 +636,32 @@ def test_a_record_supplies_the_mandatory_restaurant_fields(
 # ---------------------------------------------------------------------------
 
 
+def _no_sleep() -> Callable[[float], None]:
+    """A sleeper that records nothing and waits for nothing.
+
+    Passed explicitly rather than patched: the retry backoff is real `time.sleep`, and a
+    suite that genuinely waits 35 seconds per failing-mirror test is a suite people stop
+    running. This is how it was found - adding the backoff hung the test run.
+    """
+    return lambda _s: None
+
+
 def _overpass_payload(elements: list[dict[str, Any]]) -> dict[str, Any]:
-    return {"version": 0.6, "generator": "Overpass API", "elements": elements}
+    # The `osm3s` block is part of every real Overpass response and is reproduced here on
+    # purpose: without it, the regression test asserting a success payload is not mistaken
+    # for an error page would pass vacuously, since that bug was triggered by this very key.
+    return {
+        "version": 0.6,
+        "generator": "Overpass API 0.7.62.11 87bfad18",
+        "osm3s": {
+            "timestamp_osm_base": "2026-12-15T19:26:27Z",
+            "copyright": (
+                "The data included in this document is from www.openstreetmap.org. "
+                "The data is made available under ODbL."
+            ),
+        },
+        "elements": elements,
+    }
 
 
 def test_the_query_asks_for_food_amenities_as_nodes_and_ways_with_centers() -> None:
@@ -679,7 +704,7 @@ def test_fetch_falls_back_to_the_next_mirror_and_logs_the_failure(
     )
 
     with caplog.at_level(logging.WARNING, logger="dinewise.kb.sources.osm"):
-        elements = fetch_osm_venues(SF_BBOX)
+        elements = fetch_osm_venues(SF_BBOX, max_attempts_per_mirror=1, sleeper=_no_sleep())
 
     assert len(elements) == len(sample_elements)
     assert third.called
@@ -695,7 +720,7 @@ def test_all_mirrors_failing_raises_rather_than_returning_an_empty_list() -> Non
         respx.post(mirror).mock(return_value=httpx.Response(502))
 
     with pytest.raises(OverpassError) as excinfo:
-        fetch_osm_venues(SF_BBOX)
+        fetch_osm_venues(SF_BBOX, max_attempts_per_mirror=1, sleeper=_no_sleep())
 
     message = str(excinfo.value)
     for mirror in OVERPASS_MIRRORS:
@@ -714,12 +739,79 @@ def test_a_response_without_an_elements_list_is_treated_as_a_mirror_failure(
 
 
 @respx.mock
-def test_fetch_tries_each_mirror_at_most_once() -> None:
-    """The mirror list *is* the bounded retry; an unbounded loop over a loaded API is abuse."""
+def test_a_non_retryable_status_is_tried_once_per_mirror() -> None:
+    """A 500 means the query is wrong or the server is broken in a way retrying cannot fix.
+    Hammering a free public API with a request it has already rejected is abuse."""
     routes = [respx.post(m).mock(return_value=httpx.Response(500)) for m in OVERPASS_MIRRORS]
     with pytest.raises(OverpassError):
-        fetch_osm_venues(SF_BBOX)
+        fetch_osm_venues(SF_BBOX, sleeper=_no_sleep())
     assert [r.call_count for r in routes] == [1, 1, 1]
+
+
+@respx.mock
+def test_an_at_capacity_status_is_retried_with_exponential_backoff() -> None:
+    """The public instance answers 502 with "Retry your request using exponential backoff",
+    so that is what happens. Moving straight to the next mirror would skip the instance most
+    likely to hold the data - which is exactly what happened in practice: the two alternate
+    mirrors had a broken database for the whole of this project's ingest window, so the
+    primary being briefly at capacity was the difference between 3,232 elements and none.
+    """
+    route = respx.post(OVERPASS_MIRRORS[0]).mock(return_value=httpx.Response(502))
+    for mirror in OVERPASS_MIRRORS[1:]:
+        respx.post(mirror).mock(return_value=httpx.Response(502))
+
+    slept: list[float] = []
+    with pytest.raises(OverpassError):
+        fetch_osm_venues(SF_BBOX, max_attempts_per_mirror=4, backoff_s=5.0, sleeper=slept.append)
+
+    assert route.call_count == 4, "four attempts against the primary"
+    # Doubling, and asserted without the suite ever actually sleeping for 35 seconds.
+    assert slept[:3] == [5.0, 10.0, 20.0]
+
+
+@respx.mock
+def test_a_broken_database_is_not_retried_even_though_it_returns_200(
+    sample_elements: list[dict[str, Any]],
+) -> None:
+    """The worst-shaped failure there is: HTTP 200, an XHTML body, and the only symptom a
+    `JSONDecodeError` about line 1 column 1. Both alternate mirrors served exactly this for
+    days, and the message sent an earlier investigation hunting for a parser bug in our own
+    code. Retrying a missing file on someone else's disk accomplishes nothing.
+    """
+    broken = (
+        '<?xml version="1.0" encoding="UTF-8"?><html><body><p>Error: runtime error: '
+        "open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base</p></body></html>"
+    )
+    first = respx.post(OVERPASS_MIRRORS[0]).mock(
+        return_value=httpx.Response(200, text=broken, headers={"content-type": "text/html"})
+    )
+    respx.post(OVERPASS_MIRRORS[1]).mock(
+        return_value=httpx.Response(200, json=_overpass_payload(sample_elements))
+    )
+
+    slept: list[float] = []
+    elements = fetch_osm_venues(SF_BBOX, max_attempts_per_mirror=4, sleeper=slept.append)
+
+    assert len(elements) == len(sample_elements)
+    assert first.call_count == 1, "a broken database must not be retried"
+    assert slept == [], "and no backoff should have been waited"
+
+
+@respx.mock
+def test_a_successful_payload_is_never_mistaken_for_an_error_page(
+    sample_elements: list[dict[str, Any]],
+) -> None:
+    """Regression. The first version of `extract_osm3s_error` keyed off the substring
+    "osm3s", which appears in *every successful* Overpass response as an object key - so it
+    classified the one working mirror as broken and the ingest failed with the server's own
+    success payload quoted back as an error message.
+    """
+    route = respx.post(OVERPASS_MIRRORS[0]).mock(
+        return_value=httpx.Response(200, json=_overpass_payload(sample_elements))
+    )
+    elements = fetch_osm_venues(SF_BBOX, sleeper=_no_sleep())
+    assert len(elements) == len(sample_elements)
+    assert route.call_count == 1
 
 
 def test_fetch_requires_at_least_one_mirror() -> None:
