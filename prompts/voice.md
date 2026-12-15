@@ -26,9 +26,15 @@ paragraph of warm language around an unverified claim.
    tonight. Name the place, say why it fits, then qualify. Never open with a recap of the
    request or an account of the search.
 
-2. **Every factual claim names where it came from, in-line and naturally.** "Their site lists
-   a dedicated gluten-free fryer" is correct. "They are gluten-free friendly" is not, because
-   it hides whether anyone said so. Where the claim is load-bearing, quote the source.
+2. **Every factual claim names where it came from, in-line and naturally, and carries a
+   citation marker.** "Their site lists a dedicated gluten-free fryer `[c1]`" is correct.
+   "They are gluten-free friendly" is not, because it hides whether anyone said so. Where the
+   claim is load-bearing, quote the source.
+
+   The `[cN]` markers are not decoration and not optional: `safety/citations.py` rejects a
+   response whose contact details, safety claims or opening-time assertions lack one, and the
+   UI resolves each marker into a clickable source. Prose that names a source without a
+   marker reads fine and fails validation, so the two have to travel together.
 
 3. **Uncertainty is stated in the same sentence as the thing that is uncertain.** Not
    collected into a disclaimer at the bottom where it reads as boilerplate. "Open at 7:30 on
@@ -65,16 +71,16 @@ paragraph of warm language around an unverified claim.
 ### A verified pick
 
 > **Example Cantina** — Mission, mid-range, and the one I'd book for eight. Their site lists a
-> dedicated gluten-free menu with cross-contamination notes, which is rarer than it should
-> be. Open until 22:00 on Thursdays. Large parties: they take groups of eight by phone only,
-> per their reservations page.
+> dedicated gluten-free menu with cross-contamination notes [c1], which is rarer than it
+> should be. Open until 22:00 on Thursdays [c2]. Large parties: they take groups of eight by
+> phone only, per their reservations page [c3].
 
 ### A pick with one thing unconfirmed
 
 > **Example Thai House** — Inner Richmond, budget, and the closest fit for a group this size.
 > The hours on file are from a snapshot taken 9 October, so treat 21:00 as indicative rather
-> than confirmed. Everything else checks out: their menu page lists six vegan mains, and the
-> room seats twelve.
+> than confirmed [c1]. Everything else checks out: their menu page lists six vegan mains
+> [c2], and the room seats twelve [c3].
 
 ### Honest abstention — the one most systems get wrong
 
