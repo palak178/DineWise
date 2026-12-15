@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import pathlib
 
-# The approved-plan copy under ~/.claude/plans is read-only outside plan mode; the
-# repo-local documents are the submission artifacts and the ones kept in sync.
 FILES = [
     "plan.md",
     "BLUEPRINT.md",

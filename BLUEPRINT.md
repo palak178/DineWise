@@ -543,11 +543,20 @@ run the app; committed `data/kb_seed.sql` + cassettes make every number reproduc
 
 ---
 
-## 8. Decisions I need from you
+## 8. Decisions resolved
 
-These change the architecture, so I'd rather ask than assume.
+The four open architectural questions and how each was settled.
 
-1. **LLM provider + keys.** Nothing is in this environment but a Bedrock token belonging to Claude Code, which I won't repurpose. Do you have an Anthropic API key, your own Bedrock access, OpenAI, Gemini?
-2. **Web search provider.** Anthropic's server-side `web_search` tool (no extra vendor), or Tavily / Brave / Serper / Exa?
-3. **Restaurant data posture.** OSM + first-party sites only (ToS-conservative, fully redistributable KB sample) — or do you have a Google Places / Yelp key for richer enrichment, accepting caching limits?
-4. **Deploy target.** Fly.io, Render, Railway — which do you already have an account for?
+| # | Question | Decision | Reasoning |
+|---|---|---|---|
+| 1 | **LLM provider** | **Provider-agnostic via LiteLLM**, with a declarative routing table in `config/models.yaml` | Directly serves two brief requirements at once: model routing per step, and a voice that holds "no matter which models sit underneath". Cost is that provider differences in structured output must be absorbed at one choke point (`llm/structured.py`) rather than leaking into agent code |
+| 2 | **Web search** | **Tavily, with a keyless DuckDuckGo fallback** | A provider-native `web_search` tool would reintroduce exactly the vendor coupling LiteLLM removes. Tavily is LLM-independent, returns clean JSON, and records/replays cleanly for deterministic evals. The keyless fallback means search is never wholly unavailable — only degraded, and the degradation is recorded in the trace |
+| 3 | **Restaurant data posture** | **Both tiers, separated by licence.** OSM (ODbL) + first-party sites form the persistent, redistributable KB; Google Places is live-verification only and **never persisted** | This layering *is* the answer to the brief's "a source's terms forbid bulk collection" question, and it is enforced in code by `Provenanced.redistributable`, which the sample exporter checks — not by a promise in a README |
+| 4 | **Deploy target** | **Railway** for the two app services, **Neon** for PostgreSQL | The brief requires the service run "in the real world rather than only on your laptop". Docker is proven locally via Compose first, so deployment is never a day-two risk |
+
+Resolved later, during implementation:
+
+| # | Question | Decision |
+|---|---|---|
+| 5 | **Orchestration** | **LangGraph** for the graph, LiteLLM for model calls inside nodes, our own recorder for traces. Honest accounting of what the framework does and does not buy is in `plan.md` and will be reproduced in `CHOICES.md` |
+| 6 | **Persistence** | **Neon PostgreSQL + pgvector + Postgres FTS**, replacing SQLite. Offline reproducibility — SQLite's real advantage — is preserved by committing `data/kb_seed.sql` alongside the Compose database |
