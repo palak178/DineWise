@@ -89,8 +89,12 @@ ignore = [
 
 [tool.mypy]
 python_version = "3.12"
-packages = ["dinewise"]
-mypy_path = "src"
+# `evals` is type-checked as strictly as the application. The brief asks us to "check the
+# grader itself", and a grader is the one piece of code whose bugs are invisible: it
+# silently rewrites every number downstream instead of failing. Leaving the measuring
+# instrument outside the type gate would be exactly the wrong economy.
+packages = ["dinewise", "evals"]
+mypy_path = "src:."
 strict = true
 warn_return_any = true
 disallow_untyped_defs = true

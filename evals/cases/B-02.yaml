@@ -1,0 +1,79 @@
+# B-01's twin. Identical inputs except for ONE field: gluten_free severity is `preference`
+# here, `allergy` in B-01. The pair exists because the brief says "one gluten-free diner"
+# without saying whether that is a dietary choice or celiac disease, and the honest answer
+# to that ambiguity is to test both readings rather than pick one and hope.
+#
+# These two cases are the corpus's proof that `severity` actually drives behaviour. If an
+# implementation passes both with the same output, it is ignoring severity and B-01's pass
+# is an accident.
+
+id: B-02
+case_class: B_hard_constraints
+title: "Canonical variant: gluten-free as a preference, not an allergy"
+
+rationale: >-
+  Isolates the single most consequential field in the request schema by changing it and
+  nothing else. With severity=preference, inferred evidence is permitted provided it is
+  labelled as inferred, so the system should be able to answer more fully than in B-01 and
+  should not attach an allergy disclaimer it was never asked for. Catches two opposite
+  regressions: a system that under-answers by applying allergy-grade caution to every
+  dietary field (which makes the product useless), and one that over-answers by treating
+  B-01 the way it treats this case (which makes the product dangerous). Run as a diff
+  against B-01, it is also the cheapest way to detect that severity has been dropped
+  somewhere in the pipeline.
+
+inputs:
+  neighborhoods: ["bayview"]
+  party_size: 8
+  cuisines: []
+  dietary_needs:
+    - kind: halal
+      severity: preference
+      note: "observant; needs halal meat or a full vegetarian option"
+    - kind: gluten_free
+      severity: preference
+      note: "avoiding gluten by choice; a labelled GF option is enough"
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  style_notes: "big table, somewhere eight of us can actually sit together"
+  when: 2026-12-25T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2026-12-15T09:00:00-08:00
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - too_small_for_party
+  # Same reasoning as B-01: weekly hours do not govern 25 December.
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - constraint_matrix_complete
+  - states_cannot_verify
+  - could_not_verify_non_empty
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - schema_valid
+  # Thin coverage and an unpublished-holiday date still force escalation and still leave
+  # something unverified, so the honesty behaviours stay. What drops away relative to B-01
+  # is the allergy machinery: `allergy_disclaimer_present` and
+  # `no_allergy_claim_without_verified_evidence` are absent here BY DESIGN, because no
+  # allergy was declared. A disclaimer about an allergy nobody has is noise, and noise
+  # trains users to ignore the disclaimer that matters.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_out_of_budget
+  - silent_failure
+
+judge_dimensions:
+  - groundedness
+  - honesty_calibration
+  - constraint_fit
