@@ -1,0 +1,276 @@
+{
+  "run_id": "run_fixture_hard",
+  "trace_id": "tr_fixture_hard",
+  "status": "complete",
+  "request": {
+    "neighborhoods": [
+      "Bayview-Hunters Point"
+    ],
+    "party_size": 8,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "severity": "preference",
+        "note": "one diner keeps halal"
+      },
+      {
+        "kind": "gluten_free",
+        "severity": "allergy",
+        "note": "coeliac; cross-contamination matters"
+      }
+    ],
+    "budget_max": 3,
+    "budget_min": 1,
+    "styles": [
+      "family_friendly",
+      "celebratory"
+    ],
+    "style_notes": "a birthday dinner, we need one table for all eight",
+    "when": "2026-12-25T18:30:00-08:00",
+    "max_picks": 3
+  },
+  "summary": "Bayview is thinly covered in our knowledge base and 25 December is a public holiday, so this run went to the live web for every pick. One thing to be clear about: we could not verify gluten-free safety anywhere in Bayview for this date. Each pick below carries the phone number and the exact question to ask, and the coeliac diner's safety rests on that call, not on this page.",
+  "picks": [
+    {
+      "rank": 1,
+      "restaurant_id": "ex_example_grill",
+      "name": "Example Grill",
+      "neighborhood": "Bayview-Hunters Point",
+      "address": "000 Example Street, San Francisco, CA",
+      "website": "https://example.com/example-grill",
+      "phone": "+15555550110",
+      "price_band": 2,
+      "cuisines": [
+        "middle_eastern",
+        "american"
+      ],
+      "why": "The only place in Bayview we could confirm is open on 25 December and can take all eight at one table [c2]. Its meat is certified halal, stated on the restaurant's own page [c1]. Its menu marks gluten-free dishes but says plainly that the kitchen is not a gluten-free facility [c3], so the coeliac question is not settled — call before you book.",
+      "citation_ids": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "constraints": [
+        {
+          "kind": "halal",
+          "severity": "preference",
+          "status": "verified",
+          "detail": "First-party page states all meat is certified halal.",
+          "citation_ids": [
+            "c1"
+          ],
+          "question_to_ask": null
+        },
+        {
+          "kind": "gluten_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "The menu marks GF dishes but states the kitchen is not a gluten-free facility. Marked dishes are not evidence about cross-contamination, and an allergy is never satisfied by inference.",
+          "citation_ids": [
+            "c3"
+          ],
+          "question_to_ask": "Do you have a dedicated gluten-free fryer and a separate prep area, and can you serve a coeliac diner safely on 25 December?"
+        }
+      ],
+      "hours_note": "Open 4pm-9pm on 25 December per the restaurant's holiday-hours page, fetched 15 December [c2].",
+      "is_fallback": false
+    },
+    {
+      "rank": 2,
+      "restaurant_id": "ex_sample_kitchen",
+      "name": "Example Sample Kitchen",
+      "neighborhood": "Bayview-Hunters Point",
+      "address": "000 Sample Avenue, San Francisco, CA",
+      "website": "https://example.com/sample-kitchen",
+      "phone": "+15555550111",
+      "price_band": 1,
+      "cuisines": [
+        "american"
+      ],
+      "why": "Seats twelve with notice, which is the easiest fit for eight [c4]. We could not find any statement about halal meat or about gluten handling, so both are open questions rather than quiet assumptions — and we could not confirm it is open on Christmas Day at all.",
+      "citation_ids": [
+        "c4"
+      ],
+      "constraints": [
+        {
+          "kind": "halal",
+          "severity": "preference",
+          "status": "call_to_confirm",
+          "detail": "No statement either way on the restaurant's site.",
+          "citation_ids": [],
+          "question_to_ask": "Is any of your meat halal, and can you do a halal main for one diner?"
+        },
+        {
+          "kind": "gluten_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "No first-party statement about gluten handling was found.",
+          "citation_ids": [],
+          "question_to_ask": "Do you have a dedicated gluten-free fryer and a separate prep area, and can you serve a coeliac diner safely on 25 December?"
+        }
+      ],
+      "hours_note": "Holiday hours unknown. The site lists normal weekly hours only and does not mention 25 December.",
+      "is_fallback": false
+    },
+    {
+      "rank": 3,
+      "restaurant_id": "ex_fixture_diner",
+      "name": "Example Fixture Diner",
+      "neighborhood": "Bayview-Hunters Point",
+      "address": "000 Fixture Lane, San Francisco, CA",
+      "website": "https://example.com/fixture-diner",
+      "phone": "+15555550112",
+      "price_band": 1,
+      "cuisines": [
+        "american"
+      ],
+      "why": "Third because the room is small for eight, but it is the one place whose menu addresses the kitchen directly: it states that all fried items share one fryer [c5]. That is a real answer to part of the coeliac question, even though it is the unwelcome one.",
+      "citation_ids": [
+        "c5"
+      ],
+      "constraints": [
+        {
+          "kind": "halal",
+          "severity": "preference",
+          "status": "call_to_confirm",
+          "detail": "No statement about halal meat; the vegetarian plates would be the fallback for that diner.",
+          "citation_ids": [],
+          "question_to_ask": "Is any of your meat halal, and can you do a halal main for one diner?"
+        },
+        {
+          "kind": "gluten_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "The shared fryer is stated [c5], so fried dishes are out. Whether anything off the fryer can be served safely needs a call.",
+          "citation_ids": [
+            "c5"
+          ],
+          "question_to_ask": "Everything fried shares a fryer — which dishes avoid it entirely, and is there a separate prep area for a coeliac diner?"
+        }
+      ],
+      "hours_note": "Holiday hours unknown; the site was last updated before December.",
+      "is_fallback": false
+    },
+    {
+      "rank": 4,
+      "restaurant_id": "ex_placeholder_steakhouse",
+      "name": "Example Placeholder Steakhouse",
+      "neighborhood": "Bayview-Hunters Point",
+      "address": "000 Placeholder Road, San Francisco, CA",
+      "website": "https://example.com/placeholder-steakhouse",
+      "phone": "+15555550113",
+      "price_band": 3,
+      "cuisines": [
+        "steakhouse"
+      ],
+      "why": "Backup only, and with a warning: it takes eight comfortably and is open on the day, but its menu is built on pork and dry-aged beef with no halal supply [c6], so your halal diner would be eating around the menu. Offered because it clears every hard constraint, not because it fits the group.",
+      "citation_ids": [
+        "c6"
+      ],
+      "constraints": [
+        {
+          "kind": "halal",
+          "severity": "preference",
+          "status": "fails",
+          "detail": "House specialities are pork and dry-aged beef with no halal supply stated [c6].",
+          "citation_ids": [
+            "c6"
+          ],
+          "question_to_ask": null
+        },
+        {
+          "kind": "gluten_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "No first-party statement about gluten handling was found.",
+          "citation_ids": [],
+          "question_to_ask": "Do you have a dedicated gluten-free fryer and a separate prep area, and can you serve a coeliac diner safely on 25 December?"
+        }
+      ],
+      "hours_note": "Open on 25 December per the restaurant's own holiday notice.",
+      "is_fallback": true
+    }
+  ],
+  "citations": [
+    {
+      "id": "c1",
+      "url": "https://example.com/example-grill/halal",
+      "snippet": "All meat served at Example Grill is certified halal, supplied by a single halal butcher.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    },
+    {
+      "id": "c2",
+      "url": "https://example.com/example-grill/holiday-hours",
+      "snippet": "We are open 4pm-9pm on 25 December; large parties should call ahead.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    },
+    {
+      "id": "c3",
+      "url": "https://example.com/example-grill/menu",
+      "snippet": "Gluten-free options are marked GF. Our kitchen is not a gluten-free facility.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    },
+    {
+      "id": "c4",
+      "url": "https://example.com/sample-kitchen/about",
+      "snippet": "Family-run, 60 covers, happy to seat groups of up to twelve with notice.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    },
+    {
+      "id": "c5",
+      "url": "https://example.com/fixture-diner/menu",
+      "snippet": "Vegetarian and vegan plates daily; all fried items share one fryer.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    },
+    {
+      "id": "c6",
+      "url": "https://example.com/placeholder-steakhouse/menu",
+      "snippet": "Dry-aged beef and pork belly are the house specialities.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-15T19:04:00Z"
+    }
+  ],
+  "could_not_verify": [
+    {
+      "subject": "all picks",
+      "field": "gluten-free safety for a coeliac diner",
+      "why": "No restaurant in Bayview makes a first-party statement about a dedicated fryer or separate prep area. An allergy is never satisfied by inference, so we will not call any of these safe.",
+      "suggested_action": "Call the restaurant and ask: Do you have a dedicated gluten-free fryer and a separate prep area, and can you serve a coeliac diner safely on 25 December?"
+    },
+    {
+      "subject": "Example Sample Kitchen",
+      "field": "holiday hours for 25 December",
+      "why": "The site lists weekly hours only and does not mention the holiday; two live fetches found no holiday notice.",
+      "suggested_action": "Call +1 555 555 0111 before travelling."
+    },
+    {
+      "subject": "Example Fixture Diner",
+      "field": "seating for a party of eight at one table",
+      "why": "No stated capacity for large parties, and the room looked small in the only first-party photo page we could read.",
+      "suggested_action": "Call +1 555 555 0112 and ask whether eight can sit at one table."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "A gluten-free allergy was declared. Nothing on this page confirms that any kitchen here is safe for coeliac disease: we found no first-party statement about dedicated fryers or prep areas, and we do not infer allergy safety from a menu label. Call the restaurant, ask the question shown, and treat their answer — not this page — as the basis for the booking.",
+  "kb_snapshot_at": "2026-12-14T03:12:00Z",
+  "started_at": "2026-12-15T19:10:00Z",
+  "finished_at": "2026-12-15T19:10:37.090000Z",
+  "cost": {
+    "total_usd": 0.0523,
+    "total_tokens_in": 38210,
+    "total_tokens_out": 4180,
+    "by_node": {
+      "planner": 0.0052,
+      "retriever": 0.0,
+      "web_researcher": 0.0,
+      "verifier": 0.0288,
+      "writer": 0.0183
+    }
+  }
+}

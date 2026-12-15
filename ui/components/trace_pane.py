@@ -1,0 +1,291 @@
+"""The trace pane.
+
+The brief requires the screen to show the agent's steps and tool calls alongside the final
+picks, so this is a first-class feature of the product rather than a debug panel, and it is
+built to be *read* — by someone who wants to know why these three restaurants and not three
+others.
+
+What that means concretely:
+
+- Every event carries its `EventKind` badge, the step it belongs to, and how long it took.
+- A `decision` shows its `because` text prominently. That field is the entire reason the
+  trace is explanatory rather than merely chronological, so it is not hidden in an expander.
+- A `model_call` shows the resolved model id, tokens and cost, and a loud marker when
+  `fallback_from` is set. Silent model substitution is a defect (conventions §6), and the
+  only way the UI can hold up its end of that is to show the substitution.
+- A `tool_call` shows the tool, a collapsed argument and result digest, and a badge when
+  `from_cassette` is true, so a replayed run can never be mistaken for a live one.
+- `degradation` and `error` are rendered as callouts, not list items. They are the events a
+  reader most needs to not scroll past.
+
+Colours come from Streamlit's markdown colour syntax rather than the newer badge syntax,
+because the pinned floor is `streamlit>=1.40` and badges arrived later. Function over fashion.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+from collections.abc import Iterable, Sequence
+
+import streamlit as st
+
+from dinewise.schemas import (
+    CostSummary,
+    DecisionEvent,
+    DegradationEvent,
+    ErrorEvent,
+    EventKind,
+    ModelCallEvent,
+    RunEndEvent,
+    RunStartEvent,
+    StepEndEvent,
+    StepStartEvent,
+    ToolCallEvent,
+    TraceEvent,
+)
+
+BADGE_TEXT: dict[EventKind, str] = {
+    EventKind.RUN_START: "RUN START",
+    EventKind.RUN_END: "RUN END",
+    EventKind.STEP_START: "STEP ▸",
+    EventKind.STEP_END: "STEP ✓",
+    EventKind.MODEL_CALL: "MODEL",
+    EventKind.TOOL_CALL: "TOOL",
+    EventKind.DECISION: "DECISION",
+    EventKind.DEGRADATION: "DEGRADED",
+    EventKind.ERROR: "ERROR",
+}
+
+BADGE_COLOR: dict[EventKind, str] = {
+    EventKind.RUN_START: "gray",
+    EventKind.RUN_END: "gray",
+    EventKind.STEP_START: "blue",
+    EventKind.STEP_END: "blue",
+    EventKind.MODEL_CALL: "violet",
+    EventKind.TOOL_CALL: "green",
+    EventKind.DECISION: "orange",
+    EventKind.DEGRADATION: "red",
+    EventKind.ERROR: "red",
+}
+
+ALARMING_KINDS: frozenset[EventKind] = frozenset({EventKind.DEGRADATION, EventKind.ERROR})
+"""Rendered as callouts rather than timeline rows. Impossible to miss, by design."""
+
+
+# ---------------------------------------------------------------------------
+# Display values (pure; these are what the tests assert on)
+# ---------------------------------------------------------------------------
+
+
+def badge(kind: EventKind) -> str:
+    """Markdown badge for an event kind. Total over `EventKind`, so a new kind fails fast."""
+    return f":{BADGE_COLOR[kind]}[**{BADGE_TEXT[kind]}**]"
+
+
+def trace_origin(events: Sequence[TraceEvent]) -> dt.datetime | None:
+    """The run's start time, used as the zero point for elapsed times."""
+    return events[0].at if events else None
+
+
+def elapsed_ms(event: TraceEvent, origin: dt.datetime | None) -> int:
+    """Milliseconds from the start of the run to this event."""
+    if origin is None:
+        return 0
+    return int((event.at - origin).total_seconds() * 1000)
+
+
+def duration_ms(event: TraceEvent) -> int | None:
+    """How long this event itself took, where the schema records it."""
+    if isinstance(event, StepEndEvent | RunEndEvent):
+        return event.duration_ms
+    if isinstance(event, ModelCallEvent | ToolCallEvent):
+        return event.latency_ms
+    return None
+
+
+def headline(event: TraceEvent) -> str:
+    """One-line name for the event, used as the row title."""
+    if isinstance(event, RunStartEvent):
+        return "Run started"
+    if isinstance(event, RunEndEvent):
+        return f"Run finished — {event.status}"
+    if isinstance(event, StepStartEvent | StepEndEvent):
+        return event.label
+    if isinstance(event, ModelCallEvent):
+        return f"{event.purpose} · {event.model}"
+    if isinstance(event, ToolCallEvent):
+        return event.tool
+    if isinstance(event, DecisionEvent):
+        return f"{event.decision} → {event.chosen}"
+    if isinstance(event, DegradationEvent):
+        return f"{event.stage}: {event.what_failed}"
+    return f"{event.where}: {event.error_type}"
+
+
+def running_cost(events: Iterable[TraceEvent]) -> CostSummary:
+    """Cost and tokens so far, broken down by node.
+
+    Reuses the contract's own `CostSummary` rather than inventing a UI-local total, so the
+    running figure in the trace pane and the final figure in `PlanResponse.cost` are the same
+    shape and can be compared directly.
+    """
+    total_usd = 0.0
+    tokens_in = 0
+    tokens_out = 0
+    by_node: dict[str, float] = {}
+    for event in events:
+        if not isinstance(event, ModelCallEvent):
+            continue
+        total_usd += event.cost_usd
+        tokens_in += event.tokens_in
+        tokens_out += event.tokens_out
+        key = event.node or event.purpose
+        by_node[key] = round(by_node.get(key, 0.0) + event.cost_usd, 6)
+    return CostSummary(
+        total_usd=round(total_usd, 6),
+        total_tokens_in=tokens_in,
+        total_tokens_out=tokens_out,
+        by_node=by_node,
+    )
+
+
+def digest_lines(event: ToolCallEvent) -> list[str]:
+    """The collapsed argument/result digest for a tool call."""
+    lines: list[str] = []
+    if event.args:
+        lines.append(f"args: {json.dumps(event.args, default=str, sort_keys=True)}")
+    if event.result_count is not None:
+        lines.append(f"results: {event.result_count}")
+    if event.result_digest:
+        lines.append(f"digest: {event.result_digest}")
+    if event.result_preview:
+        lines.append(f"preview: {event.result_preview}")
+    if event.error:
+        lines.append(f"error: {event.error}")
+    return lines
+
+
+# ---------------------------------------------------------------------------
+# Rendering
+# ---------------------------------------------------------------------------
+
+
+def _render_row(event: TraceEvent, origin: dt.datetime | None) -> None:
+    took = duration_ms(event)
+    timing = f"+{elapsed_ms(event, origin)}ms"
+    if took is not None:
+        timing += f" · took {took}ms"
+
+    with st.container(border=True):
+        st.markdown(f"{badge(event.kind)} &nbsp; **{headline(event)}** &nbsp; `{timing}`")
+        if event.node:
+            st.caption(f"node: {event.node} · seq {event.seq}")
+
+        if isinstance(event, ModelCallEvent):
+            _render_model_call(event)
+        elif isinstance(event, ToolCallEvent):
+            _render_tool_call(event)
+        elif isinstance(event, DecisionEvent):
+            _render_decision(event)
+        elif isinstance(event, StepEndEvent) and event.summary:
+            st.markdown(event.summary)
+        elif isinstance(event, RunStartEvent) and event.kb_snapshot_at:
+            st.caption(f"KB snapshot: {event.kb_snapshot_at:%Y-%m-%d %H:%M %Z}")
+
+
+def _render_model_call(event: ModelCallEvent) -> None:
+    if event.fallback_from:
+        st.error(
+            f"**Model substituted.** The routing table fell back from "
+            f"`{event.fallback_from}` to `{event.model}` (attempt {event.attempt}). "
+            "The answer below was produced by the fallback model.",
+            icon="🔀",
+        )
+    st.markdown(
+        f"`{event.model}` · in {event.tokens_in:,} / out {event.tokens_out:,} tokens · "
+        f"${event.cost_usd:.4f}" + (f" · attempt {event.attempt}" if event.attempt > 1 else "")
+    )
+    if not event.ok:
+        st.error(f"Model call failed: {event.error}", icon="⛔")
+    if event.prompt_version:
+        st.caption(f"prompt: {event.prompt_version}")
+
+
+def _render_tool_call(event: ToolCallEvent) -> None:
+    markers: list[str] = []
+    if event.from_cassette:
+        markers.append(":orange[**REPLAYED FROM CASSETTE**]")
+    if not event.ok:
+        markers.append(":red[**FAILED**]")
+    if markers:
+        st.markdown(" · ".join(markers))
+    lines = digest_lines(event)
+    if lines:
+        with st.expander("arguments and result digest", expanded=False):
+            st.code("\n".join(lines), language="text")
+
+
+def _render_decision(event: DecisionEvent) -> None:
+    # `because` is the point of a decision event, so it gets the prominent treatment and the
+    # machine-readable inputs are the thing tucked away, not the reasoning.
+    st.info(f"**Because:** {event.because}", icon="🧭")
+    if event.inputs:
+        with st.expander("decision inputs", expanded=False):
+            st.json(event.inputs)
+
+
+def render_trace(
+    events: Sequence[TraceEvent],
+    *,
+    run_complete: bool,
+    height: int = 620,
+) -> None:
+    """Draw the whole pane: running totals, then the chronological timeline."""
+    st.subheader("Agent trace")
+
+    cost = running_cost(events)
+    col_events, col_cost, col_tokens = st.columns(3)
+    col_events.metric("Events", len(events))
+    col_cost.metric("Cost so far", f"${cost.total_usd:.4f}")
+    col_tokens.metric(
+        "Tokens",
+        f"{cost.total_tokens_in + cost.total_tokens_out:,}",
+        help=f"{cost.total_tokens_in:,} in / {cost.total_tokens_out:,} out",
+    )
+
+    if not events:
+        st.caption("No events yet.")
+        return
+
+    problems = [e for e in events if e.kind in ALARMING_KINDS]
+    if problems:
+        st.markdown(f":red[**{len(problems)} degradation/error event(s) in this run**]")
+
+    origin = trace_origin(events)
+    with st.container(height=height, border=False):
+        for event in events:
+            if isinstance(event, DegradationEvent):
+                st.warning(
+                    f"**Degraded — {event.stage}** &nbsp; `+{elapsed_ms(event, origin)}ms`\n\n"
+                    f"{event.what_failed}\n\n**Consequence:** {event.consequence}",
+                    icon="⚠️",
+                )
+            elif isinstance(event, ErrorEvent):
+                recovery = (
+                    "Recovered by a retry or fallback." if event.recovered else "**Not recovered.**"
+                )
+                st.error(
+                    f"**Error in {event.where}** &nbsp; `+{elapsed_ms(event, origin)}ms`\n\n"
+                    f"`{event.error_type}` {event.message}\n\n{recovery}",
+                    icon="⛔",
+                )
+            else:
+                _render_row(event, origin)
+
+    if cost.by_node:
+        with st.expander("cost by node", expanded=False):
+            st.json({k: f"${v:.4f}" for k, v in cost.by_node.items()})
+
+    if not run_complete:
+        st.caption("Polling `/api/plan/{run_id}/events?since=N` every 500ms…")

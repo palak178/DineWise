@@ -1,0 +1,215 @@
+{
+  "run_id": "run_fixture_degraded",
+  "trace_id": "tr_fixture_degraded",
+  "status": "degraded",
+  "request": {
+    "neighborhoods": [
+      "Chinatown",
+      "Inner Richmond"
+    ],
+    "party_size": 6,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "vegan",
+        "severity": "preference",
+        "note": null
+      },
+      {
+        "kind": "shellfish_free",
+        "severity": "allergy",
+        "note": "severe shellfish allergy, carries an EpiPen"
+      }
+    ],
+    "budget_max": 2,
+    "budget_min": 1,
+    "styles": [
+      "family_friendly"
+    ],
+    "style_notes": null,
+    "when": "2026-12-20T18:00:00-08:00",
+    "max_picks": 3
+  },
+  "summary": "Live web search was unavailable for this run, so everything below comes from the knowledge-base snapshot taken on 14 December and nothing was re-checked today. That matters most for the shellfish allergy: we are not able to confirm current kitchen practice at any of these, and the third pick is listed with evidence against it rather than quietly dropped.",
+  "picks": [
+    {
+      "rank": 1,
+      "restaurant_id": "ex_example_tea_house",
+      "name": "Example Tea House",
+      "neighborhood": "Chinatown",
+      "address": "000 Example Street, San Francisco, CA",
+      "website": "https://example.com/example-tea-house",
+      "phone": "+15555550120",
+      "price_band": 2,
+      "cuisines": [
+        "chinese"
+      ],
+      "why": "The only candidate whose own menu page states separate woks for vegan dishes [c1], which is the closest thing to a kitchen-practice statement in the snapshot. That says nothing about shellfish, and we could not check today.",
+      "citation_ids": [
+        "c1"
+      ],
+      "constraints": [
+        {
+          "kind": "vegan",
+          "severity": "preference",
+          "status": "verified",
+          "detail": "First-party menu page states a dedicated vegan menu and separate woks.",
+          "citation_ids": [
+            "c1"
+          ],
+          "question_to_ask": null
+        },
+        {
+          "kind": "shellfish_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "We could not reach the live web on this run, so nothing newer than the 14 December knowledge-base snapshot was checked. A shellfish allergy in a shared-wok kitchen is exactly the case that needs a current first-party answer.",
+          "citation_ids": [],
+          "question_to_ask": "Do you cook shellfish in the same woks, fryers or steamer baskets as other dishes, and can you prepare a meal for a severe shellfish allergy?"
+        }
+      ],
+      "hours_note": "From the 14 December snapshot; hours for 20 December were not re-checked because live web search was unavailable.",
+      "is_fallback": false
+    },
+    {
+      "rank": 2,
+      "restaurant_id": "ex_fixture_canteen",
+      "name": "Example Fixture Canteen",
+      "neighborhood": "Inner Richmond",
+      "address": "000 Fixture Lane, San Francisco, CA",
+      "website": "https://example.com/fixture-canteen",
+      "phone": "+15555550121",
+      "price_band": 1,
+      "cuisines": [
+        "chinese"
+      ],
+      "why": "Easiest room for six [c3] and the cheapest of the three. No vegan statement on the site, so that is inferred from the menu's vegetable dishes rather than confirmed.",
+      "citation_ids": [
+        "c3"
+      ],
+      "constraints": [
+        {
+          "kind": "vegan",
+          "severity": "preference",
+          "status": "inferred",
+          "detail": "Inferred from the snapshot's menu text; no explicit vegan statement.",
+          "citation_ids": [],
+          "question_to_ask": null
+        },
+        {
+          "kind": "shellfish_free",
+          "severity": "allergy",
+          "status": "call_to_confirm",
+          "detail": "We could not reach the live web on this run, so nothing newer than the 14 December knowledge-base snapshot was checked. A shellfish allergy in a shared-wok kitchen is exactly the case that needs a current first-party answer.",
+          "citation_ids": [],
+          "question_to_ask": "Do you cook shellfish in the same woks, fryers or steamer baskets as other dishes, and can you prepare a meal for a severe shellfish allergy?"
+        }
+      ],
+      "hours_note": "From the 14 December snapshot; not re-checked.",
+      "is_fallback": false
+    },
+    {
+      "rank": 3,
+      "restaurant_id": "ex_sample_dumpling_bar",
+      "name": "Example Sample Dumpling Bar",
+      "neighborhood": "Chinatown",
+      "address": "000 Sample Avenue, San Francisco, CA",
+      "website": "https://example.com/sample-dumpling-bar",
+      "phone": "+15555550122",
+      "price_band": 1,
+      "cuisines": [
+        "chinese"
+      ],
+      "why": "Ranked last deliberately: its own menu says vegetable dumplings share baskets with prawn dumplings [c2]. That is evidence against both of your needs, and it is here only because the snapshot had little else in range.",
+      "citation_ids": [
+        "c2"
+      ],
+      "constraints": [
+        {
+          "kind": "vegan",
+          "severity": "preference",
+          "status": "fails",
+          "detail": "Shared steamer baskets with prawn dumplings, stated on the menu [c2].",
+          "citation_ids": [
+            "c2"
+          ],
+          "question_to_ask": null
+        },
+        {
+          "kind": "shellfish_free",
+          "severity": "allergy",
+          "status": "fails",
+          "detail": "The menu states prawn and vegetable dumplings share baskets [c2]. That is positive evidence of cross-contact, not an unknown.",
+          "citation_ids": [
+            "c2"
+          ],
+          "question_to_ask": null
+        }
+      ],
+      "hours_note": "From the 14 December snapshot; not re-checked.",
+      "is_fallback": false
+    }
+  ],
+  "citations": [
+    {
+      "id": "c1",
+      "url": "https://example.com/example-tea-house/menu",
+      "snippet": "A dedicated vegan menu is available on request; our vegan dishes are cooked in separate woks.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c2",
+      "url": "https://example.com/sample-dumpling-bar/menu",
+      "snippet": "Vegetable dumplings are steamed in the same baskets as the prawn dumplings.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c3",
+      "url": "https://example.com/fixture-canteen/about",
+      "snippet": "Sixty covers over two floors; groups of six and above welcome.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    }
+  ],
+  "could_not_verify": [
+    {
+      "subject": "all picks",
+      "field": "shellfish cross-contact in shared woks and steamers",
+      "why": "Live web search and fetch were both unavailable, so no first-party page could be read today. The snapshot holds no statement about shellfish handling for any of these restaurants.",
+      "suggested_action": "Call each restaurant and ask whether shellfish shares woks, fryers or steamer baskets before booking."
+    },
+    {
+      "subject": "all picks",
+      "field": "hours for 20 December",
+      "why": "Hours are from the 14 December snapshot and the live check that would normally refresh them could not run.",
+      "suggested_action": "Call ahead; the numbers are on each pick."
+    }
+  ],
+  "degradations": [
+    {
+      "stage": "web_research",
+      "what_failed": "Tavily returned 503 on three consecutive attempts and the keyless DuckDuckGo fallback was rate-limited.",
+      "consequence": "No live web evidence was gathered. Every claim below comes from the 14 December knowledge-base snapshot, and the shellfish allergy could not be checked against current first-party pages.",
+      "occurred_at": "2026-12-15T19:20:09.600000Z"
+    }
+  ],
+  "disclaimer": "A shellfish allergy was declared and live verification was unavailable on this run. Nothing here confirms that any of these kitchens can serve a severe shellfish allergy safely. Call the restaurant, ask the question shown with each pick, and rely on their answer rather than this page.",
+  "kb_snapshot_at": "2026-12-14T03:12:00Z",
+  "started_at": "2026-12-15T19:20:00Z",
+  "finished_at": "2026-12-15T19:20:19.840000Z",
+  "cost": {
+    "total_usd": 0.0221,
+    "total_tokens_in": 9840,
+    "total_tokens_out": 1320,
+    "by_node": {
+      "planner": 0.0048,
+      "retriever": 0.0,
+      "verifier": 0.0071,
+      "writer": 0.0102
+    }
+  }
+}

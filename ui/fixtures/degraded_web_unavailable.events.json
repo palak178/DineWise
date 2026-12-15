@@ -1,0 +1,275 @@
+{
+  "trace_id": "tr_fixture_degraded",
+  "events": [
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 0,
+      "at": "2026-12-15T19:20:00Z",
+      "node": "orchestrator",
+      "kind": "run_start",
+      "request_digest": "sha256:0000degraded",
+      "kb_snapshot_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 1,
+      "at": "2026-12-15T19:20:00.020000Z",
+      "node": "planner",
+      "kind": "step_start",
+      "label": "Read the questionnaire and plan the search"
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 2,
+      "at": "2026-12-15T19:20:00.030000Z",
+      "node": "planner",
+      "kind": "model_call",
+      "model": "anthropic/claude-haiku-4-5",
+      "purpose": "planner",
+      "prompt_version": "prompts/planner.md@v3",
+      "prompt_hash": "sha256:77g8planner",
+      "tokens_in": 1980,
+      "tokens_out": 300,
+      "cost_usd": 0.0048,
+      "latency_ms": 1040,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 3,
+      "at": "2026-12-15T19:20:01.080000Z",
+      "node": "planner",
+      "kind": "step_end",
+      "label": "Read the questionnaire and plan the search",
+      "duration_ms": 1060,
+      "summary": "Chinatown and Inner Richmond, party of 6, vegan preference plus a shellfish allergy."
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 4,
+      "at": "2026-12-15T19:20:01.100000Z",
+      "node": "retriever",
+      "kind": "tool_call",
+      "tool": "kb_search",
+      "args": {
+        "neighborhoods": [
+          "Chinatown",
+          "Inner Richmond"
+        ],
+        "cuisines": [
+          "chinese"
+        ],
+        "party_size": 6,
+        "dietary": [
+          "vegan",
+          "shellfish_free"
+        ]
+      },
+      "result_digest": "sha256:kb-degraded-14",
+      "result_preview": "14 candidates; 1 with a verified vegan statement, 0 with any statement about shellfish handling.",
+      "result_count": 14,
+      "latency_ms": 151,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 5,
+      "at": "2026-12-15T19:20:01.280000Z",
+      "node": "retriever",
+      "kind": "decision",
+      "decision": "escalate_to_web",
+      "chosen": "yes",
+      "because": "A shellfish allergy is declared and no candidate has any first-party statement about shellfish handling, so the only way to clear it is a live read of current menu and allergen pages.",
+      "inputs": {
+        "candidates": 14,
+        "coverage_tier": "deep",
+        "allergies": [
+          "shellfish_free"
+        ],
+        "verified_shellfish_candidates": 0
+      }
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 6,
+      "at": "2026-12-15T19:20:01.300000Z",
+      "node": "web_researcher",
+      "kind": "step_start",
+      "label": "Check the live web for allergen statements"
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 7,
+      "at": "2026-12-15T19:20:01.310000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_search",
+      "args": {
+        "query": "Chinatown San Francisco restaurant shellfish allergy separate wok"
+      },
+      "result_digest": null,
+      "result_preview": "Tavily 503 Service Unavailable.",
+      "result_count": null,
+      "latency_ms": 3020,
+      "ok": false,
+      "error": "HTTP 503 from Tavily (attempt 1 of 3)",
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 8,
+      "at": "2026-12-15T19:20:04.400000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_search",
+      "args": {
+        "query": "Chinatown San Francisco restaurant shellfish allergy separate wok"
+      },
+      "result_digest": null,
+      "result_preview": "Tavily 503 Service Unavailable; retry 2.",
+      "result_count": null,
+      "latency_ms": 2980,
+      "ok": false,
+      "error": "HTTP 503 from Tavily (attempt 2 of 3)",
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 9,
+      "at": "2026-12-15T19:20:07.450000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_search",
+      "args": {
+        "query": "Chinatown San Francisco restaurant shellfish allergy separate wok",
+        "provider": "duckduckgo"
+      },
+      "result_digest": null,
+      "result_preview": "Keyless fallback provider returned 429 rate-limited.",
+      "result_count": null,
+      "latency_ms": 2100,
+      "ok": false,
+      "error": "HTTP 429 from the keyless fallback provider",
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 10,
+      "at": "2026-12-15T19:20:09.600000Z",
+      "node": "web_researcher",
+      "kind": "error",
+      "where": "tools.web_search",
+      "error_type": "SearchUnavailable",
+      "message": "Both the primary and the keyless fallback search providers failed. No live evidence could be gathered for this run.",
+      "recovered": false
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 11,
+      "at": "2026-12-15T19:20:09.620000Z",
+      "node": "web_researcher",
+      "kind": "degradation",
+      "stage": "web_research",
+      "what_failed": "Tavily 503 three times; DuckDuckGo fallback rate-limited.",
+      "consequence": "The run continues on the knowledge-base snapshot alone and the answer is marked degraded. The shellfish allergy cannot be checked against current first-party pages, so every shellfish cell stays at call-to-confirm unless the snapshot holds evidence against it."
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 12,
+      "at": "2026-12-15T19:20:09.640000Z",
+      "node": "orchestrator",
+      "kind": "decision",
+      "decision": "abort_or_degrade",
+      "chosen": "degrade",
+      "because": "The knowledge base still answers the neighborhood, price, party-size and hours parts of the question from a 14 December snapshot, and one candidate has verified vegan evidence. Returning that with the gap stated is more useful than returning nothing — but it is returned as degraded, never as complete.",
+      "inputs": {
+        "kb_candidates": 14,
+        "live_evidence": 0,
+        "allergy_declared": true
+      }
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 13,
+      "at": "2026-12-15T19:20:09.660000Z",
+      "node": "web_researcher",
+      "kind": "step_end",
+      "label": "Check the live web for allergen statements",
+      "duration_ms": 8360,
+      "summary": "No live evidence. Degradation recorded."
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 14,
+      "at": "2026-12-15T19:20:09.680000Z",
+      "node": "verifier",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "verifier",
+      "prompt_version": "prompts/verifier.md@v5",
+      "prompt_hash": "sha256:88h9verify",
+      "tokens_in": 4900,
+      "tokens_out": 520,
+      "cost_usd": 0.0071,
+      "latency_ms": 3900,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 15,
+      "at": "2026-12-15T19:20:13.600000Z",
+      "node": "verifier",
+      "kind": "decision",
+      "decision": "allergy_claim",
+      "chosen": "call_to_confirm",
+      "because": "With live verification unavailable, the best shellfish evidence in the snapshot is silence for two picks and an explicit shared-basket statement for the third. Silence is never a basis for an allergy claim, so those two are call-to-confirm; the third is a documented failure and is shown as one.",
+      "inputs": {
+        "severity": "allergy",
+        "live_evidence": 0,
+        "snapshot_statements": 1
+      }
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 16,
+      "at": "2026-12-15T19:20:13.620000Z",
+      "node": "writer",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "writer",
+      "prompt_version": "prompts/writer.md@v4",
+      "prompt_hash": "sha256:99i0write",
+      "tokens_in": 2960,
+      "tokens_out": 500,
+      "cost_usd": 0.0102,
+      "latency_ms": 6100,
+      "temperature": 0.3,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_degraded",
+      "seq": 17,
+      "at": "2026-12-15T19:20:19.840000Z",
+      "node": "orchestrator",
+      "kind": "run_end",
+      "status": "degraded",
+      "duration_ms": 19840,
+      "total_cost_usd": 0.0221
+    }
+  ],
+  "next_since": 18,
+  "run_complete": true
+}

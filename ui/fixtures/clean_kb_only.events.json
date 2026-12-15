@@ -1,0 +1,202 @@
+{
+  "trace_id": "tr_fixture_clean",
+  "events": [
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 0,
+      "at": "2026-12-15T19:04:00Z",
+      "node": "orchestrator",
+      "kind": "run_start",
+      "request_digest": "sha256:0000clean",
+      "kb_snapshot_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 1,
+      "at": "2026-12-15T19:04:00.030000Z",
+      "node": "planner",
+      "kind": "step_start",
+      "label": "Read the questionnaire and plan the search"
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 2,
+      "at": "2026-12-15T19:04:00.040000Z",
+      "node": "planner",
+      "kind": "model_call",
+      "model": "anthropic/claude-haiku-4-5",
+      "purpose": "planner",
+      "prompt_version": "prompts/planner.md@v3",
+      "prompt_hash": "sha256:11a2planner",
+      "tokens_in": 1840,
+      "tokens_out": 260,
+      "cost_usd": 0.0041,
+      "latency_ms": 980,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 3,
+      "at": "2026-12-15T19:04:01.040000Z",
+      "node": "planner",
+      "kind": "step_end",
+      "label": "Read the questionnaire and plan the search",
+      "duration_ms": 1010,
+      "summary": "Mission only, $-$$, lively/casual, one vegetarian preference, party of 4."
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 4,
+      "at": "2026-12-15T19:04:01.050000Z",
+      "node": "retriever",
+      "kind": "step_start",
+      "label": "Search the knowledge base"
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 5,
+      "at": "2026-12-15T19:04:01.060000Z",
+      "node": "retriever",
+      "kind": "tool_call",
+      "tool": "kb_search",
+      "args": {
+        "neighborhoods": [
+          "Mission"
+        ],
+        "cuisines": [
+          "mexican",
+          "latin_american"
+        ],
+        "open_at": "2026-12-19T19:30:00-08:00",
+        "party_size": 4,
+        "price_band_max": 2
+      },
+      "result_digest": "sha256:kb-clean-21",
+      "result_preview": "21 candidates after hard filters (hours, price, party size); top 8 passed to ranking.",
+      "result_count": 21,
+      "latency_ms": 142,
+      "ok": true,
+      "error": null,
+      "from_cassette": true
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 6,
+      "at": "2026-12-15T19:04:01.220000Z",
+      "node": "retriever",
+      "kind": "decision",
+      "decision": "escalate_to_web",
+      "chosen": "no",
+      "because": "21 KB candidates in a deep-coverage neighborhood, all with hours newer than the 7-day TTL, no allergy declared and the requested date is not a holiday. Nothing a live fetch would change, so the run stays in the KB.",
+      "inputs": {
+        "candidates": 21,
+        "coverage_tier": "deep",
+        "stale_hours_count": 0,
+        "allergies": 0,
+        "is_holiday": false
+      }
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 7,
+      "at": "2026-12-15T19:04:01.240000Z",
+      "node": "retriever",
+      "kind": "step_end",
+      "label": "Search the knowledge base",
+      "duration_ms": 190,
+      "summary": "21 candidates, no gaps worth a live call."
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 8,
+      "at": "2026-12-15T19:04:01.250000Z",
+      "node": "verifier",
+      "kind": "step_start",
+      "label": "Check the dietary evidence"
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 9,
+      "at": "2026-12-15T19:04:01.260000Z",
+      "node": "verifier",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "verifier",
+      "prompt_version": "prompts/verifier.md@v5",
+      "prompt_hash": "sha256:22b3verify",
+      "tokens_in": 3120,
+      "tokens_out": 340,
+      "cost_usd": 0.0062,
+      "latency_ms": 2210,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 10,
+      "at": "2026-12-15T19:04:03.480000Z",
+      "node": "verifier",
+      "kind": "step_end",
+      "label": "Check the dietary evidence",
+      "duration_ms": 2220,
+      "summary": "1 verified vegetarian statement, 3 inferred; no allergy to clear."
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 11,
+      "at": "2026-12-15T19:04:03.490000Z",
+      "node": "writer",
+      "kind": "step_start",
+      "label": "Write the recommendations"
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 12,
+      "at": "2026-12-15T19:04:03.500000Z",
+      "node": "writer",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "writer",
+      "prompt_version": "prompts/writer.md@v4",
+      "prompt_hash": "sha256:33c4write",
+      "tokens_in": 2452,
+      "tokens_out": 506,
+      "cost_usd": 0.008,
+      "latency_ms": 7800,
+      "temperature": 0.3,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 13,
+      "at": "2026-12-15T19:04:11.310000Z",
+      "node": "writer",
+      "kind": "step_end",
+      "label": "Write the recommendations",
+      "duration_ms": 7810,
+      "summary": "3 picks plus 1 fallback; every claim mapped to a citation."
+    },
+    {
+      "trace_id": "tr_fixture_clean",
+      "seq": 14,
+      "at": "2026-12-15T19:04:11.420000Z",
+      "node": "orchestrator",
+      "kind": "run_end",
+      "status": "complete",
+      "duration_ms": 11420,
+      "total_cost_usd": 0.0183
+    }
+  ],
+  "next_since": 15,
+  "run_complete": true
+}

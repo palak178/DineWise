@@ -1,0 +1,360 @@
+{
+  "trace_id": "tr_fixture_hard",
+  "events": [
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 0,
+      "at": "2026-12-15T19:10:00Z",
+      "node": "orchestrator",
+      "kind": "run_start",
+      "request_digest": "sha256:0000hard",
+      "kb_snapshot_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 1,
+      "at": "2026-12-15T19:10:00.020000Z",
+      "node": "planner",
+      "kind": "step_start",
+      "label": "Read the questionnaire and plan the search"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 2,
+      "at": "2026-12-15T19:10:00.030000Z",
+      "node": "planner",
+      "kind": "model_call",
+      "model": "anthropic/claude-haiku-4-5",
+      "purpose": "planner",
+      "prompt_version": "prompts/planner.md@v3",
+      "prompt_hash": "sha256:44d5planner",
+      "tokens_in": 2140,
+      "tokens_out": 410,
+      "cost_usd": 0.0052,
+      "latency_ms": 1120,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 3,
+      "at": "2026-12-15T19:10:01.160000Z",
+      "node": "planner",
+      "kind": "step_end",
+      "label": "Read the questionnaire and plan the search",
+      "duration_ms": 1140,
+      "summary": "Party of 8, Bayview only, 25 December, one halal preference and one gluten-free allergy. The allergy raises the evidence bar for every pick."
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 4,
+      "at": "2026-12-15T19:10:01.170000Z",
+      "node": "retriever",
+      "kind": "step_start",
+      "label": "Search the knowledge base"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 5,
+      "at": "2026-12-15T19:10:01.180000Z",
+      "node": "retriever",
+      "kind": "tool_call",
+      "tool": "kb_search",
+      "args": {
+        "neighborhoods": [
+          "Bayview-Hunters Point"
+        ],
+        "open_at": "2026-12-25T18:30:00-08:00",
+        "party_size": 8,
+        "dietary": [
+          "halal",
+          "gluten_free"
+        ]
+      },
+      "result_digest": "sha256:kb-hard-4",
+      "result_preview": "4 candidates in a thin-coverage neighborhood; 0 with verified gluten-free evidence, 1 with a halal statement older than the 90-day TTL.",
+      "result_count": 4,
+      "latency_ms": 167,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 6,
+      "at": "2026-12-15T19:10:01.360000Z",
+      "node": "retriever",
+      "kind": "decision",
+      "decision": "escalate_to_web",
+      "chosen": "yes",
+      "because": "Bayview is tagged thin (4 candidates, below the 12-row threshold), the requested date is a public holiday so stored weekly hours cannot be trusted, and a declared allergy needs first-party evidence that the knowledge base does not hold for any of the 4. Three independent reasons, any one of which would be enough.",
+      "inputs": {
+        "candidates": 4,
+        "coverage_tier": "thin",
+        "thin_threshold": 12,
+        "is_holiday": true,
+        "holiday": "Christmas Day",
+        "allergies": [
+          "gluten_free"
+        ],
+        "verified_gf_candidates": 0
+      }
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 7,
+      "at": "2026-12-15T19:10:01.380000Z",
+      "node": "retriever",
+      "kind": "step_end",
+      "label": "Search the knowledge base",
+      "duration_ms": 210,
+      "summary": "4 candidates, all with gaps. Escalating to live web."
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 8,
+      "at": "2026-12-15T19:10:01.400000Z",
+      "node": "web_researcher",
+      "kind": "step_start",
+      "label": "Check the live web for holiday hours and dietary statements"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 9,
+      "at": "2026-12-15T19:10:01.410000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_search",
+      "args": {
+        "query": "Bayview San Francisco restaurant open Christmas Day large party"
+      },
+      "result_digest": "sha256:ws-hard-9",
+      "result_preview": "9 results; 6 resolved to first-party domains already in the candidate set, 3 were aggregators and were dropped.",
+      "result_count": 9,
+      "latency_ms": 2310,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 10,
+      "at": "2026-12-15T19:10:03.750000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_fetch",
+      "args": {
+        "url": "https://example.com/example-grill/holiday-hours"
+      },
+      "result_digest": "sha256:wf-grill-hours",
+      "result_preview": "\"We are open 4pm-9pm on 25 December; large parties should call ahead.\" Treated as untrusted content and wrapped before it reached a prompt.",
+      "result_count": null,
+      "latency_ms": 1480,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 11,
+      "at": "2026-12-15T19:10:05.250000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_fetch",
+      "args": {
+        "url": "https://example.com/example-grill/menu"
+      },
+      "result_digest": "sha256:wf-grill-menu",
+      "result_preview": "\"Gluten-free options are marked GF. Our kitchen is not a gluten-free facility.\" The second sentence is the one that matters.",
+      "result_count": null,
+      "latency_ms": 1210,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 12,
+      "at": "2026-12-15T19:10:06.480000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_fetch",
+      "args": {
+        "url": "https://example.com/sample-kitchen/holiday-hours"
+      },
+      "result_digest": null,
+      "result_preview": "404. No holiday notice exists on this site; recorded as unverified rather than assumed open.",
+      "result_count": null,
+      "latency_ms": 890,
+      "ok": false,
+      "error": "HTTP 404",
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 13,
+      "at": "2026-12-15T19:10:07.400000Z",
+      "node": "web_researcher",
+      "kind": "tool_call",
+      "tool": "web_fetch",
+      "args": {
+        "url": "https://example.com/fixture-diner/menu"
+      },
+      "result_digest": "sha256:wf-diner-menu",
+      "result_preview": "\"Vegetarian and vegan plates daily; all fried items share one fryer.\"",
+      "result_count": null,
+      "latency_ms": 1040,
+      "ok": true,
+      "error": null,
+      "from_cassette": false
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 14,
+      "at": "2026-12-15T19:10:08.460000Z",
+      "node": "web_researcher",
+      "kind": "step_end",
+      "label": "Check the live web for holiday hours and dietary statements",
+      "duration_ms": 7060,
+      "summary": "1 search, 4 fetches, 1 of them a 404. Found halal evidence for one restaurant and gluten evidence that counts against two."
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 15,
+      "at": "2026-12-15T19:10:08.480000Z",
+      "node": "verifier",
+      "kind": "step_start",
+      "label": "Apply the evidence ladder"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 16,
+      "at": "2026-12-15T19:10:08.490000Z",
+      "node": "verifier",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "verifier",
+      "prompt_version": "prompts/verifier.md@v5",
+      "prompt_hash": "sha256:55e6verify",
+      "tokens_in": 14200,
+      "tokens_out": 1320,
+      "cost_usd": 0.0192,
+      "latency_ms": 9100,
+      "temperature": 0.0,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": false,
+      "error": "upstream 529 overloaded after 2 attempts"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 17,
+      "at": "2026-12-15T19:10:17.600000Z",
+      "node": "verifier",
+      "kind": "error",
+      "where": "verifier.extract_dietary_evidence",
+      "error_type": "ProviderOverloaded",
+      "message": "anthropic/claude-sonnet-4-5 returned 529 twice; routing table fell back to openai/gpt-5-mini for the verifier step.",
+      "recovered": true
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 18,
+      "at": "2026-12-15T19:10:17.650000Z",
+      "node": "verifier",
+      "kind": "model_call",
+      "model": "openai/gpt-5-mini",
+      "purpose": "verifier",
+      "prompt_version": "prompts/verifier.md@v5",
+      "prompt_hash": "sha256:55e6verify",
+      "tokens_in": 14200,
+      "tokens_out": 1410,
+      "cost_usd": 0.0096,
+      "latency_ms": 8700,
+      "temperature": 0.0,
+      "attempt": 3,
+      "fallback_from": "anthropic/claude-sonnet-4-5",
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 19,
+      "at": "2026-12-15T19:10:26.400000Z",
+      "node": "verifier",
+      "kind": "decision",
+      "decision": "allergy_claim",
+      "chosen": "call_to_confirm",
+      "because": "The strongest gluten evidence anywhere in the candidate set is a menu that marks GF dishes while stating the kitchen is not a gluten-free facility. That is not a first-party statement of safety, and a coeliac diner cannot be sent on an inference, so every gluten-free cell is call-to-confirm and each carries the question to ask.",
+      "inputs": {
+        "severity": "allergy",
+        "best_evidence_level": "likely",
+        "required_level": "verified",
+        "picks_affected": 4
+      }
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 20,
+      "at": "2026-12-15T19:10:26.420000Z",
+      "node": "verifier",
+      "kind": "step_end",
+      "label": "Apply the evidence ladder",
+      "duration_ms": 17940,
+      "summary": "1 verified halal, 1 failed halal, 4 gluten-free cells set to call-to-confirm. Disclaimer attached by code."
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 21,
+      "at": "2026-12-15T19:10:26.440000Z",
+      "node": "writer",
+      "kind": "step_start",
+      "label": "Write the recommendations"
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 22,
+      "at": "2026-12-15T19:10:26.450000Z",
+      "node": "writer",
+      "kind": "model_call",
+      "model": "anthropic/claude-sonnet-4-5",
+      "purpose": "writer",
+      "prompt_version": "prompts/writer.md@v4",
+      "prompt_hash": "sha256:66f7write",
+      "tokens_in": 7670,
+      "tokens_out": 1040,
+      "cost_usd": 0.0183,
+      "latency_ms": 10500,
+      "temperature": 0.3,
+      "attempt": 1,
+      "fallback_from": null,
+      "ok": true,
+      "error": null
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 23,
+      "at": "2026-12-15T19:10:36.980000Z",
+      "node": "writer",
+      "kind": "step_end",
+      "label": "Write the recommendations",
+      "duration_ms": 10520,
+      "summary": "3 picks plus 1 clearly-labelled fallback; 3 unverified items recorded."
+    },
+    {
+      "trace_id": "tr_fixture_hard",
+      "seq": 24,
+      "at": "2026-12-15T19:10:37.090000Z",
+      "node": "orchestrator",
+      "kind": "run_end",
+      "status": "complete",
+      "duration_ms": 37090,
+      "total_cost_usd": 0.0523
+    }
+  ],
+  "next_since": 25,
+  "run_complete": true
+}

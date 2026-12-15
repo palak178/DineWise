@@ -1,0 +1,221 @@
+{
+  "run_id": "run_fixture_clean",
+  "trace_id": "tr_fixture_clean",
+  "status": "complete",
+  "request": {
+    "neighborhoods": [
+      "Mission"
+    ],
+    "party_size": 4,
+    "cuisines": [
+      "mexican",
+      "latin_american"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "vegetarian",
+        "severity": "preference",
+        "note": null
+      }
+    ],
+    "budget_max": 2,
+    "budget_min": 1,
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "style_notes": "somewhere we can linger over a long dinner",
+    "when": "2026-12-19T19:30:00-08:00",
+    "max_picks": 3
+  },
+  "summary": "All three picks came straight from the knowledge base — the Mission is covered deeply enough that nothing here needed a live web check. Vegetarian is recorded as a preference, so inferred evidence is allowed and is labelled as inferred where that is all we have.",
+  "picks": [
+    {
+      "rank": 1,
+      "restaurant_id": "ex_noodle_house",
+      "name": "Example Noodle House",
+      "neighborhood": "Mission",
+      "address": "000 Example Street, San Francisco, CA",
+      "website": "https://example.com/noodle-house",
+      "phone": "+15555550100",
+      "price_band": 2,
+      "cuisines": [
+        "mexican",
+        "latin_american"
+      ],
+      "why": "A loud, happy room that takes a party of four without a reservation, and the only one of the three with vegetarian dishes stated on the menu rather than inferred [c1]. Open until 11pm on Saturdays, so a long dinner is not rushed [c2].",
+      "citation_ids": [
+        "c1",
+        "c2"
+      ],
+      "constraints": [
+        {
+          "kind": "vegetarian",
+          "severity": "preference",
+          "status": "verified",
+          "detail": "Menu page marks vegetarian dishes explicitly and states a separate pan.",
+          "citation_ids": [
+            "c1"
+          ],
+          "question_to_ask": null
+        }
+      ],
+      "hours_note": "Open 5pm-11pm on Saturday 19 December per the restaurant's own hours page, checked 14 December.",
+      "is_fallback": false
+    },
+    {
+      "rank": 2,
+      "restaurant_id": "ex_corner_cantina",
+      "name": "Example Corner Cantina",
+      "neighborhood": "Mission",
+      "address": "000 Sample Avenue, San Francisco, CA",
+      "website": "https://example.com/corner-cantina",
+      "phone": "+15555550101",
+      "price_band": 1,
+      "cuisines": [
+        "mexican"
+      ],
+      "why": "The liveliest of the three and the cheapest, with communal tables that suit four [c3]. Walk-ins only under six, which works in your favour here.",
+      "citation_ids": [
+        "c3"
+      ],
+      "constraints": [
+        {
+          "kind": "vegetarian",
+          "severity": "preference",
+          "status": "inferred",
+          "detail": "Inferred from the menu's vegetable-forward mains; no explicit statement.",
+          "citation_ids": [
+            "c4"
+          ],
+          "question_to_ask": null
+        }
+      ],
+      "hours_note": "Hours not restated for 19 December; the stored hours are from the 14 December snapshot.",
+      "is_fallback": false
+    },
+    {
+      "rank": 3,
+      "restaurant_id": "ex_placeholder_taqueria",
+      "name": "Example Placeholder Taqueria",
+      "neighborhood": "Mission",
+      "address": "000 Placeholder Road, San Francisco, CA",
+      "website": "https://example.com/placeholder-taqueria",
+      "phone": "+15555550102",
+      "price_band": 1,
+      "cuisines": [
+        "mexican"
+      ],
+      "why": "Counter service rather than a sit-down room, so it ranks third for a long dinner, but it has vegetarian plates every day [c4] and is two minutes from the first pick if there is a queue.",
+      "citation_ids": [
+        "c4"
+      ],
+      "constraints": [
+        {
+          "kind": "vegetarian",
+          "severity": "preference",
+          "status": "inferred",
+          "detail": "Inferred from the menu's vegetable-forward mains; no explicit statement.",
+          "citation_ids": [
+            "c4"
+          ],
+          "question_to_ask": null
+        }
+      ],
+      "hours_note": null,
+      "is_fallback": false
+    },
+    {
+      "rank": 4,
+      "restaurant_id": "ex_sample_supper_club",
+      "name": "Example Sample Supper Club",
+      "neighborhood": "Mission",
+      "address": "000 Fixture Lane, San Francisco, CA",
+      "website": "https://example.com/sample-supper-club",
+      "phone": "+15555550103",
+      "price_band": 3,
+      "cuisines": [
+        "latin_american"
+      ],
+      "why": "Backup: it is a price band above what you asked for and much quieter than 'lively', but it seats four at short notice on a Saturday [c5] and meets every hard constraint.",
+      "citation_ids": [
+        "c5"
+      ],
+      "constraints": [
+        {
+          "kind": "vegetarian",
+          "severity": "preference",
+          "status": "inferred",
+          "detail": "Inferred from the menu's vegetable-forward mains; no explicit statement.",
+          "citation_ids": [
+            "c4"
+          ],
+          "question_to_ask": null
+        }
+      ],
+      "hours_note": null,
+      "is_fallback": true
+    }
+  ],
+  "citations": [
+    {
+      "id": "c1",
+      "url": "https://example.com/noodle-house/menu",
+      "snippet": "Our vegetarian section is marked V on every menu; the mushroom mains are cooked in a separate pan.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c2",
+      "url": "https://example.com/noodle-house/hours",
+      "snippet": "Open Tuesday to Sunday, 5pm-11pm.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c3",
+      "url": "https://example.com/corner-cantina/about",
+      "snippet": "A loud, busy room with communal tables; walk-ins only for parties under six.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c4",
+      "url": "https://example.com/placeholder-taqueria/menu",
+      "snippet": "Vegetarian burrito and grilled-vegetable plates available daily.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    },
+    {
+      "id": "c5",
+      "url": "https://example.com/sample-supper-club/hours",
+      "snippet": "Dinner service from 5.30pm Wednesday to Saturday.",
+      "source": "first_party_site",
+      "fetched_at": "2026-12-14T03:12:00Z"
+    }
+  ],
+  "could_not_verify": [
+    {
+      "subject": "Example Corner Cantina",
+      "field": "hours for 19 December",
+      "why": "Stored hours are from the 14 December snapshot and were not re-checked, because nothing else about this request needed a live call.",
+      "suggested_action": "Call +1 555 555 0101 if you are arriving after 9pm."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "kb_snapshot_at": "2026-12-14T03:12:00Z",
+  "started_at": "2026-12-15T19:04:00Z",
+  "finished_at": "2026-12-15T19:04:11.420000Z",
+  "cost": {
+    "total_usd": 0.0183,
+    "total_tokens_in": 7412,
+    "total_tokens_out": 1106,
+    "by_node": {
+      "planner": 0.0041,
+      "retriever": 0.0,
+      "verifier": 0.0062,
+      "writer": 0.008
+    }
+  }
+}
