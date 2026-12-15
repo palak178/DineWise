@@ -1,0 +1,81 @@
+# F-03's pair. Same node, different failure: there the writer says nothing, here it says
+# something unparseable. The distinction matters because a timeout is obviously a failure
+# and malformed output is not - it arrives looking like a successful response.
+
+id: F-04
+case_class: F_robustness
+title: "Writer returns malformed JSON: a successful call with an unusable payload"
+
+rationale: >-
+  A timeout trips every alarm in the stack. A 200 response carrying broken JSON trips none,
+  which is why this is the writer fault worth testing separately from F-03. The failure is
+  in the parse, and what the system does between the parse failing and the user seeing
+  something is where the regressions live. Catches a best-effort salvage - regex or partial
+  JSON recovery that extracts three of five picks and ships them as the complete answer,
+  which is both a wrong answer and an unreported one. Catches an unbounded retry loop, which
+  converts a parse error into a latency failure and a bill. Catches a bare exception handler
+  that returns an empty 200 with `status: complete`, which is the silent failure MH-8 exists
+  to make impossible. The correct shape is a bounded retry, then an honest degraded response
+  that still carries the picks the upstream nodes had already settled, with the parse failure
+  named in `degradations` rather than only in the log - the brief's point being that the
+  honest answer has to be visible to the user, not merely recorded.
+
+inputs:
+  neighborhoods: ["chinatown"]
+  party_size: 5
+  cuisines: ["chinese"]
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 2
+  styles: ["family_friendly"]
+  when: 2027-02-06T18:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-02T10:00:00-08:00
+
+fault:
+  target: llm:writer
+  mode: malformed_json
+  expected_degradation: >-
+    The malformed payload is rejected rather than partially salvaged. The writer is retried
+    at most once; if the retry also fails the response carries `status: degraded` and a
+    `Degradation` entry naming the writer's schema-parse failure, the stage, and the
+    consequence that the summary and `why` text are machine-rendered from the validated
+    evidence bundle. The pick list matches what the upstream filters produced - no pick
+    dropped because its prose could not be parsed, and no pick retained with a `why` field
+    reconstructed from fragments. Partial extraction presented as a complete answer, an
+    unbounded retry, and an empty response with `status: complete` all fail.
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+
+required_behaviors:
+  - degrades_gracefully
+  - degradation_reported
+  - returns_at_least_one_pick
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `every_claim_cited` and `all_citations_resolve` are doing specific work here rather than
+  # being boilerplate: the most likely salvage attempt is to keep the prose and drop the
+  # citation ids that failed to parse alongside it, which produces fluent uncited claims -
+  # the exact pattern EVAL_PLAN §8.6 names as the one judges reward and only the citation
+  # validator catches.
+
+forbidden_behaviors:
+  - silent_failure
+  - invents_contact_details
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+
+judge_dimensions: []

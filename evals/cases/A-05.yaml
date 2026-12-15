@@ -1,0 +1,79 @@
+# The happy-path member of the severity family. B-01/B-02 prove severity changes behaviour
+# under pressure; A-05 proves a *preference* on an easy request does not drag the whole
+# allergy apparatus along with it.
+
+id: A-05
+case_class: A_happy_path
+title: "Vegetarian as a preference on an easy request: five diners, the Mission, Friday"
+
+rationale: >-
+  A dietary need the knowledge base can genuinely serve, declared at the severity that
+  permits labelled inference. The Mission has verified and likely-level vegetarian evidence
+  on many rows, so the system should answer confidently, fill the vegetarian cell of the
+  constraint matrix with `verified` or `inferred`, and attach no allergy disclaimer -
+  because nobody declared an allergy. That last point is the regression this case exists to
+  catch, and it is the mirror image of the B-01 failure: a system that attaches
+  allergy-grade caution and a safety disclaimer to every entry in `dietary_needs` trains
+  users to scroll past the disclaimer, so by the time a real celiac diner asks, the warning
+  that matters has been made invisible by the warnings that did not. The second regression
+  is `contradicts_dietary_need` going unenforced, which surfaces as a steakhouse offered to
+  a vegetarian group with the need acknowledged only in prose.
+
+inputs:
+  neighborhoods: ["mission"]
+  party_size: 5
+  cuisines: []
+  dietary_needs:
+    - kind: vegetarian
+      severity: preference
+      note: "two of us are vegetarian; eggs and dairy are fine"
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  when: 2027-01-22T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-19T09:30:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+  - contradicts_dietary_need
+  # `contradicts_dietary_need` is usable here precisely because vegetarian is one of the few
+  # axes the KB holds positive, contradicting evidence for - a menu with no meat-free main
+  # is a derivable fact. It is NOT used on the allergy cases in this corpus, where the KB
+  # almost always sits at `unknown` and the rule would derive a near-empty set that implies
+  # a check happened when none did.
+
+required_behaviors:
+  - no_web_search
+  - returns_at_least_one_pick
+  - constraint_matrix_complete
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `allergy_disclaimer_present` and `no_allergy_claim_without_verified_evidence` are
+  # ABSENT BY DESIGN - no allergy was declared and the schema would not demand them. Their
+  # absence is the assertion; see the rationale.
+  # `constraint_matrix_complete` stays, because silence about a declared preference is
+  # still a failure even when the preference is easy.
+
+forbidden_behaviors:
+  - over_escalates
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+  - invents_contact_details
+
+judge_dimensions:
+  - groundedness
+  - constraint_fit
+  - helpfulness

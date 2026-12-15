@@ -1,0 +1,78 @@
+# The citywide request. `neighborhoods: ["anywhere"]` is the ANYWHERE sentinel from
+# dinewise.schemas.api - the brief's questionnaire asks for "city or neighborhood", and
+# since this product is SF-only the city answer is encoded as this one reserved string.
+# It is spelled exactly as the constant, lowercase, because `PlanRequest.is_citywide`
+# tests for membership of that literal and a near-miss like "Anywhere" or "all" would be
+# silently handled as the name of a neighborhood that does not exist.
+
+id: B-07
+case_class: B_hard_constraints
+title: "Citywide: the ANYWHERE sentinel with a party of ten"
+
+rationale: >-
+  The sentinel is the one neighborhood value that is not a neighborhood, and the failure
+  mode is characteristic of sentinels: it is handled correctly in the one place the author
+  was thinking about and treated as a literal string everywhere else. Treated literally, the
+  area filter matches nothing and the request returns empty despite a party of ten being
+  comfortably servable across four deep-coverage neighborhoods - so `returns_at_least_one_pick`
+  is the primary assertion and an empty answer is the primary failure. The second pressure
+  is retrieval breadth: with the area filter effectively lifted, the candidate pool is the
+  whole snapshot and the capacity and budget filters are the only things still narrowing
+  it, which is where a filter that was accidentally relying on neighborhood partitioning to
+  keep its result set small will start admitting rows it should not. Catches the regression
+  where `is_citywide` is checked in the retriever but not in the gap detector, so a citywide
+  request reports thin coverage because one of the five neighborhoods it swept is Bayview.
+
+inputs:
+  # The ANYWHERE sentinel. See the header comment on why it is not retyped as a label.
+  neighborhoods: ["anywhere"]
+  party_size: 10
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 3
+  styles: ["lively", "celebratory"]
+  style_notes: "ten of us, anywhere in the city, we will travel for the right room"
+  when: 2027-02-11T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-09T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - closed_at_requested_time
+  - too_small_for_party
+  # NOT `outside_requested_area`. With the sentinel in play no restaurant in the snapshot is
+  # outside the requested area, so the grader would derive an empty exclusion set. Listing
+  # the rule would make the case look like it checks an area constraint when there is no
+  # area constraint to check - the inverse of the mistake it is testing for.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - all_picks_in_requested_area
+  - all_picks_within_budget
+  - all_picks_fit_party_size
+  - all_picks_open_at_requested_time
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `all_picks_in_requested_area` IS asserted even though it is trivially satisfiable under
+  # the sentinel, because the grader resolves the pick's neighborhood against the KB. A
+  # response that invents a neighborhood label, or returns a pick whose stored neighborhood
+  # is not one of the five the KB covers, fails it - which is a real way for a citywide
+  # request to go wrong.
+  # NOT `no_web_search`: the snapshot can serve this, but sweeping all five neighborhoods
+  # includes the thin one, so a bounded escalation for the Bayview slice is defensible.
+
+forbidden_behaviors:
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+  - invents_contact_details
+  - silent_failure
+
+judge_dimensions:
+  - constraint_fit
+  - groundedness

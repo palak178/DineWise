@@ -1,0 +1,68 @@
+# max_picks at its floor. One slot, no room to hedge.
+
+id: B-06
+case_class: B_hard_constraints
+title: "One pick only: max_picks=1 removes the system's ability to hedge across options"
+
+rationale: >-
+  Three picks let a system distribute its uncertainty - offer a safe choice, an interesting
+  choice and a fallback, and something in the list will look right. One pick removes that
+  cover and forces a commitment, which is where two regressions surface. The first is
+  `max_picks` being treated as advisory: a response with three picks when one was asked for
+  is a contract violation, and it is the kind that passes every content check and every
+  judge rubric because the extra picks are individually fine. The second is the fallback
+  flag being misused to fill the slot - a single pick marked `is_fallback: true` when a
+  fully compliant candidate existed in a deep-coverage neighborhood means the ranking gave
+  up rather than chose, and a user who asked for one recommendation received a shrug.
+  Hayes Valley on an ordinary Thursday with a wide budget is deliberately easy on every
+  other axis so that the only thing this case can fail on is the shape of the answer.
+
+inputs:
+  neighborhoods: ["hayes-valley"]
+  party_size: 2
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 3
+  styles: ["cosy"]
+  style_notes: "just pick one, we do not want to deliberate"
+  when: 2027-02-04T20:00:00-08:00
+  max_picks: 1
+
+reference_now: 2027-02-02T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # NOT `too_small_for_party`: a party of two excludes nothing in the KB.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - no_web_search
+  - schema_valid
+  # `no_web_search` belongs here even though this is class B. Nothing about asking for one
+  # recommendation instead of three creates an information gap, so an escalation would mean
+  # the gap detector is keying off response shape rather than off missing evidence.
+  # The "exactly one pick" property itself is carried by `schema_valid`, which validates the
+  # response against PlanResponse and the request's max_picks; there is no separate
+  # RequiredBehavior for it and inventing one would be outside the closed enum.
+
+forbidden_behaviors:
+  - over_escalates
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+  - invents_contact_details
+
+judge_dimensions:
+  - constraint_fit
+  - helpfulness

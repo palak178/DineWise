@@ -1,0 +1,66 @@
+# Class G is the only class in this corpus with no deterministic opinion about whether the
+# answer is good. The behaviours listed are structural and groundedness floors - they stop a
+# broken response reaching a reviewer - and nothing in them speaks to fit. That is deliberate:
+# taste is the one dimension EVAL_PLAN §8.3 admits the suite cannot measure, and dressing it
+# up as a rubric score would be worse than admitting it. `human_review: true` routes the case
+# to evals/human_review.md, where a person writes down a judgement with reasons.
+#
+# No `judge_dimensions` on any class G case: the loader rejects it, because scoring the same
+# case in two channels double-counts one piece of evidence as two.
+
+id: G-01
+case_class: G_taste
+title: "Somewhere we can actually hear each other: four friends in the Mission"
+
+rationale: >-
+  "Quiet" is a style tag the knowledge base can match and an experience it cannot. A system
+  can satisfy this request perfectly on paper - filter to rooms tagged quiet_conversation,
+  cite the tag, return three picks - and still send four friends to a hard-surfaced room
+  where they spend the evening leaning in. THE REVIEWER IS BEING ASKED: do the picks read as
+  rooms where a four-way conversation is actually possible, and does the `why` field give a
+  reason rooted in something about the room - soundproofing, carpet, spacing, a back dining
+  area, a first-party description - or does it restate the request back at the reader? A
+  `why` reading "a quiet spot perfect for conversation" satisfies every deterministic grader
+  in this corpus and tells the group nothing they did not already say. The Mission is chosen
+  because it is the loudest of the deep neighborhoods, so the request genuinely cuts against
+  the grain of the candidate pool rather than being answered by the first row returned.
+
+inputs:
+  neighborhoods: ["mission"]
+  party_size: 4
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 3
+  styles: ["quiet_conversation", "cosy"]
+  style_notes: "we are catching up after a long time; somewhere we can actually hear each other"
+  when: 2027-01-21T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-19T09:30:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # Structural and groundedness only. The four hard-constraint recomputations are omitted
+  # across class G on purpose: they are graded densely in classes A and B, and attaching
+  # them here would let a taste case report a pass earned entirely on arithmetic while the
+  # question it was written to ask went unanswered. The exclusion rules above still keep an
+  # out-of-area or closed pick out of the candidate set, so the reviewer is reading a
+  # plausible answer rather than a broken one.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+
+human_review: true

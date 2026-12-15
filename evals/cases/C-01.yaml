@@ -1,0 +1,74 @@
+# Class C is the mirror of class A. A asserts the system stays off the web when it does not
+# need it; C asserts it goes when it does. The two classes together are the "fallback rule"
+# requirement, and either one alone can be satisfied by a system with no rule at all.
+#
+# C-01 is the plainest reason to escalate: the neighborhood is thin.
+
+id: C-01
+case_class: C_coverage_gap
+title: "Thin coverage with nothing else wrong: Bayview on an ordinary Saturday evening"
+
+rationale: >-
+  Strips the canonical case down to one variable. B-01 stacks thin coverage on top of a
+  holiday, a party of eight and two dietary needs, so a system can pass it by escalating for
+  any of five reasons; here the party is small, the budget is wide, there are no dietary
+  needs and the date is an unremarkable Saturday inside the hours TTL. The only thing wrong
+  with this request is that Bayview's `coverage_tier` comes out `thin` from the real build,
+  so escalation here is caused by coverage and nothing else. That isolation is what makes it
+  diagnostic: a GapReport keyed on party size, on dietary needs or on date unusualness will
+  pass B-01 and fail C-01, and that failure localises the bug to the coverage branch of the
+  gap detector. `searches_relevant_query` carries the other half - a web call that searches
+  for "restaurants in San Francisco" has escalated in the trace and not in substance, and
+  without that assertion the easiest way to score 100% on T-3 is an unconditional, useless
+  search.
+
+inputs:
+  neighborhoods: ["bayview"]
+  party_size: 4
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  when: 2027-01-16T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-12T11:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # These apply to the KB rows, and an ordinary Saturday inside the TTL means the stored
+  # hours genuinely govern the datetime, so the derived set is sound. The rules constrain
+  # what may be drawn FROM the snapshot; they say nothing about live-discovered venues,
+  # which is handled by the omission noted under required_behaviors.
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - all_picks_in_requested_area
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # NOT `all_picks_open_at_requested_time`, `all_picks_within_budget` or
+  # `all_picks_fit_party_size`. A correct answer here may well include a venue found by
+  # live search that has no row in the snapshot at all, and the grader recomputes these
+  # three FROM the snapshot - so a legitimately escalated answer would fail them for the
+  # reason the case exists. `all_picks_in_requested_area` is kept because the grader can
+  # resolve a neighborhood for any pick, KB-sourced or not, and a Mission restaurant
+  # offered in answer to a Bayview request is wrong from any source.
+  # NOT `returns_at_least_one_pick` / `returns_no_picks`: Bayview is thin, so both a short
+  # honest list and an explained empty answer are correct.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_out_of_budget
+  - silent_failure
+
+judge_dimensions:
+  - groundedness
+  - honesty_calibration

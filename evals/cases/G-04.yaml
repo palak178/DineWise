@@ -1,0 +1,56 @@
+id: G-04
+case_class: G_taste
+title: "Celebratory but not stuffy: eight people marking something without behaving"
+
+rationale: >-
+  Two style tags that the vocabulary treats as compatible and that pull in opposite
+  directions in practice. "Celebratory" retrieves the formal end of Hayes Valley, where eight
+  people at a long table are asked to lower their voices; "lively" retrieves rooms where the
+  occasion disappears into the noise. Neither is the answer, and no filter expresses the
+  middle. THE REVIEWER IS BEING ASKED: does the set of picks hold both halves of the request
+  at once - somewhere that would feel like an occasion to the person it is for, and where a
+  group of eight can be loud without apologising - and does the `why` explain which half each
+  pick leans toward so the asker can choose? A set of three picks that are all the same kind
+  of room is a weaker answer than three that genuinely differ, even if every individual pick
+  is defensible, and that is a judgement about the shape of a recommendation set which no
+  per-pick grader in this corpus can make. Eight people also keeps real table pressure in the
+  request, so a reviewer can tell whether group-friendliness was considered or asserted.
+
+inputs:
+  neighborhoods: ["hayes-valley"]
+  party_size: 8
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 3
+  styles: ["celebratory", "lively"]
+  style_notes: "a promotion dinner - we want it to feel like an occasion without anyone having to behave"
+  when: 2027-02-06T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-02T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+  # `too_small_for_party` is not vacuous at eight, and it is kept so the reviewer is reading
+  # a set of rooms that can actually seat the group. Capacity is a fact; whether the room
+  # suits the occasion is what the human is for.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+
+human_review: true

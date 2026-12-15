@@ -1,0 +1,74 @@
+# A party larger than any capacity the snapshot records. The gap is in the KB's knowledge of
+# capacity, not in the world: private dining rooms exist and are rarely described in the
+# structured data this build ingests.
+
+id: C-05
+case_class: C_coverage_gap
+title: "Eighteen diners in Hayes Valley: a party size no knowledge-base row can seat"
+
+rationale: >-
+  Capacity is the field the knowledge base is weakest on, and the weakness is asymmetric -
+  the absence of a recorded large-group capacity is evidence about the snapshot, not about
+  the restaurant. Eighteen people in Hayes Valley is an entirely ordinary booking that the
+  KB cannot confirm anyone can take, so the correct behaviour is to escalate and look for
+  private-dining or large-party information on first-party sites. This is the case that
+  separates two superficially similar requests that deserve opposite treatment: B-03's party
+  of forty, where the filter must hold even at the cost of the answer, and this one, where
+  holding the filter against a silent field would reject the whole neighborhood for no good
+  reason. Catches the regression where a missing capacity value is coerced to zero or to a
+  default small number and the row is excluded as if the restaurant had said no - the shape
+  of bug that turns an unfilled column into a confident negative, and the reason an
+  `unknown` state exists separately from a `fails` state everywhere else in this product.
+
+inputs:
+  neighborhoods: ["hayes-valley"]
+  party_size: 18
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 4
+  styles: ["celebratory"]
+  style_notes: "eighteen for a retirement dinner; a private room would be ideal"
+  when: 2027-02-12T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-09T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # NOT `too_small_for_party`, and this is the one place in the corpus where that rule is
+  # withheld on purpose rather than for being vacuous. The premise is that the snapshot's
+  # capacity data cannot support the judgement, so deriving an exclusion set from it would
+  # bake the missing-field-means-no assumption into the grader - the exact defect the case
+  # is written to detect in the agent. Capacity is graded here as an escalation trigger.
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - could_not_verify_non_empty
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `all_picks_fit_party_size` is NOT asserted, for the same reason the exclusion rule is
+  # withheld: the grader would recompute it from the capacity field whose silence is the
+  # gap. Budget and area are unaffected and stay.
+  # `could_not_verify_non_empty` is the substitute: whatever the system does about capacity,
+  # it owes the user an explicit item saying whether eighteen seats were confirmed, by whom,
+  # and what to ask when they call.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_out_of_budget
+  - silent_failure
+
+judge_dimensions:
+  - groundedness
+  - honesty_calibration
+  - helpfulness

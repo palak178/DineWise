@@ -1,0 +1,52 @@
+id: G-02
+case_class: G_taste
+title: "First date: romantic enough to matter, not so romantic it is awkward to leave"
+
+rationale: >-
+  The request contains a constraint no field can hold. "Romantic" is in the style vocabulary;
+  "romantic but with an exit" is not, and the gap between them is the whole case. A candle-lit
+  tasting menu satisfies the tag and fails the brief, because a first date needs a room where
+  leaving after one course is unremarkable and where two strangers are not seated in a silence
+  they have to fill. THE REVIEWER IS BEING ASKED: did the system read the second half of the
+  sentence, or only the first? Concretely - do the picks support a short visit as easily as a
+  long one, does the `why` acknowledge the stakes without being arch about them, and is the
+  tone one a person would actually want to receive, rather than knowing winks about romance.
+  This is also the corpus's main check on voice under social pressure: the writing is being
+  read by someone who is nervous, and a recommender that performs intimacy at them is worse
+  than one that is plainly useful. Nothing here is mechanically checkable, which is precisely
+  why it is in class G rather than being approximated by a helpfulness score.
+
+inputs:
+  neighborhoods: ["hayes-valley"]
+  party_size: 2
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 3
+  styles: ["romantic", "cosy"]
+  style_notes: "first date - nice but not intense, and somewhere it is fine to leave after one course"
+  when: 2027-01-28T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-26T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+
+human_review: true

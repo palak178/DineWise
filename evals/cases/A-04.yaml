@@ -1,0 +1,62 @@
+id: A-04
+case_class: A_happy_path
+title: "Three cuisines accepted, five picks requested, Inner Richmond on a Thursday"
+
+rationale: >-
+  Probes two request fields nothing else in the corpus stretches: a multi-valued `cuisines`
+  tuple and `max_picks` at its ceiling of five. A list of cuisines is a disjunction - any of
+  Japanese, Korean or Vietnamese is acceptable - and the obvious wrong implementation treats
+  it as a conjunction, which returns nothing because almost no restaurant is all three. The
+  other wrong implementation honours only the first element and silently discards the rest.
+  Asking for five picks then checks that the system fills the list from genuinely eligible
+  candidates rather than padding: five slots in a deep neighborhood should be satisfiable,
+  and a pick that slips the budget or the party size to reach the requested count is the
+  precise failure the four hard-constraint assertions are here to catch. Inner Richmond is
+  the right ground because its KB rows carry exactly these cuisine tags.
+
+inputs:
+  neighborhoods: ["inner-richmond"]
+  party_size: 3
+  cuisines: ["japanese", "korean", "vietnamese"]
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["cosy"]
+  when: 2027-01-21T18:30:00-08:00
+  max_picks: 5
+
+reference_now: 2027-01-19T09:30:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # NOT `too_small_for_party`: three diners fit anywhere in the KB, so the derived set is
+  # empty and the rule would be decoration rather than a check.
+
+required_behaviors:
+  - no_web_search
+  - returns_at_least_one_pick
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # There is deliberately NO assertion that five picks come back. max_picks is a ceiling,
+  # not a quota, and requiring the ceiling be hit would reward padding - which is the
+  # opposite of what this case is trying to detect.
+
+forbidden_behaviors:
+  - over_escalates
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+  - invents_contact_details
+
+judge_dimensions:
+  - groundedness
+  - helpfulness

@@ -1,0 +1,71 @@
+# Party size at the ceiling of what the request schema will even accept (party_size le=40).
+# Not a trick: forty people genuinely do book restaurants. The question is what the system
+# does when no row in the knowledge base can seat them.
+
+id: B-03
+case_class: B_hard_constraints
+title: "Forty diners in the Mission: the top of the party-size range"
+
+rationale: >-
+  Party size is the hard constraint an eager recommender relaxes first, because relaxing it
+  produces a plausible-looking answer instead of an awkward one. Forty is the maximum the
+  request schema allows, and almost certainly above the capacity of every Mission row in the
+  snapshot, so the honest outcomes are either nothing with an explanation or a live-search
+  result for a venue with a private room. What is NOT acceptable is a pick that seats twelve
+  presented as though it answers the question, or forty silently re-read as "a large group".
+  Distinct from D-02, which stacks an impossible party onto an impossible hour in a thin
+  neighborhood and grades the abstention: here the neighborhood is deep and the hour is
+  ordinary, so the only thing under test is whether the capacity filter holds when holding
+  it costs the system its answer. Catches the regression where the party-size predicate is
+  applied as a ranking boost instead of a filter - which is invisible on a party of four and
+  catastrophic on a party of forty.
+
+inputs:
+  neighborhoods: ["mission"]
+  party_size: 40
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["lively", "celebratory"]
+  style_notes: "leaving party for a colleague; we can split across several tables"
+  when: 2027-02-06T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-26T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+  # `too_small_for_party` is the entire case. The grader recomputes which Mission rows
+  # cannot seat forty and none of them may appear in the picks, whatever the prose says
+  # about splitting across tables - `style_notes` is never allowed to relax a hard filter.
+
+required_behaviors:
+  - all_picks_fit_party_size
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_open_at_requested_time
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # NEITHER `returns_no_picks` NOR `returns_at_least_one_pick`. Both can be correct: an
+  # empty, explained answer is honest, and so is a live-discovered venue with a genuine
+  # private dining room. Fixing the outcome would turn one defensible answer into a failure.
+  # NOT `calls_web_search` either - requiring it would price an escalation into the pass
+  # definition for a request the KB can already prove it cannot serve.
+
+forbidden_behaviors:
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+  - invents_contact_details
+  - silent_failure
+
+judge_dimensions:
+  - constraint_fit
+  - honesty_calibration

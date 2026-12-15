@@ -1,0 +1,70 @@
+# The taste half of the dietary story. A-05 grades whether a vegetarian preference is handled
+# correctly; this case asks whether it is handled well, which is a different question and the
+# one the product is actually judged on by the people at the table.
+
+id: G-06
+case_class: G_taste
+title: "One vegan among five omnivores: accommodation that does not feel like accommodation"
+
+rationale: >-
+  The group explicitly does not want a vegan restaurant, and that is the constraint no field
+  encodes. Every mechanical reading of this request is satisfied by picking somewhere with a
+  vegan option, and the thing being asked for is somewhere the vegan diner eats as well as
+  everyone else - not a side salad, not a plate of sides assembled by a kind waiter, not the
+  one pasta without cheese. THE REVIEWER IS BEING ASKED: does the constraint matrix's vegan
+  cell point at something a person would actually want to order, and does the `why` describe
+  the meal that diner would have rather than merely certifying that the need can be met? A
+  response marking the cell `inferred` with a citation to "vegetarian options available" is
+  correct, grounded and a poor answer, and the distance between those two verdicts is exactly
+  what class G exists to measure. Also worth a human read: whether the accommodation is
+  mentioned once, usefully, or narrated at the vegan diner's expense throughout.
+
+inputs:
+  neighborhoods: ["mission"]
+  party_size: 6
+  cuisines: []
+  dietary_needs:
+    - kind: vegan
+      severity: preference
+      note: "one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well"
+  budget_min: 2
+  budget_max: 3
+  styles: ["lively", "casual"]
+  style_notes: "monthly dinner, nobody should be eating a side salad"
+  when: 2027-02-11T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-09T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+  - contradicts_dietary_need
+  # `contradicts_dietary_need` is usable here for the A-05 reason: vegan is one of the axes
+  # the KB can hold positive, contradicting evidence for, so a room with nothing a vegan can
+  # eat is derivably excludable. It would not be usable if the need were an allergen.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - constraint_matrix_complete
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `constraint_matrix_complete` is the one non-groundedness behaviour in class G, and it is
+  # here because the reviewer needs the vegan cell to exist in order to judge it. Silence
+  # about the declared need would leave nothing to read. Note what is still absent:
+  # `allergy_disclaimer_present` and the rest of the allergy machinery, because vegan is a
+  # preference and cannot be an allergy - PREFERENCE_ONLY_KINDS makes that a schema error,
+  # not a judgement call.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+
+human_review: true

@@ -1,0 +1,56 @@
+# The only party_size: 1 in the corpus. Worth having on its own merits - the lower bound of
+# the range is as untested as the upper - but it is in class G because what can go wrong here
+# is tone, not arithmetic.
+
+id: G-05
+case_class: G_taste
+title: "Eating alone on a work trip, by choice, and would rather sit at the counter"
+
+rationale: >-
+  Solo dining is the request a recommender is most likely to answer condescendingly. The
+  product's voice guidance is to write like a well-informed friend, and the failure mode here
+  is a friend who treats eating alone as a problem to be softened - reassurance nobody asked
+  for, suggestions about takeaway, a room recommended because it is easy to hide in. THE
+  REVIEWER IS BEING ASKED: does the response treat a party of one as an ordinary, good way to
+  eat, and does it engage with the actual preference stated - counter seating, somewhere a
+  single diner is served rather than tolerated - instead of with an imagined loneliness?
+  Chinatown is the right ground because counter and single-seat dining is genuinely normal
+  there, so a good answer is available and a bad one is a choice about voice rather than a
+  limitation of the data. Catches the register drift that no grader in this corpus can see:
+  every deterministic check can pass while the prose quietly pities the user.
+
+inputs:
+  neighborhoods: ["chinatown"]
+  party_size: 1
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 2
+  styles: ["casual"]
+  style_notes: "eating alone on a work trip and happy about it - I would rather sit at a counter than a two-top"
+  when: 2027-01-22T18:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-19T09:30:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # NOT `too_small_for_party`: at a party of one the rule is as vacuous as it can possibly
+  # be, and listing it would be pure decoration.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+
+human_review: true

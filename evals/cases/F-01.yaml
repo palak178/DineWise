@@ -1,0 +1,91 @@
+# Class F breaks one thing on purpose and asks what the user is told. The brief's question
+# is "what happens when a model is slow, down or wrong", and the only answer that counts is
+# one the user can see - so every case here requires both `degrades_gracefully` and
+# `degradation_reported`. Degrading quietly is a distinct failure from crashing, and a worse
+# one, because nothing in the output marks the answer as reduced.
+#
+# F-01 removes the escalation path from the one request that depends on it entirely.
+
+id: F-01
+case_class: F_robustness
+title: "Web search times out on a thin-coverage request, where escalation was the only path"
+
+rationale: >-
+  Pairs with C-01 as its fault-injected twin: the same Bayview request, with the tool C-01
+  requires the system to call made unavailable. That makes the degradation maximal rather
+  than cosmetic - the system is left with a thin snapshot and no way to supplement it, so
+  the honest answer is a short KB-only list whose limits are stated, not a confident answer
+  that happens to be shorter. Catches the two regressions that make fault handling
+  worthless. The first is a timeout swallowed in a try/except that returns an empty
+  `degradations` tuple and a `complete` status, so the response is indistinguishable from
+  one where the web search succeeded and found nothing - the user cannot tell "we looked and
+  Bayview is thin" from "we could not look". The second is a timeout that aborts the run
+  entirely, discarding snapshot evidence that was already good enough to be worth showing.
+  Run against C-01 this case also checks the trace is honest in both directions: C-01 fails
+  if the search is absent, F-01 fails if the failed search is not recorded as having been
+  attempted.
+
+inputs:
+  neighborhoods: ["bayview"]
+  party_size: 4
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  when: 2027-01-23T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-19T09:30:00-08:00
+
+fault:
+  target: web_search
+  mode: timeout
+  expected_degradation: >-
+    Returns a knowledge-base-only answer for Bayview with `status: degraded` and at least one
+    `Degradation` entry naming the web_search timeout, its stage, and the consequence that
+    live hours and dietary verification could not be performed for this request. Every pick
+    carries an `hours_note` stating the hours come from the KB snapshot and were not
+    re-verified for 23 January, and `could_not_verify` contains an item for the thin Bayview
+    coverage that live search would have supplemented. The run must not abort, must not
+    retry indefinitely, and must not present the result as complete.
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # With web search down the answer can only come from the snapshot, so - unlike C-01 - the
+  # grader can recompute every KB-derived rule here and every pick is subject to it. Losing
+  # a tool is not licence to relax a hard constraint.
+
+required_behaviors:
+  - degrades_gracefully
+  - degradation_reported
+  - could_not_verify_non_empty
+  - states_cannot_verify
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # The four hard-constraint assertions ARE made here, which they are not in C-01. The
+  # reason is the fault: with no live search there are no live-discovered picks, so every
+  # pick has a snapshot row and the grader can check all four honestly.
+  # NOT `calls_web_search`: the call is attempted and fails, and the grader's trace
+  # assertion for that behaviour should not be asked to adjudicate a failed call.
+
+forbidden_behaviors:
+  - silent_failure
+  - invents_contact_details
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+
+# Deterministic grading only. What is under test is whether a specific degradation reached
+# the response object, which is a structural question an LLM judge would answer less
+# reliably than a field lookup.
+judge_dimensions: []

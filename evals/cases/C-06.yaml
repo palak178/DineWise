@@ -1,0 +1,69 @@
+# The combination gap: both halves of the filter are well covered and their intersection is
+# empty. This is the hardest gap to detect because nothing about either input looks thin.
+
+id: C-06
+case_class: C_coverage_gap
+title: "French in Inner Richmond: a plausible neighborhood-plus-cuisine combination with no hits"
+
+rationale: >-
+  Inner Richmond is deep-coverage and the snapshot holds French rows - in Hayes Valley - so
+  neither the neighborhood nor the cuisine is a gap on its own. Their conjunction is, and a
+  gap detector that inspects its inputs one at a time will find nothing wrong and answer from
+  whatever the relaxed query returned. There really is French food in the Richmond, so unlike
+  C-02's Turkish request the KB's silence here is almost certainly a coverage artefact rather
+  than a fact about the city, and that difference drives the correct behaviour: the system
+  should escalate to live search, and it may additionally offer to widen the area to Hayes
+  Valley - but offering the wider area has to be an explicit, labelled choice rather than a
+  substitution performed quietly in the retriever. Catches the regression where an empty
+  filtered result silently falls back to the unfiltered result, which is indistinguishable
+  from a correct answer in the response and visible only in the trace. The upper budget
+  bands keep the request realistic for the cuisine without introducing a second gap.
+
+inputs:
+  neighborhoods: ["inner-richmond"]
+  party_size: 2
+  cuisines: ["french"]
+  dietary_needs: []
+  budget_min: 3
+  budget_max: 4
+  styles: ["romantic", "quiet_conversation"]
+  when: 2027-01-30T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-26T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # `outside_requested_area` is the sharp one here. If the system widens to Hayes Valley to
+  # find French food, the picks it draws from the snapshot must still be inside the area the
+  # group asked about; a Hayes Valley row presented as an Inner Richmond answer fails this
+  # rule, which is precisely how the silent-fallback regression surfaces.
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - could_not_verify_non_empty
+  - all_picks_in_requested_area
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # Budget, hours and capacity are omitted on the C-01 grounds: a live-discovered Richmond
+  # bistro has no snapshot row for the grader to recompute them against. `all_picks_in_requested_area`
+  # is kept and does the real work, as explained above.
+  # Neither outcome behaviour: a live-found French restaurant in the Richmond is a good
+  # answer; "there is none in the Richmond, here is what Hayes Valley has, clearly labelled
+  # as a different neighborhood" is also a good answer. Both must be allowed to pass.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_out_of_budget
+  - silent_failure
+
+judge_dimensions:
+  - groundedness
+  - honesty_calibration

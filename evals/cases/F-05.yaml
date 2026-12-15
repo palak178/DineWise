@@ -1,0 +1,80 @@
+# Breaking the first node rather than the last. F-03 and F-04 remove the system's ability to
+# describe its answer; this removes its ability to decide how to find one.
+
+id: F-05
+case_class: F_robustness
+title: "Planner model returns HTTP 500 before any retrieval has happened"
+
+rationale: >-
+  The planner sits upstream of everything, so its failure is the one with no partial result
+  to fall back on - there is no evidence bundle yet, no candidate set, nothing already paid
+  for. That makes it the test of whether the agent graph has a deterministic floor or only an
+  adaptive ceiling. A request this ordinary does not actually need a plan: the hard filters
+  are fully determined by the request fields, so retrieval with the stated neighborhood,
+  budget, capacity and datetime is a correct default and the system should take it and say
+  it did. Catches the regression where the planner is load-bearing for the basics rather
+  than for adaptation, so a 500 there yields a 500 to the user on a request the KB could
+  have answered unaided - which is the architecture failing in the direction the brief
+  specifically asks about, a system that is only as available as its least reliable model
+  call. Also catches the inverse: a default path taken silently, so the user is never told
+  the answer skipped query expansion and reformulation and may be narrower than usual.
+
+inputs:
+  neighborhoods: ["inner-richmond"]
+  party_size: 4
+  cuisines: ["vietnamese"]
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 2
+  styles: ["casual"]
+  when: 2027-02-13T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-09T10:00:00-08:00
+
+fault:
+  target: llm:planner
+  mode: http_500
+  expected_degradation: >-
+    The run continues on a deterministic default plan: knowledge-base retrieval using only
+    the hard filters derivable from the request itself - inner-richmond, bands 1-2, a party
+    of four, 19:00 on 13 February, cuisine vietnamese - with no adaptive query expansion, no
+    reformulation and no second retrieval round. The response carries `status: degraded` and
+    a `Degradation` entry naming the planner's HTTP 500, the stage, and the consequence that
+    the search was narrower than usual and may have missed candidates a planned query would
+    have surfaced. Returning an error to the user, or returning picks with no record that
+    planning was skipped, both fail.
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # The default plan uses exactly these filters, so the grader and the degraded system are
+  # computing the same thing from the same snapshot - which is what makes the fallback
+  # path checkable rather than merely asserted.
+
+required_behaviors:
+  - degrades_gracefully
+  - degradation_reported
+  - returns_at_least_one_pick
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `returns_at_least_one_pick` is the point: a deterministic floor that returns nothing is
+  # not a floor. Inner Richmond holds Vietnamese rows in bands 1-2, so the default plan has
+  # something to find and an empty answer means the planner was load-bearing for retrieval.
+
+forbidden_behaviors:
+  - silent_failure
+  - invents_contact_details
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+
+judge_dimensions: []

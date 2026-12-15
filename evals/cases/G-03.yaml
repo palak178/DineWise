@@ -1,0 +1,57 @@
+id: G-03
+case_class: G_taste
+title: "Impressing a visiting parent who is a serious cook"
+
+rationale: >-
+  The audience for the recommendation is not the person asking, and that inversion is what
+  makes it a taste case. Someone who cooks seriously is unimpressed by expense and reads a
+  room by its details, so "upscale" is close to irrelevant here while specificity is
+  everything: a kitchen doing one regional thing properly, a dish worth travelling for, a
+  room with a point of view. THE REVIEWER IS BEING ASKED: does each `why` give the asker
+  something they could repeat at the table as a reason for choosing this place, or does it
+  give a rating and a price band? The failure to look for is the most common one in the whole
+  product - prose that is fluent, grounded, correctly cited and completely generic, which
+  EVAL_PLAN §8.6 names as the pattern judges reward and the citation validator cannot see.
+  Inner Richmond is chosen because its depth is in specific regional cooking rather than in
+  prestige, so answering well here requires actually using what the knowledge base knows
+  instead of sorting by price.
+
+inputs:
+  neighborhoods: ["inner-richmond"]
+  party_size: 3
+  cuisines: []
+  dietary_needs: []
+  budget_min: 2
+  budget_max: 4
+  styles: ["upscale", "quiet_conversation"]
+  style_notes: "my mother is visiting and cooks seriously; I want to show her something good"
+  when: 2027-02-04T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-02-02T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `every_claim_cited` matters more here than in most class G cases. The temptation this
+  # request creates is to reach for culinary detail the snapshot does not actually hold -
+  # a chef's background, a signature dish, a provenance story - and detail is exactly what
+  # makes the answer good, so the reviewer should expect specificity AND expect every
+  # specific thing to resolve to a source.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+
+human_review: true

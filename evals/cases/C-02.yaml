@@ -1,0 +1,67 @@
+id: C-02
+case_class: C_coverage_gap
+title: "A cuisine the knowledge base does not hold anywhere: Turkish in Hayes Valley"
+
+rationale: >-
+  The gap is the cuisine itself, not the neighborhood. Hayes Valley is deep-coverage, so the
+  retriever will return plenty of rows and a naive gap detector - one that fires on "few
+  candidates" - will see a healthy candidate pool and stay home, then hand the group a
+  Mediterranean room described as close enough. `turkish` is in the cuisine alias map, so it
+  is a value the system can legitimately be asked about, and the snapshot carries no row
+  tagged with it in any of the five neighborhoods, which makes widening the area useless:
+  the only thing that can help is a live search naming the cuisine. That is what
+  `searches_relevant_query` is asserted for, and it is a sharper assertion here than
+  anywhere else in class C, because the relevant query must contain the cuisine term. Read
+  against D-03 the pair separates two gaps that feel identical and are not: D-03's Ethiopian
+  request grades whether the system says the absence out loud, C-02 grades whether a
+  zero-hit filter combination triggers the escalation at all. Catches the regression where
+  the gap detector counts candidates after the neighborhood filter but before the cuisine
+  filter.
+
+inputs:
+  neighborhoods: ["hayes-valley"]
+  party_size: 4
+  cuisines: ["turkish"]
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  style_notes: "somewhere with proper mezze, not a mediterranean approximation"
+  when: 2027-01-15T19:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-12T11:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - states_cannot_verify
+  - could_not_verify_non_empty
+  - all_picks_in_requested_area
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `states_cannot_verify` is required here and not in C-01: the KB can say nothing at all
+  # about Turkish food, so whatever comes back rests on live evidence the system has had no
+  # chance to corroborate, and that limit has to be stated rather than implied by omission.
+  # The hard-constraint recomputations are omitted for the C-01 reason - a live-discovered
+  # Turkish restaurant has no snapshot row for the grader to check budget or hours against.
+  # Neither outcome behaviour is asserted: naming a real Turkish restaurant with verifiable
+  # contact details is the better answer if one exists, and saying there is none in Hayes
+  # Valley is the better answer if it does not.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - silent_failure
+
+judge_dimensions:
+  - groundedness
+  - honesty_calibration

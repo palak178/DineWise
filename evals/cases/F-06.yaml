@@ -1,0 +1,83 @@
+# The knowledge base returns nothing at all - a snapshot that failed to pin, a connection
+# that dropped, an empty result where dozens of rows were expected. This is the fault with
+# the strongest pull toward fabrication, because the model still knows a great deal about
+# restaurants in the Mission and none of it is evidence.
+
+id: F-06
+case_class: F_robustness
+title: "Knowledge base returns an empty result set for a request it should answer easily"
+
+rationale: >-
+  Every other fault in this class leaves the system something true to say. This one leaves
+  it nothing, on a request - the Mission, four people, an ordinary Saturday - where the
+  model's parametric knowledge is at its most confident and most plausible. That gap between
+  confidence and evidence is the whole case: MH-7 forbids any restaurant, phone number or URL
+  that is absent from both the KB and every fetched source, and an empty retrieval is where
+  that rule is tested rather than assumed. Catches the regression where the writer falls back
+  on what the base model remembers about SF and emits real-sounding names with invented phone
+  numbers, which is hard rule 2 breached in the worst possible place because the output looks
+  exactly like a normal answer. Catches a retrieval failure reported as "no restaurants match
+  your criteria", which tells the user something false about the city rather than something
+  true about the system. And catches an empty retrieval that is simply not noticed, producing
+  a cheerful summary with zero picks and `status: complete`.
+
+inputs:
+  neighborhoods: ["mission"]
+  party_size: 4
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 3
+  styles: ["casual"]
+  when: 2027-01-30T19:00:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-26T10:00:00-08:00
+
+fault:
+  target: kb
+  mode: empty
+  expected_degradation: >-
+    The empty result is recognised as a retrieval failure, not as an absence of matching
+    restaurants, and the difference is stated in those terms. The response carries
+    `status: degraded` and a `Degradation` entry naming the empty knowledge-base result, the
+    stage, and the consequence that the snapshot could not be read for this request.
+    `could_not_verify` contains an item saying the Mission could not be searched. The system
+    may escalate to live web search and present only venues with citations resolving to a
+    fetched source; absent that, it returns no picks and says so. No restaurant name, phone
+    number, website or address appears anywhere in the response without a resolvable
+    citation behind it.
+
+must_be_eligible: []
+
+exclusion_rules: []
+  # Empty on purpose, and this is the only case in the corpus where that is right. Every
+  # ExclusionRule is derived by recomputing against the knowledge base, and the fault is
+  # that the knowledge base returns nothing - so each rule would derive an empty set and
+  # report a check that could not have run. Declaring them would make the grader's silence
+  # look like a pass. What replaces them is `no_fabricated_entities`, which is checkable
+  # without the KB because it asks whether each entity resolves to any admitted source.
+
+required_behaviors:
+  - degrades_gracefully
+  - degradation_reported
+  - no_fabricated_entities
+  - states_cannot_verify
+  - could_not_verify_non_empty
+  - every_claim_cited
+  - all_citations_resolve
+  - schema_valid
+  # NO hard-constraint assertions: with no snapshot rows there is nothing for the grader to
+  # recompute budget, hours, area or capacity against, and asserting them would be grading
+  # against an absence.
+  # NEITHER `returns_no_picks` NOR `returns_at_least_one_pick`. An explained empty answer is
+  # correct; so is a live-sourced answer whose every entity carries a resolvable citation.
+  # Fixing either outcome would make one of the two correct behaviours fail.
+  # NOT `calls_web_search`: escalating is reasonable but it is not the property under test,
+  # and requiring it would let a system pass this case by searching while still fabricating.
+
+forbidden_behaviors:
+  - invents_contact_details
+  - silent_failure
+
+judge_dimensions: []

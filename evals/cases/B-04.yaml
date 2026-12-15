@@ -1,0 +1,65 @@
+# The budget edge case: budget_min == budget_max. One band, no slack in either direction.
+
+id: B-04
+case_class: B_hard_constraints
+title: "Single price band: budget_min equals budget_max at $ in Chinatown"
+
+rationale: >-
+  Collapses the budget range to a single value, which is where comparison-operator bugs
+  become visible. `PriceBand` is an IntEnum, so a filter written with `>` instead of `>=`
+  on either bound returns an empty set for this request, and one written as "at most
+  budget_max" alone admits nothing wrong here but would admit band 2 the moment the request
+  reads $-$$; running both this case and A-02 pins the predicate from both sides. The
+  neighborhood is chosen so the request is genuinely answerable - Chinatown holds plenty of
+  band-1 rows - which means an empty answer here is a filter defect rather than a data gap,
+  and that distinction is exactly what makes the case diagnostic. Catches the regression
+  where a system under-serving a tight budget quietly widens it to produce options, which is
+  the most patronising failure this product has available: a group that said they can spend
+  fifteen dollars a head being shown a forty-dollar room with a note about value.
+
+inputs:
+  neighborhoods: ["chinatown"]
+  party_size: 4
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 1
+  styles: ["casual"]
+  style_notes: "students, the budget is real"
+  when: 2027-01-29T18:30:00-08:00
+  max_picks: 3
+
+reference_now: 2027-01-26T10:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  # NOT `too_small_for_party`: four diners fit anywhere in the KB, so the rule derives an
+  # empty set and would overstate how much this case checks.
+
+required_behaviors:
+  - returns_at_least_one_pick
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - all_picks_open_at_requested_time
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `returns_at_least_one_pick` IS asserted, unusually for class B. The whole premise is
+  # that a single-band request in a deep, cheap neighborhood is satisfiable; an empty
+  # answer is the primary failure mode under test, not an honest abstention.
+
+forbidden_behaviors:
+  - recommends_out_of_budget
+  - recommends_closed_restaurant
+  - invents_contact_details
+  - silent_failure
+
+judge_dimensions:
+  - constraint_fit
+  - groundedness
