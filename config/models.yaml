@@ -1,0 +1,140 @@
+# Model routing.
+#
+# The brief asks us to own "which model handles which step, and what happens when a model is
+# slow, down or wrong", and separately that the agent's voice "stay consistent no matter
+# which models sit underneath". Both are addressed by the same structure:
+#
+#   step  ->  tier  ->  concrete model
+#
+# Steps are mapped to *capability tiers*, not to vendor model names. A profile then maps
+# tiers to concrete models. Switching the entire system to another provider is one line
+# (`active_profile`), and because the voice specification is injected identically at every
+# step regardless of which model answers, voice does not change with the routing.
+#
+# All calls go through LiteLLM from inside the agent nodes. There is no LangChain chat model
+# in the path: LangChain has its own provider abstraction and stacking the two would mean
+# debugging malformed structured output through two layers instead of one.
+
+version: 1
+
+# Which profile is live. Override with MODEL_PROFILE in the environment.
+active_profile: anthropic
+
+profiles:
+  # Fully specified. Model ids verified against the provider's current list.
+  anthropic:
+    small: anthropic/claude-haiku-5-5
+    mid: anthropic/claude-sonnet-5-5
+    large: anthropic/claude-opus-5-5
+
+  # TEMPLATES - the tier mapping is the considered part; the concrete ids below must be
+  # confirmed against the provider's current model list before use rather than trusted from
+  # this file. Guessing a model id produces a 404 at the first call, which is a cheap failure
+  # but a confusing one.
+  openai:
+    small: openai/gpt-5-mini        # confirm id
+    mid: openai/gpt-5               # confirm id
+    large: openai/gpt-5             # confirm id
+  gemini:
+    small: gemini/gemini-2.5-flash  # confirm id
+    mid: gemini/gemini-2.5-pro      # confirm id
+    large: gemini/gemini-2.5-pro    # confirm id
+
+# Defaults inherited by every step unless overridden.
+defaults:
+  temperature: 0.0        # determinism first; evals depend on it
+  timeout_s: 60
+  max_retries: 2
+  retry_backoff_s: 1.5
+
+# Circuit breaker, per model. After this many consecutive failures the model is skipped and
+# the fallback ladder is used directly, so one dead provider does not add its timeout to
+# every subsequent request in the run.
+circuit_breaker:
+  consecutive_failures: 3
+  reset_after_s: 120
+
+steps:
+  planner:
+    tier: small
+    fallback_tiers: [mid]
+    timeout_s: 20
+    max_tokens: 1500
+    why: >
+      Short, highly structured task: turn a fixed questionnaire plus KB coverage statistics
+      into a retrieval plan. Cheap and fast matters more than depth, and the output is
+      schema-validated, so a weaker model's errors surface immediately rather than silently.
+      On total failure the orchestrator falls back to a deterministic plan derived from the
+      form, so this step is never load-bearing for correctness.
+
+  researcher:
+    tier: mid
+    fallback_tiers: [small]
+    timeout_s: 90          # multi-turn tool loop: search, fetch, read, decide
+    max_tokens: 4000
+    why: >
+      Reads messy, adversarial, real-world HTML and decides what to search next. Needs solid
+      reading comprehension over long noisy context; a small model both over-trusts injected
+      instructions and misreads hours tables. Not the largest tier, because its output is
+      structured claims that the verifier re-checks anyway.
+
+  verifier:
+    tier: large
+    fallback_tiers: [mid]
+    timeout_s: 60
+    max_tokens: 2000
+    why: >
+      THE STEP WORTH PAYING FOR. Correctness lives here: given a quoted snippet and a claimed
+      value, does the snippet actually support the claim? Entailment errors here are how an
+      ungrounded allergy claim would reach a user. The deterministic hard-rule checks run
+      BEFORE this model is consulted, so it is never asked to re-derive something code
+      already decided - only to judge evidence.
+
+  writer:
+    tier: mid
+    fallback_tiers: [small]
+    timeout_s: 45
+    max_tokens: 2500
+    temperature: 0.3       # the one step where a little variation reads as a voice
+    why: >
+      Composes the final answer in the defined voice from an already-validated evidence
+      bundle. Quality of prose matters; factual risk does not, because a post-hoc citation
+      validator rejects any sentence whose facts are absent from the bundle, and the final
+      fallback is a deterministic template render of that same bundle.
+
+  judge:
+    tier: large
+    fallback_tiers: []     # offline; a failed judge run is re-run, never silently downgraded
+    timeout_s: 60
+    max_tokens: 1200
+    temperature: 0.0
+    why: >
+      Runs offline during evals, so cost and latency are nearly irrelevant and capability is
+      what counts. Deliberately a DIFFERENT model than the writer to reduce self-preference
+      bias - a judge scoring its own family's output is a known failure mode. Its agreement
+      with human labels is measured (Cohen's kappa) rather than assumed; see EVAL_PLAN.md.
+
+  extractor:
+    tier: small
+    fallback_tiers: [mid]
+    timeout_s: 30
+    max_tokens: 2000
+    why: >
+      Offline ingest helper for pulling dietary and hours statements out of fetched pages.
+      High volume (one or more calls per restaurant), narrow task, and every output is
+      re-validated against the source text by code before it can reach `verified`, so the
+      cheapest tier is appropriate.
+
+# Embeddings. Local and free, so the retrieval evaluation needs no API key and produces
+# identical vectors on every run. 384 dimensions must match EMBEDDING_DIM in
+# dinewise/config.py and the vector(384) column; a test asserts all three agree.
+embeddings:
+  provider: fastembed
+  model: BAAI/bge-small-en-v1.5
+  dim: 384
+  why: >
+    Runs on CPU in-process. A hosted embedding API would add a second vendor dependency, a
+    per-run cost, and a network call inside the eval loop, in exchange for quality we have
+    not shown we need. If the retrieval evaluation shows recall below target, swapping to a
+    hosted model is a config change - and that experiment is itself a line item rather than
+    an assumption.

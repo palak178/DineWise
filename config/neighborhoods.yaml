@@ -1,0 +1,154 @@
+# Target neighborhoods for the knowledge base.
+#
+# The brief leaves coverage breadth to us and says explicitly that "covering the whole city
+# thinly and covering a smaller set of neighborhoods well are both defensible choices". We
+# chose depth, for two reasons:
+#
+#   1. Dietary evidence is the safety core of this product, and `verified` evidence requires
+#      reading an actual menu page per restaurant. That work does not scale thinly.
+#   2. The brief's canonical eval case requires "a neighborhood your knowledge base covers
+#      thinly". Depth-plus-one-thin-neighborhood makes that testable rather than contrived.
+#
+# Assignment method: nearest centroid within `radius_m`. This is approximate — real SF
+# neighborhood boundaries are irregular polygons and DataSF publishes them — but for five
+# spatially separated areas, nearest-centroid is deterministic, dependency-free and easy to
+# test. The limitation is recorded in docs/conventions/kb-schema.md and in CHOICES.md rather
+# than hidden: a handful of venues near a boundary will be assigned to the wrong side.
+
+version: 1
+
+# A neighborhood is tagged `thin` when its ingested count falls below this. Derived from the
+# actual build, never hand-set, so the escalation rule keys off reality rather than intent.
+thin_tier_threshold: 12
+
+neighborhoods:
+  - name: Mission
+    slug: mission
+    centroid: { lat: 37.7599, lon: -122.4148 }
+    radius_m: 1100
+    target_cap: 40
+    tier_intent: deep
+    why: >
+      The densest and most cuisine-diverse eating neighborhood in the city, and the one most
+      likely to satisfy a mixed group. Gives the retrieval evaluation enough candidates per
+      query that recall@10 is a meaningful measurement rather than a formality.
+
+  - name: Hayes Valley
+    slug: hayes-valley
+    centroid: { lat: 37.7765, lon: -122.4241 }
+    radius_m: 700
+    target_cap: 25
+    tier_intent: deep
+    why: >
+      Skews upscale and group-friendly, so it exercises the upper price bands and the
+      "celebratory" / "quiet conversation" styles that the Mission's casual density does not.
+      Without it, budget_max=4 cases would have almost nothing to match.
+
+  - name: Chinatown
+    slug: chinatown
+    centroid: { lat: 37.7941, lon: -122.4078 }
+    radius_m: 600
+    target_cap: 25
+    tier_intent: deep
+    why: >
+      Dense, and deliberately chosen as a hard case for dietary evidence: shared-wok and
+      cross-contamination questions are exactly where a recommender is tempted to infer
+      safety from a cuisine tag. Good adversarial ground for the evidence ladder.
+
+  - name: Inner Richmond
+    slug: inner-richmond
+    centroid: { lat: 37.7806, lon: -122.4644 }
+    radius_m: 900
+    target_cap: 25
+    tier_intent: deep
+    why: >
+      Broad range of Asian cuisines and a genuinely different price profile from the other
+      three. Also geographically distant from them, which keeps the nearest-centroid
+      assignment unambiguous and gives the neighborhood filter something real to exclude.
+
+  - name: Bayview-Hunters Point
+    slug: bayview
+    centroid: { lat: 37.7299, lon: -122.3927 }
+    radius_m: 1400
+    target_cap: 6
+    tier_intent: thin
+    why: >
+      THE DELIBERATELY THIN NEIGHBORHOOD, and the reason the brief's canonical case is
+      testable. Chosen rather than invented: Bayview genuinely has fewer restaurants with a
+      web presence than the neighborhoods above, so a group asking about it is a realistic
+      request that the knowledge base honestly cannot answer well. The cap is set low on
+      purpose; `coverage_tier` will come out `thin` from the real count, which is what makes
+      the retriever's GapReport fire and send the agent to live web search.
+      Using a real underserved neighborhood rather than a fake one also keeps the honesty
+      story intact: we are not simulating a gap, we are reporting one.
+
+# Cuisine normalisation. OSM `cuisine` is free text with 78% coverage and no controlled
+# vocabulary (the spike found values like `steak;seafood` and `diner`), so raw tags are
+# mapped to a closed set before they reach retrieval. Unmapped values are kept verbatim as a
+# lexical signal but never used for filtering.
+cuisine_aliases:
+  diner: american
+  burger: american
+  bbq: american
+  steak: steakhouse
+  steak_house: steakhouse
+  pizza: italian
+  pasta: italian
+  sushi: japanese
+  ramen: japanese
+  izakaya: japanese
+  noodle: asian
+  dumpling: chinese
+  dim_sum: chinese
+  cantonese: chinese
+  szechuan: chinese
+  sichuan: chinese
+  taqueria: mexican
+  tacos: mexican
+  burrito: mexican
+  pho: vietnamese
+  banh_mi: vietnamese
+  curry: indian
+  indian_chinese: indian
+  kebab: middle_eastern
+  shawarma: middle_eastern
+  falafel: middle_eastern
+  lebanese: middle_eastern
+  mediterranean: mediterranean
+  greek: mediterranean
+  tapas: spanish
+  coffee_shop: cafe
+  coffee: cafe
+  bakery: bakery
+  breakfast: breakfast
+  brunch: breakfast
+  seafood: seafood
+  vegan: vegan
+  vegetarian: vegetarian
+  thai: thai
+  korean: korean
+  filipino: filipino
+  peruvian: latin_american
+  salvadoran: latin_american
+  caribbean: caribbean
+  ethiopian: ethiopian
+  french: french
+  german: german
+  turkish: turkish
+
+# Style tags are inferred from first-party copy and OSM tags, and feed the semantic half of
+# retrieval. The closed set mirrors `DiningStyle` in the API contract so a style answered in
+# the questionnaire can actually match something stored.
+style_vocabulary:
+  - casual
+  - lively
+  - cosy
+  - romantic
+  - celebratory
+  - quiet_conversation
+  - family_friendly
+  - upscale
+  - good_for_groups
+  - counter_service
+  - outdoor_seating
+  - late_night
