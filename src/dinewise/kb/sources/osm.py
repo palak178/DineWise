@@ -37,8 +37,6 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-import math
-import pathlib
 import re
 import urllib.parse
 from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -46,10 +44,23 @@ from enum import StrEnum
 from typing import Any, NamedTuple
 
 import httpx
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from dinewise.neighborhoods import (
+    DEFAULT_CONFIG_PATH,
+    Neighborhood,
+    NeighborhoodConfig,
+    assign_neighborhood,
+    load_neighborhood_config,
+)
 from dinewise.schemas.provenance import Confidence, Provenanced, SourceKind
+
+# Re-exported under the names this adapter and its tests already use. Same objects, one
+# definition: `dinewise.neighborhoods` owns them because retrieval and the KB build need
+# the same neighborhood boundaries, and a disagreement between ingest and retrieval about
+# where a neighborhood ends would break the product's primary hard filter invisibly.
+OsmIngestConfig = NeighborhoodConfig
+load_ingest_config = load_neighborhood_config
 
 logger = logging.getLogger(__name__)
 
@@ -114,10 +125,6 @@ PHONE_TAGS: tuple[str, ...] = ("phone", "contact:phone", "contact:mobile")
 """Alias tags OSM genuinely uses interchangeably. Checking only `website`/`phone` would
 discard real contact details, which the drop rule makes expensive."""
 
-DEFAULT_CONFIG_PATH = pathlib.Path(__file__).resolve().parents[4] / "config" / "neighborhoods.yaml"
-
-EARTH_RADIUS_M = 6_371_008.8
-
 
 class BBox(NamedTuple):
     """Bounding box in Overpass order. Named because `(37.7, -122.5, 37.8, -122.3)` is
@@ -143,59 +150,8 @@ class OverpassError(RuntimeError):
 # ---------------------------------------------------------------------------
 
 
-class Centroid(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    lat: float = Field(ge=-90, le=90)
-    lon: float = Field(ge=-180, le=180)
-
-
-class Neighborhood(BaseModel):
-    """One target neighborhood, as declared in `config/neighborhoods.yaml`.
-
-    `extra="ignore"` because the YAML carries prose (`why`) that documents the choice for a
-    human reader and has no business being a field here.
-    """
-
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
-    name: str = Field(min_length=1)
-    slug: str = Field(min_length=1)
-    centroid: Centroid
-    radius_m: float = Field(gt=0)
-    target_cap: int | None = Field(default=None, ge=0)
-    tier_intent: str | None = None
-
-
-class OsmIngestConfig(BaseModel):
-    """Everything the conversion step needs that is not in the OSM element itself."""
-
-    model_config = ConfigDict(frozen=True, extra="ignore")
-
-    neighborhoods: tuple[Neighborhood, ...]
-    cuisine_aliases: Mapping[str, str] = Field(default_factory=dict)
-    style_vocabulary: tuple[str, ...] = ()
-    thin_tier_threshold: int = Field(default=12, ge=0)
-
-    @field_validator("neighborhoods")
-    @classmethod
-    def _slugs_unique(cls, v: tuple[Neighborhood, ...]) -> tuple[Neighborhood, ...]:
-        slugs = [n.slug for n in v]
-        if len(set(slugs)) != len(slugs):
-            raise ValueError("neighborhood slugs must be unique")
-        return v
-
-
-def load_ingest_config(path: pathlib.Path | str = DEFAULT_CONFIG_PATH) -> OsmIngestConfig:
-    """Load and validate `config/neighborhoods.yaml`.
-
-    Config, not environment, so this does not breach the "only `dinewise.config` reads the
-    environment" rule.
-    """
-    raw = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        raise ValueError(f"{path}: expected a YAML mapping at the top level")
-    return OsmIngestConfig.model_validate(raw)
+# Configuration models and the neighborhood lookup live in `dinewise.neighborhoods`, which
+# this module re-exports from (see the top of the file).
 
 
 # ---------------------------------------------------------------------------
@@ -449,36 +405,8 @@ def normalize_cuisines(raw_tag: str | None, aliases: Mapping[str, str]) -> Cuisi
 # ---------------------------------------------------------------------------
 
 
-def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Great-circle distance in metres."""
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
-    return 2 * EARTH_RADIUS_M * math.asin(math.sqrt(a))
-
-
-def assign_neighborhood(
-    lat: float, lon: float, neighborhoods: Sequence[Neighborhood]
-) -> str | None:
-    """Return the slug of the nearest neighborhood whose `radius_m` contains the point.
-
-    Returns None when the point is outside every radius. Such venues are **dropped**, not
-    reassigned to the least-distant neighborhood: a Sunset restaurant labelled "Mission"
-    would break the neighborhood hard filter, which is the product's primary constraint.
-
-    Nearest-centroid is an approximation of irregular real boundaries; the limitation is
-    recorded in `config/neighborhoods.yaml` rather than hidden, and the five target areas are
-    spatially separated enough that it only misassigns a handful of edge venues.
-    """
-    best_slug: str | None = None
-    best_distance = math.inf
-    for neighborhood in neighborhoods:
-        distance = haversine_m(lat, lon, neighborhood.centroid.lat, neighborhood.centroid.lon)
-        if distance <= neighborhood.radius_m and distance < best_distance:
-            best_slug = neighborhood.slug
-            best_distance = distance
-    return best_slug
+# `haversine_m` and `assign_neighborhood` live in `dinewise.neighborhoods` so that ingest,
+# the KB build and retrieval all answer "which neighborhood is this point in" identically.
 
 
 # ---------------------------------------------------------------------------

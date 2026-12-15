@@ -32,7 +32,6 @@ from dinewise.kb.sources.osm import (
     SF_BBOX,
     STYLE_DERIVATION_TARGETS,
     BBox,
-    Centroid,
     DropReason,
     IngestReport,
     Neighborhood,
@@ -50,6 +49,11 @@ from dinewise.kb.sources.osm import (
     normalize_phone,
     normalize_website,
 )
+
+# Centroid is imported from its owning module rather than through the adapter's re-export:
+# `dinewise.neighborhoods` is the single definition of neighborhood boundaries, shared by
+# ingest, the KB build and retrieval.
+from dinewise.neighborhoods import Centroid
 from dinewise.schemas import Restaurant, SourceKind
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
