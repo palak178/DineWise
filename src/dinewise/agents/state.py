@@ -20,6 +20,7 @@ pool in a trace event is both useless and a way to leak a connection string.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Self
 
@@ -411,18 +412,28 @@ class PlanState(BaseModel):
         return self
 
 
-def validate_against_request(plan: RetrievalPlan, request: PlanRequest) -> list[str]:
+def validate_against_request(
+    plan: RetrievalPlan,
+    request: PlanRequest,
+    *,
+    normalised_cuisines: Sequence[str],
+) -> list[str]:
     """Check a planner's output cannot have weakened the request. Returns the corrections.
 
     This function is the reason an LLM is allowed to plan at all.
 
     A planner is a model, and a model asked to "normalise the request" can drop a field. The
-    dangerous version of that is not a lost cuisine tag - it is a lost *allergy*, which would
-    silently remove the constraint the entire safety design exists to serve, with nothing
-    downstream able to tell the difference between "no allergy was declared" and "the planner
-    forgot". Dietary needs therefore never pass through the model at all: they are copied
-    from the request by code, and this function exists to catch anything else the plan got
-    wrong before it reaches the database.
+    dangerous version of that is a lost *allergy*, which would silently remove the constraint
+    the entire safety design exists to serve, with nothing downstream able to tell the
+    difference between "no allergy was declared" and "the planner forgot". Dietary needs
+    therefore never pass through the model at all: they are copied from the request by code,
+    and this function exists to catch anything else the plan got wrong before it reaches the
+    database.
+
+    `normalised_cuisines` is the requested cuisine list after alias mapping - in practice
+    `deterministic_plan(...).cuisines`. It is a parameter rather than something recomputed
+    here because the alias table lives in the neighborhood config, which this module does not
+    load; passing it keeps one normalisation in the codebase instead of two that can drift.
 
     Returns human-readable corrections rather than raising, because a plan that is 90% right
     is worth repairing and tracing, not discarding.
@@ -439,5 +450,25 @@ def validate_against_request(plan: RetrievalPlan, request: PlanRequest) -> list[
         if not set(plan.neighborhoods) & requested:
             corrections.append(
                 "planner dropped every requested neighborhood; restored from the request"
+            )
+
+    # Cuisine used to be unguarded, and this docstring used to say so in as many words: "the
+    # dangerous version of that is not a lost cuisine tag". The first full eval run disproved
+    # it. Asked for Mexican in the Mission, the planner returned `cuisines: []`; the spec took
+    # the model's empty list, the search widened to every restaurant in the Mission, a
+    # candidate with no stored hours entered the shortlist, and the run escalated to the live
+    # web over a gap the diner's own filter would have excluded. A-01 and A-04 both failed
+    # that way. The diner was never told their cuisine had been dropped.
+    #
+    # So cuisine is treated like neighborhood: a floor, not advice. The model may still
+    # *propose* cuisines when the diner named none - reading "we want tacos" out of the free
+    # text is real value and the only reason to call a model here at all - but it may not
+    # remove one that was asked for.
+    wanted = {c.lower() for c in normalised_cuisines}
+    if wanted:
+        missing = sorted(wanted - {c.lower() for c in plan.cuisines})
+        if missing:
+            corrections.append(
+                f"planner dropped requested cuisine(s): {missing}; restored from the request"
             )
     return corrections

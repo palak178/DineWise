@@ -308,7 +308,9 @@ def _repair(plan: RetrievalPlan, state: PlanState, fallback: RetrievalPlan) -> R
     plan with one field to drop, and discarding it would throw away the free-text
     interpretation that is the only reason the model was called.
     """
-    corrections = validate_against_request(plan, state.request)
+    corrections = validate_against_request(
+        plan, state.request, normalised_cuisines=fallback.cuisines
+    )
     if not corrections:
         return plan
 
@@ -316,9 +318,16 @@ def _repair(plan: RetrievalPlan, state: PlanState, fallback: RetrievalPlan) -> R
         logger.info("planner correction: %s", correction)
     requested = {n.lower() for n in state.request.neighborhoods}
     kept = tuple(n for n in plan.neighborhoods if n.lower() in requested) if requested else ()
+
+    # Union rather than replacement: a cuisine the model added on top of the diner's own is
+    # kept, because broadening is the one thing the model is genuinely useful for here. Only
+    # the dropping is undone. `dict.fromkeys` preserves order while removing duplicates, so a
+    # restored cuisine does not appear twice when the model kept some of them.
+    cuisines = tuple(dict.fromkeys((*fallback.cuisines, *plan.cuisines)))
     return plan.model_copy(
         update={
             "neighborhoods": kept or fallback.neighborhoods,
+            "cuisines": cuisines if fallback.cuisines else plan.cuisines,
             "reasoning": f"{plan.reasoning} [corrected: {'; '.join(corrections)}]"[:600],
         }
     )
