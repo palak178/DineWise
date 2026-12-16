@@ -19,6 +19,7 @@ until someone runs `make docker-build` outside the sandbox.
 |---|---|---|
 | `api` — FastAPI on uvicorn | Railway service | `Dockerfile.api`, configured by `railway.toml` |
 | `ui` — Streamlit | Railway service | `Dockerfile.ui`, configured by `railway.ui.toml` |
+| both, in one container | single-port hosts | `Dockerfile` + `docker/entrypoint.sh` — see §7 |
 | PostgreSQL 16 + pgvector | Neon | — |
 | PostgreSQL 16 + pgvector (local) | Compose service `db` | `pgvector/pgvector:pg16` |
 
@@ -229,3 +230,61 @@ place the images are ever built.
 model calls, and a per-commit judge bill is a bad reason to stop running evals. With no
 `ANTHROPIC_API_KEY` secret configured it skips every step and stays green, with a notice
 saying so — a red cross would imply something about the code, which a missing key does not.
+
+---
+
+## 7. One container, for hosts that expose one port
+
+Railway runs two services happily. Hugging Face Spaces and Render's free tier expose a single
+port, and Streamlit Community Cloud runs a Streamlit script and nothing else — so none of them
+can host a separate FastAPI service.
+
+Putting the agents in the UI would solve that and is not an option: the brief requires the
+questionnaire to reach them "through a backend you build", and the UI is deliberately a thin
+HTTP client (`ui/config.py`). So `Dockerfile` builds both into one image, uvicorn binds
+loopback, and only Streamlit is published.
+
+```
+host :7860  ──▶  streamlit (ui/app.py)  ──HTTP──▶  127.0.0.1:8000 uvicorn  ──▶  Neon
+```
+
+`docker/entrypoint.sh` starts the API, waits for `/api/health` to answer 200, then starts the
+UI, and brings the container down if either process exits — a UI served over a dead backend
+reports healthy and fails every request. The wait loop is polled rather than `wait -n`, which
+is absent from dash, the `/bin/sh` of the base image.
+
+### Deploying to Hugging Face Spaces
+
+1. Create a Space with the **Docker** SDK. Its own `README.md` front matter sets the port:
+
+   ```yaml
+   ---
+   title: DineWise
+   sdk: docker
+   app_port: 7860
+   ---
+   ```
+
+2. Add the secrets in Space settings — never in the repository:
+   `DATABASE_URL` (the Neon **direct** endpoint, not `-pooler`), whichever model keys the
+   active profile needs, `MODEL_PROFILE`, and `TAVILY_API_KEY` if live search should run.
+3. The database is migrated and seeded from a laptop — `make db-migrate && make db-seed`
+   against the Neon URL — not by the container. An image that migrates on boot migrates
+   production on every restart, and a failed migration then takes the app down with it.
+4. Check `/_stcore/health` and walk the canonical case before the link goes anywhere.
+
+### Region, and why it is not a detail
+
+Neon sits in `us-east-1`. A query from a laptop in India measured a **307 ms median** against
+Neon versus **0.3 ms** against local Docker. Each request issues several queries, so a service
+deployed far from the database turns a 20-second answer into a minute. Put the host in a US
+region.
+
+### Keeping a reviewer's visit off a paid account
+
+The deployed instance runs on the free-tier providers, not on the Bedrock profile used for the
+eval runs. Measured cost per request on Bedrock was a $0.1167 median and $0.4167 at the worst
+case of 47, which is cheap per run and unbounded per visitor. Two controls belong in front of
+a public link: a per-day cap on runs, and an honest banner when it is spent — the recorded
+replay is a legitimate fallback *only* if it says it is one. A reviewer who is shown recorded
+data without being told will reasonably conclude nothing runs at all.

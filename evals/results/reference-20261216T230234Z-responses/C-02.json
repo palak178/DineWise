@@ -1,0 +1,48 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000941,
+      "researcher": 0.11654
+    },
+    "total_tokens_in": 52308,
+    "total_tokens_out": 1843,
+    "total_usd": 0.117481
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "this request",
+      "suggested_action": "Try a wider neighborhood, budget or time.",
+      "why": "We went looking on the web and could not get a clear answer, and there was no shortlist to attach one to in any case - so nothing here rests on a live check."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:10:44.827131Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "turkish"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "somewhere with proper mezze, not a mediterranean approximation",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:30:00-08:00"
+  },
+  "run_id": "eval_52d314b63138",
+  "started_at": "2026-12-16T23:10:03.346263Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in hayes-valley that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_6ab16c4f8b2c"
+}

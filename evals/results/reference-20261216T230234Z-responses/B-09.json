@@ -1,0 +1,49 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000804,
+      "researcher": 0.156095
+    },
+    "total_tokens_in": 71080,
+    "total_tokens_out": 1437,
+    "total_usd": 0.156899
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "this request",
+      "suggested_action": "Try a wider neighborhood, budget or time.",
+      "why": "We went looking on the web and could not get a clear answer, and there was no shortlist to attach one to in any case - so nothing here rests on a live check."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:08:59.099126Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "breakfast",
+      "cafe"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 4,
+    "style_notes": "breakfast before the first meeting, somewhere we can sit down",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-22T07:30:00-08:00"
+  },
+  "run_id": "eval_218fd0057dbd",
+  "started_at": "2026-12-16T23:08:30.104128Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in inner-richmond that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_a2261df9fd31"
+}

@@ -1,0 +1,202 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T09:00:00-08:00",
+      "id": "c1",
+      "snippet": "PESTO basil, pinenuts, Parmigiano, pecorino, garlic 4.50",
+      "source": "web",
+      "url": "https://italianhomemade.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c2",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000794,
+      "researcher": 0.319904,
+      "verifier": 0.0282,
+      "writer": 0.033612
+    },
+    "total_tokens_in": 138821,
+    "total_tokens_out": 7099,
+    "total_usd": 0.382509
+  },
+  "could_not_verify": [
+    {
+      "field": "peanut free",
+      "subject": "Doppio Zero",
+      "suggested_action": "Call +14156243634 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "a Mano",
+      "suggested_action": "Call +14155067401 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Rich Table",
+      "suggested_action": "Call +14153559085 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T23:14:41.034443Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "395 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Doppio Zero",
+      "neighborhood": "hayes-valley",
+      "phone": "+14156243634",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4004977092",
+      "website": "https://dzpizzeria.com/dz-san-francisco/",
+      "why": "Italian in Hayes Valley, listed as open at 19:00 on Friday 18 December, from the stored snapshot. Peanut safety is unconfirmed: I found no first-party statement and won't infer one from the cuisine. Call +14156243634 and ask whether any dish or sauce uses peanuts or peanut oil, and whether the kitchen cross-contacts with peanuts."
+    },
+    {
+      "address": "450 Hayes Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "a Mano",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155067401",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4865456121",
+      "website": "https://www.amanosf.com",
+      "why": "Italian in Hayes Valley with outdoor seating, listed as open at 19:00 on Friday 18 December, from the stored snapshot. Peanut safety is unconfirmed: no first-party statement found. Call +14155067401 and ask whether any dish or sauce contains peanuts or peanut oil, and whether shared prep or fryers could cross-contact."
+    },
+    {
+      "address": "1 Franklin Street",
+      "citation_ids": [
+        "c1"
+      ],
+      "constraints": [
+        {
+          "citation_ids": [
+            "c1"
+          ],
+          "detail": "Stated on the restaurant's own pages: \"PESTO basil, pinenuts, Parmigiano, pecorino, garlic 4.50\"",
+          "kind": "peanut_free",
+          "question_to_ask": null,
+          "severity": "allergy",
+          "status": "verified"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "The Italian Homemade Company",
+      "neighborhood": "hayes-valley",
+      "phone": "+14157570877",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:6177260823",
+      "website": "https://italianhomemade.com/",
+      "why": "The only one with something on file for peanuts. Their own page lists the pesto as \"basil, pinenuts, Parmigiano, pecorino, garlic\" [c1]. That is an ingredient listing, not an allergen policy, so if the allergy is severe, call +14157570877 and ask whether peanuts are handled in the kitchen. Their contact page says \"Yes, we offer both vegetarian and vegan options.\" [c2] Listed as open at 19:00 on Friday 18 December, from the stored snapshot."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "The fallback: Italian in Hayes Valley with outdoor seating, listed as open at 19:00 on Friday 18 December, from the stored snapshot. Peanut safety is unconfirmed, with no first-party statement found. Call +14153559085 and ask whether any dish uses peanuts or peanut oil, and whether the kitchen cross-contacts with peanuts."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "italian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "peanut_free",
+        "note": "anaphylactic; carries an epi-pen",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "quiet_conversation"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_e5afe99c524d",
+  "started_at": "2026-12-16T23:13:29.313955Z",
+  "status": "complete",
+  "summary": "Peanut allergy first: I could not confirm it at Doppio Zero, a Mano or Rich Table. None has a first-party statement I could find, so call before you book. Only The Italian Homemade Company has anything on file, a menu line quoted below [c1]. I also could not check any of these against live pages, so the 19:00 Friday 18 December hours come from our stored snapshot. All four are Italian places in Hayes Valley.",
+  "trace_id": "trace_cbbbd876b59e"
+}

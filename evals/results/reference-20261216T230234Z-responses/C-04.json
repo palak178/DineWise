@@ -1,0 +1,153 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:12:11.477971Z",
+      "id": "c1",
+      "snippet": "We have a very limited number of items that are gluten free.",
+      "source": "site",
+      "url": "https://www.chayasf.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000961,
+      "researcher": 0.184976,
+      "writer": 0.050178
+    },
+    "total_tokens_in": 95856,
+    "total_tokens_out": 3954,
+    "total_usd": 0.236115
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Marigold Cafe",
+      "suggested_action": "Call +14156607933 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Dynamo Donut & Coffee",
+      "suggested_action": "Call +14159201978 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Robin's Cafe",
+      "suggested_action": "Call +14155498549 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:11:41.386900Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a casual, counter-service cafe in the Mission. No holiday hours are on file for 1 January, so I can't say it is open at 19:00. Call +14155522649 and ask whether they are open on New Year's Day and until what time."
+    },
+    {
+      "address": "2681 21st Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "Marigold Cafe",
+      "neighborhood": "mission",
+      "phone": "+14156607933",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:11038118634",
+      "website": "https://www.marigoldsf.com/coffee-page",
+      "why": "Marigold Cafe is a casual Mission cafe with counter service and outdoor seating. No New Year's Day hours are on file, so being open at 19:00 is unconfirmed. Call +14156607933 and ask whether they are open on 1 January and until when."
+    },
+    {
+      "address": "2760 24th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "Dynamo Donut & Coffee",
+      "neighborhood": "mission",
+      "phone": "+14159201978",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1130796532",
+      "website": "https://dynamodonut.com",
+      "why": "Dynamo Donut & Coffee is a casual Mission cafe with counter service and outdoor seating. No holiday hours are on file for 1 January, so being open at 19:00 is unconfirmed. Call +14159201978 and ask if they are open on New Year's Day and when they close."
+    },
+    {
+      "address": "3153 17th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": true,
+      "name": "Robin's Cafe",
+      "neighborhood": "mission",
+      "phone": "+14155498549",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2722757446",
+      "website": "https://www.robinscafesf.com/",
+      "why": "Robin's Cafe is the fallback: a casual, counter-service Mission cafe. It has no New Year's Day hours on file, so I can't say it is open at 19:00. Call +14155498549 and ask whether they are open on 1 January and until what time."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "new year's day dinner, nothing fancy, we just want somewhere open",
+    "styles": [
+      "casual",
+      "lively"
+    ],
+    "when": "2027-01-01T19:00:00-08:00"
+  },
+  "run_id": "eval_6a368d1f703f",
+  "started_at": "2026-12-16T23:10:44.873906Z",
+  "status": "complete",
+  "summary": "Four casual, counter-service cafes in the Mission, which fits \"nothing fancy\". I could not confirm two things. First, opening: none of the four has New Year's Day hours on file, and weekly hours do not govern a public holiday, so call before you go. Second, live verification: I tried to check the restaurants' own pages and got no clear answer, so this rests on our stored snapshot.",
+  "trace_id": "trace_a804967b6b92"
+}

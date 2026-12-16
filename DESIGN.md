@@ -351,8 +351,10 @@ broken instrument.
 
 ### What running the evals actually found
 
-Four defects, none of which any unit test caught, which is the argument for having an eval
-suite at all:
+Twenty-two defects across nine runs, none of which any unit test caught — which is the whole
+argument for having an eval suite. The complete log, with before/after status for each, is in
+[`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md). Four from the first run, because they set
+the pattern:
 
 1. **`POST /api/plan` returned 500 on every request** — `runs.request_digest` was
    `VARCHAR(64)` and the digest is 71 characters. 1,811 unit tests and 18 contract tests all
@@ -364,6 +366,38 @@ suite at all:
 3. **`style_tags` as a hard filter** — §3.
 4. **The verifier never re-checked opening hours**, so it recommended a restaurant whose own
    `hours_note` said *"Listed as closed at 19:00"*. Two must-hold failures.
+
+#### The one that justifies three kinds of grader
+
+The brief asks for code checks, an LLM judge and human review. It is reasonable to suspect the
+judge is the decorative one — deterministic graders recompute facts from the database, and a
+model scoring prose sounds softer than that. The first judge run settled it.
+
+It scored four cases 1/5 on helpfulness. All four were the same failure: **the answer told the
+diner to phone a restaurant while stating that no phone number was available — and shipped a
+real, working number on every pick in the same response.** The structured output was correct,
+the UI was displaying the numbers, and the prose was denying they existed.
+
+Checked against the recorded answers for all 47 cases, **every applicable case failed** — 13 of
+13, 20 of 20 or 32 of 32 depending on how the scope is drawn. Not a marginal judgement: the
+writer had never once put a phone number in prose. For eight full runs the deterministic suite
+reported 95.7% while the product contradicted itself on two-thirds of its answers, against the
+brief's explicit requirement to *"include each restaurant's website and contact number at a
+minimum, so we can verify the data behind your work."*
+
+Why code could not see it: every deterministic check reads the `PlanResponse` fields, because
+those are what can be recomputed against the knowledge base. The summary a diner actually reads
+was checked only for citations and fabricated entities. Both of those passed — the prose cited
+nothing false and invented nothing. It was simply *wrong about what we knew*.
+
+The cause was three missing lines: `_bundle_brief` rendered id, neighborhood, cuisine, price,
+hours and constraints, and never the phone or website. The writer is told to hand over a number
+and the exact question to ask, was given no number, and is forbidden from writing one absent
+from its brief. Saying it had none was the only honest move available to it.
+
+It is now fixed, and `provides_phone_to_call` grades it in code so it never again depends on a
+judge noticing. The general hole — nothing compares the prose to the structured answer field by
+field — is recorded in `EVAL_PLAN.md` §8 rather than claimed as closed.
 
 And one measurement error that was not a defect in the system at all: the case corpus was
 authored with `reference_now` in 2027 against a snapshot built in December 2026, so every case

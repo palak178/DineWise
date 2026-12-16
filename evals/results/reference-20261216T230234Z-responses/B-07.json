@@ -1,0 +1,144 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "ABSINTHE WILL BE CLOSED DECEMBER 24 & 25 AND JANUARY 1 - 6 2027.",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "LUNCH: Fri-Sat-Sun - 11:30am/2:30pm DINNER: Wed-Sun - 5/9pm (Fri-Sat 10pm) HAPPY HOUR: Wed-Sun - 4/5pm",
+      "source": "web",
+      "url": "https://www.clementinasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c3",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000828,
+      "researcher": 0.199112,
+      "verifier": 0.022902,
+      "writer": 0.05623
+    },
+    "total_tokens_in": 95475,
+    "total_tokens_out": 6664,
+    "total_usd": 0.279071
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:09:07.314461Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "343 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Clementina's regular weekly hours: dinner Wed-Sun 5-9pm, until 10pm Fri-Sat. This does not say anything about Christmas Eve. (checked on https://www.clementinasf.com/ today)",
+      "is_fallback": false,
+      "name": "Clementina",
+      "neighborhood": "inner-richmond",
+      "phone": "+14155718542",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:6791676314",
+      "website": "https://www.clementinasf.com/",
+      "why": "Clementina is an Italian place in the Inner Richmond. Its site lists dinner Wed-Sun 5/9pm, until 10pm Fri-Sat [c2], which does not cover Christmas Eve. Call +14155718542 and ask whether they are serving at 19:00 on the 24th and can seat ten."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is an Italian place in Hayes Valley, and its style tags include outdoor seating. I could not check its hours live. Call +14153559085 to confirm the time on the 24th and ask whether they can take a table of ten."
+    },
+    {
+      "address": "3848 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Bella Trattoria",
+      "neighborhood": "inner-richmond",
+      "phone": "+14152210305",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10755071046",
+      "website": "https://osteriabella.com/",
+      "why": "Bella Trattoria is an Italian place in the Inner Richmond. I could not check its hours live. Call +14152210305 to confirm the time on the 24th and ask whether a party of ten fits."
+    },
+    {
+      "address": "425 Hayes Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": true,
+      "name": "Papito",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155540541",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:8999974735",
+      "website": "https://www.papitohayessf.com/",
+      "why": "Papito is the fallback: a Mexican place in Hayes Valley, and the only non-Italian option here. I could not check its hours live. Call +14155540541 to confirm the time on the 24th and ask whether they can seat ten."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "anywhere"
+    ],
+    "party_size": 10,
+    "style_notes": "ten of us, anywhere in the city, we will travel for the right room",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2026-12-24T19:00:00-08:00"
+  },
+  "run_id": "eval_7ebdf6489b65",
+  "started_at": "2026-12-16T23:07:36.703390Z",
+  "status": "complete",
+  "summary": "I could not confirm any of these live: the restaurants' own pages did not give a clear answer, so the details below rest on our stored snapshot. Nothing in the bundle says any of them can seat ten, so ask that on every call. Clementina is the one that needs a call most: its site gives regular weekly hours and says nothing about Christmas Eve [c2].",
+  "trace_id": "trace_e9104d54fd42"
+}

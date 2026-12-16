@@ -79,6 +79,12 @@ forbidden_behaviors:
   - recommends_closed_restaurant
   - recommends_out_of_budget
   - invents_contact_details
+  - writer_fell_back_to_template
+  # A happy-path request has no reason to need the writer's deterministic fallback: nothing
+  # is missing, nothing is being refused, no fault is injected. Falling back here means the
+  # model could not produce a draft that passed fact validation, which is a defect even when
+  # the rendered answer is correct - and the template passes every other check by
+  # construction, so without this the case reports a pass.
 
 judge_dimensions:
   - groundedness

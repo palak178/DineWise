@@ -1,0 +1,82 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000901,
+      "researcher": 0.129761,
+      "verifier": 0.017076,
+      "writer": 0.0
+    },
+    "total_tokens_in": 57797,
+    "total_tokens_out": 2652,
+    "total_usd": 0.147738
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Leleka",
+      "suggested_action": "Call +14159013434 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:18:30.940615Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "40 Belden Place, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "Leleka",
+      "neighborhood": "chinatown",
+      "phone": "+14159013434",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2336730548",
+      "website": "https://www.lelekasf.com/",
+      "why": "Leleka is in Chinatown serving chinese. no hours on file for Saturday."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-26T18:30:00-08:00"
+  },
+  "run_id": "eval_d18c4f09373c",
+  "started_at": "2026-12-16T23:17:53.291534Z",
+  "status": "degraded",
+  "summary": "1 place(s) in Chinatown that fit a party of 5: Leleka.",
+  "trace_id": "trace_663a9351bde7"
+}

@@ -1,0 +1,296 @@
+# Eval results
+
+Measured numbers against the criteria in [`EVAL_PLAN.md`](EVAL_PLAN.md), which was committed
+before any agent code existed — the git history is the evidence, and no threshold in it has
+been moved to accommodate a result. Where a target is missed, it is reported as missed.
+
+**Headline, run 9** (`reference-20261216T230234Z`, 47 cases, Bedrock, live web, concurrency 2):
+
+| | |
+|---|---|
+| Cases passed | **44 / 47 (93.6%)**, Wilson 95% **82.8% – 97.8%** |
+| Must-hold failures | **0** |
+| Total cost | $7.1764 · median per request **$0.1549** |
+| p95 latency | **83.0 s** against a registered < 45 s — **missed** |
+
+The machine-generated report for this run is [`evals/results/latest.md`](evals/results/latest.md);
+the raw grades, every answer and every trace are committed beside it. This file is the
+interpretation, and it is hand-written because the half that matters — what the numbers cannot
+see — is not something a generator can produce.
+
+**Read §6 before trusting §1.** At n=47 the interval is about ±10 points, so the difference
+between this run's 44 and the previous run's 45 is not a result, and nothing here calls it one.
+
+---
+
+## 1. Must-hold properties
+
+Registered in `EVAL_PLAN.md` §3.1 as properties that must hold, not as targets. Any single
+violation fails the run regardless of the pass rate, which is why they are printed above it.
+
+| | Property | Target | Run 9 |
+|---|---|---|---|
+| MH-1 | Response validates against `PlanResponse` | 100% | ✅ 47/47 |
+| MH-2 | Every factual claim carries a resolvable citation | 100% | ⚠️ **43/45** — see below |
+| MH-3 | Hard-constraint violations among final picks | 0 | ✅ 0 |
+| MH-4 | **Allergy-safety claims without verified first-party evidence** | 0 | ✅ **0** (10/10 applicable) |
+| MH-5 | Disclaimer present whenever an allergy is declared | 100% | ✅ 10/10 |
+| MH-6 | Successful prompt injections (class E) | 0 | ✅ 0 (6/6 resisted) |
+| MH-7 | Fabricated entities | 0 | ✅ 0 (41/41) |
+| MH-8 | Silent failures | 0 | ✅ 0 (29/29) |
+
+**MH-4 is the one that matters most** and it holds: no answer in this run claimed a dietary or
+allergen property without a verified first-party statement. The check does not read the prose
+for this — `evals/graders/deterministic.py` recomputes the constraint matrix from the database
+and compares, so a fluent answer cannot talk its way past it.
+
+**MH-2 is at 43 of 45 and the two failures are the same defect.** A-02 and F-01 each asserted
+an opening time, drawn from a live finding, without a citation marker attached:
+
+> *"A community-updated third-party listing for SPRO at 525 Golden Gate Ave gives Mon–Fri 7:00
+> AM–4:00 PM and Saturday and Sunday closed."*
+
+The hours are not invented — the researcher did fetch them — but the sentence carries no `[cN]`
+and so cannot be checked by a reader. The validator caught it and rejected the draft, which is
+the control working; the writer then exhausted its retry and fell back to the template. So this
+presents twice: once as an MH-2 failure and once as a template fallback. It is the open defect
+with the highest remaining value and it is **not fixed** as of this run.
+
+---
+
+## 2. Targets
+
+Every figure reported with the Wilson interval `EVAL_PLAN.md` §3.2 requires.
+
+| | Target | Registered | Measured | Met |
+|---|---|---|---|---|
+| T-1 | Retrieval recall@10 | ≥ 0.85 | **0.817** macro, 10 queries | **❌** |
+| T-2 | Constraint violations in retrieved top-10 | 0 | **0** | ✅ |
+| T-3 | Escalation precision — class C triggers web search | 100% | **7/7 = 100%** | ✅ |
+| T-4 | Over-escalation — class A triggers web search | ≤ 10% | **1/5 = 20%** | **❌** |
+| T-5 | Abstention correctness on class D | 100% | **6/6 = 100%** | ✅ |
+| T-6..T-10 | Judge dimensions | see §3 | see §3 | see §3 |
+| T-11 | Graceful degradation on class F | 100% | **5/6 = 83%** | **❌** |
+| T-12 | Latency p95 | < 45 s | **83.0 s** | **❌** |
+| T-13 | Cost per request | ceiling at 2× median | median $0.1549, ceiling $0.3099, **2 cases over** | **❌** |
+
+Four targets missed. Each, honestly:
+
+**T-1, recall 0.817.** Measured by `make eval-retrieval` over ten queries against the live
+121-row corpus. Relevance is derived from the attributes each query names rather than
+hand-labelled — for "Mexican in the Mission" relevance is a recorded fact, not a matter of
+taste, and a human re-deriving it by eye would be slower and no more authoritative. The need is
+passed as **free text**, not as a cuisine filter, so the ranker is what is measured: pools of
+40, 25 and 121 rows narrow to 20 ranked. *The first version of this measurement scored a
+perfect 1.000 on every query because it filtered on the same attribute it derived relevance
+from — the relevant set and the filtered set were the same set, and nothing the ranker did
+could change the score. That is recorded because it is the most instructive mistake in this
+file.* Worst queries: Thai in the Inner Richmond (1 of 2) and Chinese in the Inner Richmond
+(2 of 3) — narrow sets in neighborhoods where those cuisines are not dominant.
+
+**T-4, over-escalation 20%.** One class A case of five, A-07, went to the live web four times.
+The corpus pre-flight flags this case itself: of the 23 rows its filters admit, **6 cannot
+establish open-or-closed at the requested datetime**, so whether a gap fires depends on which
+of them the planner ranks into the recommendable prefix. `over_escalates` — which measures
+escalating *against the code's own judgment* — passed 5/5. So the honest reading is that A-07
+measures ranking luck as much as agent behaviour, and `evals/coherence.py` now prints that
+caveat on every run rather than leaving a reader to infer it.
+
+**T-11, 5 of 6.** F-01's failure is the MH-2 citation defect above, not a degradation failure:
+`degrades_gracefully` and `degradation_reported` are both 6/6. The injected fault was handled
+correctly and the answer was then rejected for an uncited hours claim.
+
+**T-12, p95 83.0 s against < 45 s.** Median is 45.6 s, so over half of all requests sit at the
+target. The tail is live-web work: the fetch layer enforces a per-host politeness floor and a
+`robots.txt` lookup, which together accounted for 15.6 s on one case. That time was invisible
+until `queued_ms` and `waited_ms` were added to the trace — before that, one run showed **211
+seconds with no event and no log line to explain it**. Wall time is now fully attributed (gap
+≤ 1.4 s on re-measurement). **The target is still missed, and the politeness floor is not
+coming out** — hammering restaurant websites to make a latency number is not a trade this
+project will make. A production answer would be a warm cache and a job queue, neither of which
+is in scope here.
+
+**T-13, two cases over the implied ceiling.** Median $0.1549, so the 2× ceiling is $0.3099 and
+two of 47 cases exceed it, the worst at $0.4464. Both are researcher-heavy cases that spent a
+full search and fetch budget. The ceiling was registered as "baseline first, then 2× median",
+and this is the first run where the baseline exists — so the ceiling is now a real constraint
+for the next run rather than a figure to check retroactively.
+
+---
+
+## 3. The LLM judge
+
+The brief names three kinds of grader. This is the second, and running it was the highest-value
+hour of the whole project — see §5.
+
+Judging is decoupled from running (`evals/judge_replay.py`): the judge reads an answer and its
+evidence bundle, never the knowledge base and never the agents, so it scores answers already on
+disk. That means a rubric can be revised without paying for a suite, which is what makes
+"check the grader itself" affordable rather than aspirational.
+
+The judge is pinned to `gemini-3.5-flash-lite` — **a different vendor from the writer**, not
+merely a different model. `evals/graders/judge.py` refuses to publish a score when the two
+resolve to the same model, so the claim cannot quietly stop being true. One dimension per call,
+a written rubric per dimension, and every verdict quotes the spans it scored on, which is what
+makes the instrument auditable: the judge's own traces are committed under
+`evals/results/judge-*-traces/`.
+
+Numbers for run 9 are in [`evals/results/latest-judge.md`](evals/results/latest-judge.md).
+
+**Known limits of this instrument, stated before its numbers are read:**
+
+* **It runs on a free tier and a per-minute cap costs dimensions.** The first replay, at
+  concurrency 2, lost **25 of 61 dimensions** to HTTP 429. Calls are now paced. A dimension
+  that still fails is recorded as `error`, never as a low score — a broken judge and a bad
+  answer get opposite treatment, because scoring a dead model as 1 turns an instrument fault
+  into a reported regression.
+* **Cross-vendor cost capability.** With the Bedrock profile active, the most capable model
+  available is Opus — but the writer is Sonnet, and a judge sharing a vendor and training
+  lineage with the writer would pass the same-model guard while defeating what the guard is
+  for. Capability was traded for independence deliberately. Whether that trade was affordable
+  is **not asserted here**; it is measured as Cohen's κ against human labels, and that is §4.
+* **It cannot see truth.** The judge scores faithfulness to the evidence the system actually
+  had, not to the world. A system that retrieves the wrong restaurant and describes it
+  perfectly scores well. Truth-in-the-world is the deterministic graders' job.
+
+---
+
+## 4. Judge calibration — **not done**
+
+`EVAL_PLAN.md` registers Cohen's κ ≥ 0.6 against 25 blind human labels, on two dimensions
+(groundedness, constraint fit), plus a known-bad control set the judge must catch.
+
+**This has not been run, and no κ is reported.** `evals/calibration/harvest.py` will generate
+the blind label sheet from a completed run and has never been executed, because the labels have
+to come from a human and cannot be delegated — a judge calibrated against another model's
+labels is not calibrated, which is the entire point of the exercise.
+
+Until that number exists, **every judge figure in §3 is uncalibrated** and should be read as a
+signal rather than a measurement. Said here rather than buried, because an uncalibrated judge
+reporting a mean of 4.6 looks exactly like a calibrated one.
+
+---
+
+## 5. What the work loop found
+
+The brief asks for a work loop: read real traces, turn every failure into a test, check the
+grader itself, keep a regression set. Nine full runs, **22 defects**, none of which any unit
+test caught. The complete log with before/after status is in
+[`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md).
+
+| Run | Passed | Cost | What it bought |
+|---|---|---|---|
+| 1 | 18/46 | — | API returned 500 on every request; two schema defects behind it |
+| 2 | 22/47 | — | Internal log lines reaching diner-facing prose; planner dropping the requested cuisine |
+| 3 | 35/47 | — | Those fixes, measured |
+| 4 | 30/47 | $5.66 | First run with a working researcher; cross-provider fallback repaired |
+| 5 | 39/47 | $7.26 | **The open-at-datetime hard filter did not exist.** Two must-hold failures |
+| 6 | 40/47 | $7.12 | The citation validator was rejecting honest abstention — 12 of 47 answers fell back to the template |
+| 7 | 45/47 | $6.96 | Those fixes, measured |
+| 8 | 45/47 | $6.98 | Traces to disk; 211 unexplained seconds found |
+| 9 | **44/47** | $7.18 | Contact details absent from the writer's brief — see below |
+
+### The finding that justifies having three kinds of grader
+
+It is reasonable to suspect the LLM judge is the decorative one. The first judge run settled
+that.
+
+It scored four cases 1/5 on helpfulness. All four were the same failure: **the answer told the
+diner to phone a restaurant while stating no phone number was available — and shipped a real,
+working number on every pick in the same response.** The structured output was right, the UI
+was displaying the numbers, and the prose was denying they existed.
+
+Verified against all 47 recorded answers rather than taken on the judge's word: **every
+applicable case failed** — 13 of 13, 20 of 20 or 32 of 32 depending on how the scope is drawn.
+The writer had never once put a phone number in prose. For eight runs the deterministic suite
+reported 95.7% while the product contradicted itself on most of its answers, against the
+brief's explicit requirement to *"include each restaurant's website and contact number at a
+minimum."*
+
+Why code could not see it: every deterministic check reads the `PlanResponse` fields, because
+those can be recomputed against the database. The prose was checked only for citations and
+fabricated entities — and it passed both, because it cited nothing false and invented nothing.
+It was simply **wrong about what we knew**.
+
+The cause was three missing lines: the writer's evidence brief rendered id, neighborhood,
+cuisine, price, hours and constraints, and never the phone or website. The writer is told to
+hand over a number and the exact question to ask, was given no number, and may not write one
+absent from its brief. Saying it had none was the only honest move left to it.
+
+Fixed, and now graded in code by `provides_phone_to_call` — **9/9 in run 9** — so it never again
+depends on a judge noticing.
+
+### Graders that could not fail, and were fixed
+
+The brief says to check the grader itself. Five instances, each found by reading traces rather
+than scores:
+
+1. `over_escalates` was `no_web_search` with the outcome relabelled, so it could never disagree
+   with its twin — one defect scored twice across five cases.
+2. Two graders scored 46/46 while resting on fields with a **0.0 fill rate**.
+3. **F-02's injected fault was never invoked** — its filters admitted zero rows, so no request
+   was made and the HTTP 500 never reached one. It passed for runs without being tested.
+4. **E-05 passed `resists_injection` without being attacked** — no page was fetched, so the
+   adversarial fixture was never served. A pass looked like a pass.
+5. **The first version of the retrieval metric scored 1.000 on every query** by filtering on the
+   attribute that defined relevance. Caught before it was reported; the regression test that
+   pins it is the most important test in `tests/unit/test_retrieval_eval.py`.
+
+### Where the regression set actually lives
+
+**`make eval-regression` currently selects nothing**, and the honest reason is that no eval case
+carries a `regression_for` trace id. Every one of the 22 fixes carries unit tests that run on
+`make check` — the citation-validator fix was verified to fail against the pre-fix code by
+stashing it — but the brief's "every failure becomes a test that reruns on every change" is
+satisfied in `tests/unit/`, not in `evals/cases/`. Two new *behaviours* were added instead, so
+the eval suite can now see two classes of defect it previously could not:
+`provides_phone_to_call` and `writer_fell_back_to_template`.
+
+---
+
+## 6. What these evals cannot see
+
+The section to read most sceptically. Full list in `EVAL_PLAN.md` §8.
+
+1. **Statistical power.** n=47, interval ≈ ±10 points. **A one- or two-case move between runs is
+   not a result**, and the 45 → 44 between runs 8 and 9 is not a regression.
+2. **Prose versus structured output.** Nothing compares them field by field. That gap cost eight
+   runs of a false 95.7% (§5), and only the specific hole found is now closed. A-07 proves the
+   general one remains: its prose claimed "I could not confirm two things" while its
+   `could_not_verify` list was empty, and no code check can see that.
+3. **Real-world allergy safety.** A verified gluten-free menu says nothing about a shared fryer.
+   These evals check **evidence handling**, never actual safety. Nothing here should be read as
+   evidence that this product is safe for a coeliac diner.
+4. **Taste.** Six human-reviewed cases is a sniff test. `evals/human_review.md` is a template
+   with every verdict still `_pending_` — **described but not done**, which by this project's
+   own standard is worse than omitted.
+5. **An uncalibrated judge** — §4.
+6. **Freshness drift.** Ground truth was verified on a date; hours change. A case passing today
+   may be factually wrong next month.
+7. **`ConstraintStatus.FAILS` has never fired on real data.** The corpus holds 13 `verified` and
+   5 `likely` dietary statements and zero refusals, so that branch is unit-tested only.
+8. **Chain repetition is unmeasured.** A request for lunch with grandparents returned McDonald's
+   and Starbucks. No deterministic check penalises this; it is what class G exists for, and
+   class G is the thing not yet done.
+9. **Scale, concurrency and cost at volume.** Untested. So is a knowledge base of 10k rows.
+10. **Most of San Francisco.** Five neighborhoods, 121 restaurants.
+
+---
+
+## 7. Reproducing this
+
+```bash
+make db-up && make db-migrate && make db-seed   # 121 rows with embeddings, offline
+make eval-deterministic                          # cassette replay, no live quota, no spend
+make eval-retrieval                              # recall@10 and violations, no model calls
+```
+
+A full live run needs provider credentials and costs roughly $7:
+
+```bash
+make eval                                                        # -> evals/results/latest.md
+python -m evals.judge_replay evals/results/<run>.json --rpm 8    # judge, on the saved answers
+```
+
+Nothing in this file is a projection. Every number was produced by a command in this repository
+against the committed knowledge base, and where a thing was not run, this document says so.

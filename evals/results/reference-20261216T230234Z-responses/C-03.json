@@ -1,0 +1,135 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2027-01-26T09:30:00-08:00",
+      "id": "c1",
+      "snippet": "This spot is Permanently Closed .",
+      "source": "web",
+      "url": "https://www.theinfatuation.com/san-francisco/reviews/the-station-sf"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000795,
+      "researcher": 0.152274,
+      "verifier": 0.021498,
+      "writer": 0.049783
+    },
+    "total_tokens_in": 77581,
+    "total_tokens_out": 5275,
+    "total_usd": 0.224352
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Columbus Burger",
+      "suggested_action": "Call +14156056181 to confirm.",
+      "why": "no hours on file for Friday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:11:25.765346Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 29 Jan.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is a casual, counter-service cafe in Chinatown. Its hours come from our stored snapshot and were not checked live, so call +14159562321 before you head over."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 29 Jan.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is a casual, counter-service American option in Chinatown. Its hours come from our stored snapshot and were not checked live, so call +14153621082 to confirm."
+    },
+    {
+      "address": "211 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 29 Jan.",
+      "is_fallback": false,
+      "name": "Chipotle",
+      "neighborhood": "chinatown",
+      "phone": "+14155904199",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2613888359",
+      "website": "https://locations.chipotle.com/ca/san-francisco/211-sutter-st",
+      "why": "Chipotle is the Mexican option in Chinatown, casual and counter-service. Its hours come from our stored snapshot and were not checked live, so call +14155904199 to confirm."
+    },
+    {
+      "address": "57 Columbus Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "no hours on file for Friday",
+      "is_fallback": true,
+      "name": "Columbus Burger",
+      "neighborhood": "chinatown",
+      "phone": "+14156056181",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:3969664043",
+      "website": "https://www.columbusburger.com/",
+      "why": "Columbus Burger is a fallback only: a casual, counter-service American place in Chinatown with no hours on file for Friday. Call +14156056181 and ask whether they are serving on Friday 29 January at 18:30."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2027-01-29T18:30:00-08:00"
+  },
+  "run_id": "eval_791df5b39f7f",
+  "started_at": "2026-12-16T23:10:11.976373Z",
+  "status": "complete",
+  "summary": "Starbucks, McDonald's and Chipotle are the Chinatown picks, all casual and counter-service, with Columbus Burger as a fallback. I could not confirm two things. None of the hours were checked live: we tried the restaurants' own pages without a clear answer, so this rests on our stored snapshot. Columbus Burger has no hours on file for Friday at all, so call +14156056181 before going.",
+  "trace_id": "trace_dc9f5152bcfa"
+}

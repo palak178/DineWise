@@ -1,0 +1,145 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "Opening Times Monday 07:00 AM - 04:00 PM Tuesday 07:00 AM - 04:00 PM Wednesday 07:00 AM - 04:00 PM Thursday 07:00 AM - 04:00 PM Friday 07:00 AM - 04:00 PM Saturday Closed Sunday Closed",
+      "source": "web",
+      "url": "https://sprogoldengateciviccenter.gotoeat.net"
+    },
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c2",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000808,
+      "researcher": 0.124435,
+      "verifier": 0.016733,
+      "writer": 0.056448
+    },
+    "total_tokens_in": 70014,
+    "total_tokens_out": 4670,
+    "total_usd": 0.198425
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:03:49.258382Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:30 on Sat 19 Dec."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is in Hayes Valley serving french, american. Listed as open at 19:30 on Sat 19 Dec."
+    },
+    {
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "A community-updated third-party listing for SPRO at 525 Golden Gate Ave gives Mon-Fri 7:00 AM-4:00 PM and Saturday and Sunday closed. This is not the restaurant's own site. (checked on https://sprogoldengateciviccenter.gotoeat.net today)",
+      "is_fallback": false,
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158440650",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:11752501602",
+      "website": "https://www.sprocoffeelab.com/",
+      "why": "SPRO is in Hayes Valley serving cafe. A community-updated third-party listing for SPRO at 525 Golden Gate Ave gives Mon-Fri 7:00 AM-4:00 PM and Saturday and Sunday closed. This is not the restaurant's own site. (checked on https://sprogoldengateciviccenter.gotoeat.net today)."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is in Hayes Valley serving italian. Listed as open at 19:30 on Sat 19 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "end-of-quarter dinner, we are happy to spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_9bb1f2152f75",
+  "started_at": "2026-12-16T23:02:47.969196Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Hayes Valley that fit a party of 4: Starbucks, Absinthe Brasserie & Bar, SPRO, Rich Table.",
+  "trace_id": "trace_488ae1c2b73d"
+}

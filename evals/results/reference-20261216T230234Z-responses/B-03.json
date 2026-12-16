@@ -1,0 +1,151 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "Tables cannot be combined and split parties may not be seated NEXT to one another.",
+      "source": "web",
+      "url": "https://www.lolosf.com/reservations"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "We accept reservations UP TO one month in advance!",
+      "source": "web",
+      "url": "https://www.lolosf.com/reservations"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "OPEN FOR indoor & OUTDOOR SEATING: Monday - THURSDAY | 5:30-10:00 PM FRIDAY & SATURDAY | 5:30-11:00 PM",
+      "source": "web",
+      "url": "https://www.lolosf.com/reservations"
+    },
+    {
+      "fetched_at": "2026-12-15T20:11:04.759588Z",
+      "id": "c4",
+      "snippet": "We also offer plenty of luscious options for vegetarians.",
+      "source": "site",
+      "url": "https://www.baovalencia.com/about"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000807,
+      "researcher": 0.180094,
+      "verifier": 0.027588,
+      "writer": 0.054976
+    },
+    "total_tokens_in": 92820,
+    "total_tokens_out": 5527,
+    "total_usd": 0.263465
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T23:07:19.074868Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a cafe in the Mission, tagged casual and counter service, which is a thin fit for a sit-down leaving party. Nothing on file says it can take 40 people. Call +14155522649 and ask whether they can handle a group that size at once."
+    },
+    {
+      "address": "1050 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Hem by LeQuy",
+      "neighborhood": "mission",
+      "phone": "+14158293442",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:13724354401",
+      "website": "https://pholequy.com/",
+      "why": "Hem by LeQuy is a Vietnamese place in the Mission. Nothing on file covers group size or table splitting. Call +14158293442 and ask whether they can seat 40 on Saturday 02 January at 19:00, or split the group across several tables."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is an American place in the Mission, tagged casual and counter service. Nothing on file says whether 40 people arriving together is workable. Call +14152852851 and ask whether they can handle a party that size."
+    },
+    {
+      "address": "590 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": true,
+      "name": "Bao",
+      "neighborhood": "mission",
+      "phone": "+14156587453",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:13062606921",
+      "website": "https://www.baovalencia.com/",
+      "why": "Bao is the fallback: a Chinese place in the Mission. Nothing on file covers group size or table splitting. Call +14156587453 and ask whether they can seat 40 on Saturday 02 January at 19:00, or split the party across tables."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 40,
+    "style_notes": "leaving party for a colleague; we can split across several tables",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2027-01-02T19:00:00-08:00"
+  },
+  "run_id": "eval_b6a589f7d7ff",
+  "started_at": "2026-12-16T23:05:56.047819Z",
+  "status": "complete",
+  "summary": "I could not confirm two things for any of these four. Live checks against the restaurants' own pages gave no clear answer, so everything here rests on our stored snapshot. Nothing on file says whether any of them can seat 40 or split you across several tables, so phone before you decide. The numbers are in each pick below. Bao is listed as the fallback.",
+  "trace_id": "trace_4c6b806c331a"
+}

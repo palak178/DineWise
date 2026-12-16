@@ -360,7 +360,7 @@ so the tests are written to try to break it rather than to confirm it.
 | Fusion and rerank cannot admit a filtered-out candidate | ✅ verified | Asserted live as a set containment, not only in unit tests |
 | Identical requests return identical order | ✅ verified | An eval corpus depends on it; nondeterminism here would read as model variance |
 | **The rerank's authority is bounded in rank positions** | 🧪 tested | The first version added float bonuses with a comment claiming they were small relative to a top RRF score. A test disproved it: at k = 60 the gap between *adjacent* ranks is ~0.0005 while the bonus budget was 0.016, so it could reshuffle thirty places. Rewritten to a bounded ±5-place adjustment — a claim a reviewer can check against the trace |
-| `make eval-retrieval` (recall@10, constraint-violation rate) | ⬜ not started | Needs the labelled relevance set. The acceptance criterion in `plan.md` is unmet until this runs |
+| `make eval-retrieval` (recall@10, constraint-violation rate) | ✅ **measured** | `evals/retrieval_eval.py`, 10 queries over the live 121-row corpus. **T-1 recall@10 macro 0.817 against a registered 0.85 — MISSED.** T-2 violations 0 — met. Relevance is derived from the attributes each query names, not hand-curated; the need is passed as free text so the ranker, not the `WHERE` clause, is what is measured |
 
 ---
 
@@ -744,7 +744,7 @@ Two things this run added to the measuring instrument rather than to the product
 | Traces written to disk for error analysis | ✅ **Done** — `evals/results/<run>-traces/<case>.jsonl`, one event per line |
 | `EVAL_RESULTS.md` | ⬜ **Not written.** Required deliverable. Waiting on the next full run so it cites measured numbers rather than the ones above |
 | An annotated golden trace, committed for reviewers who will not run the code | ⬜ Not written. Now cheap, since traces are on disk |
-| Regression cases for defects 1–12 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases* |
+| Regression cases for defects 1–22 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases*, so `make eval-regression` still selects nothing |
 
 ---
 
@@ -754,10 +754,10 @@ Two things this run added to the measuring instrument rather than to the product
 |---|---|
 | **WS-15 (full suite result)** | In progress — see `EVAL_RESULTS.md`. The deterministic suite has been run; the judge pass has not |
 | **WS-17 (error analysis)** | ⬜ Needs ~30 traces from a completed full run |
-| **WS-18 (deploy)** | ⛔ Needs `railway login`, an interactive account sign-in |
+| **WS-18 (deploy)** | ⛔ Railway trial expired. Needs a single-container host (Hugging Face Spaces Docker SDK, or Render) because the UI is a thin HTTP client over a FastAPI backend and a Streamlit-only host cannot run both |
 | **WS-19 (docs)** | ✅ `README.md`, `ARCHITECTURE.md`, `DESIGN.md` written; `EVAL_RESULTS.md` pending the run |
-| Cassette recording | ⬜ `evals/cassettes/` is empty. Determinism currently rests on fixed `reference_now` and temperature 0, not on replayed HTTP |
-| `make eval-retrieval` (recall@10) | ⬜ Needs a hand-labelled relevance set. The target **exits non-zero** saying so rather than printing a number nobody computed |
+| Cassette recording | ✅ **Done** — 32 MB committed in `evals/cassettes/`, so `make eval-deterministic` replays without live search quota |
+| `make eval-retrieval` (recall@10) | ✅ **Done.** Measured 0.817 macro against a registered 0.85, so the target is reported as missed. The first draft scored a perfect 1.000 by deriving relevance from the same attributes it filtered on — fixed, and pinned by a regression test |
 
 ### Needs a human specifically (~2 h, cannot be delegated)
 
