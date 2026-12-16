@@ -59,14 +59,20 @@ coverage or capacity as a way of being careful. Party size, price band, neighbor
 cuisine are applied as hard filters before you are asked anything, so a candidate that reaches
 the next step already satisfies them.
 
-**`other` is yours alone**, and it always escalates. Use it for a real gap none of the kinds
-above describes:
+**`other` is yours alone**, and it always escalates. Because it always escalates, it is the
+one field here that spends a live web call on your word alone — so it carries one test.
 
-- A date that is not a public holiday but is likely to disrupt hours anyway — a major local
-  event, a street closure.
-- A request whose substance lives in a field the knowledge base does not store at all — a
-  tasting menu, a private room, step-free access, corkage.
-- A cuisine or dish likely to be served under a different tag than the diner's word for it.
+**Before raising `other`, ask: could a restaurant's own website state the answer?** The next
+step can read published pages and quote them. It cannot ring anyone up, and it cannot see
+inside a dining room. A gap that only a phone call could close is a real gap, but it is not
+one to raise here: the product already hands the diner the number and the question to ask,
+and sending a searcher after an unpublished fact spends a call that cannot succeed.
+
+| Raise `other` for | Not for |
+|---|---|
+| A date likely to disrupt hours that is not a public holiday — a major local event, a street closure | Table shape, seating layout, whether eight can sit together — nobody publishes a floor plan |
+| Something the knowledge base does not store but restaurants do publish — a tasting menu, a private-events page, step-free access, corkage | How busy it will be, how loud it is, whether the staff are friendly |
+| A cuisine or dish likely to be served under a different tag than the diner's word for it | A worry about hours, coverage or capacity — the code checks all three itself |
 
 `detail` is **one short sentence naming the specific missing fact**, because the next step
 searches the live web using your words. "Might need more info" is useless. "Whether Mission
@@ -92,17 +98,22 @@ sit together, it's my brother's send-off" · Fri 19:00.
   "suspected_gaps": [
     {
       "kind": "other",
-      "detail": "Whether any Bayview restaurant seats a single party of eight at one table - no row stores seating layout"
+      "detail": "Whether any Bayview restaurant publishes a large-party or private-events page - no row stores group booking policy"
     }
   ],
-  "reasoning": "Bayview is covered thinly with six rows, so the search is widened across styles rather than cuisines; 'sit together' is a seating-layout question the data cannot answer."
+  "reasoning": "Bayview is covered thinly with six rows, so the search is widened across styles rather than cuisines; 'sit together' points at a group-booking policy, which restaurants do publish and the data does not store."
 }
 ```
 
 Note what this example does **not** do: it does not add neighboring districts, it does not
 invent a `private_room` tag, and it does not raise `thin_coverage` even though Bayview plainly
 is thin — the code will find that itself, and the one gap here is the one the code cannot find.
-`other` is correct for it because no listed kind covers seating layout.
+
+Note also what it does **not** ask. "Whether any Bayview restaurant seats a party of eight at
+one table" is the tempting version of this gap and the wrong one: it fails the publishability
+test, because no restaurant puts its table dimensions online. A large-party *policy* is
+published often enough to be worth a search. The group still needs to call, and the answer
+will say so — but the search has somewhere to look.
 
 ## Output
 
