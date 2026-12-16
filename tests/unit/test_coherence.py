@@ -26,9 +26,12 @@ from dinewise.retrieval.search import HOURS_TTL_DAYS
 from dinewise.schemas.evalcase import EvalCase
 from evals.coherence import (
     CaseClock,
+    CaseEscalationPremise,
     CorpusClockReport,
+    EscalationPremiseReport,
     check_corpus_clock,
     render_corpus_clock,
+    render_escalation_premises,
 )
 from evals.loader import load_cases
 
@@ -232,3 +235,95 @@ def test_every_case_books_in_the_future_of_its_own_clock() -> None:
     would ask for a table in the past, which no amount of grading would catch."""
     for case in load_cases():
         assert case.inputs.when > case.reference_now, f"{case.id} books before it asks"
+
+
+# ---------------------------------------------------------------------------
+# The second confound: a case whose premise the knowledge base contradicts
+# ---------------------------------------------------------------------------
+
+
+def _premise(case_id: str, *gap_kinds: str) -> CaseEscalationPremise:
+    return CaseEscalationPremise(
+        case_id=case_id,
+        gap_kinds=gap_kinds,
+        gap_details=tuple(f"detail for {k}" for k in gap_kinds),
+    )
+
+
+def test_a_case_with_no_gap_holds_its_premise() -> None:
+    assert _premise("A-01").holds
+
+
+def test_a_case_with_any_gap_does_not() -> None:
+    assert not _premise("A-02", "hours_not_authoritative").holds
+
+
+def test_one_broken_premise_makes_the_corpus_incoherent() -> None:
+    """The threshold is one, not a proportion. A single case grading a coverage hole as an
+    agent defect is a wrong number, and a wrong number does not average out."""
+    report = EscalationPremiseReport(premises=(_premise("A-01"), _premise("A-02", "hours_unknown")))
+    assert not report.coherent
+    assert [p.case_id for p in report.broken] == ["A-02"]
+
+
+def test_a_corpus_where_every_premise_holds_is_coherent() -> None:
+    report = EscalationPremiseReport(premises=(_premise("A-01"), _premise("B-06")))
+    assert report.coherent
+    assert report.broken == ()
+
+
+def test_a_selection_with_no_no_escalation_case_is_coherent() -> None:
+    """`--only D-01` selects nothing this check applies to. Vacuous, and that is correct:
+    there is no premise to contradict."""
+    assert EscalationPremiseReport().coherent
+
+
+def test_the_report_names_the_gap_that_broke_the_premise() -> None:
+    """A refusal that does not say which coverage hole caused it sends the reader back to
+    the database to find out, which is how the original wording wasted an hour."""
+    rendered = "\n".join(
+        render_escalation_premises(
+            EscalationPremiseReport(premises=(_premise("A-03", "too_few_candidates"),))
+        )
+    )
+    assert "A-03" in rendered
+    assert "too_few_candidates" in rendered
+    assert "detail for too_few_candidates" in rendered
+
+
+def test_the_report_says_what_to_do_about_it() -> None:
+    rendered = "\n".join(
+        render_escalation_premises(
+            EscalationPremiseReport(premises=(_premise("A-02", "hours_unknown"),))
+        )
+    )
+    assert "class C" in rendered, "the reader should be told escalation may be the right answer"
+
+
+def test_a_healthy_report_states_what_it_establishes() -> None:
+    """Not just a tick. The sentence has to say what the green result licenses, or the next
+    reader will not know whether `no_web_search` can be trusted."""
+    rendered = "\n".join(
+        render_escalation_premises(EscalationPremiseReport(premises=(_premise("A-01"),)))
+    )
+    assert "✅" in rendered
+    assert "agent's decision" in rendered
+
+
+def test_both_ways_of_asserting_the_premise_are_recognised() -> None:
+    """A case can require `no_web_search` or forbid `over_escalates`. A check that read only
+    one half would pass a corpus that broke the other - the same half-rule bug a mutant found
+    in the atypical-date invariant."""
+    from dinewise.schemas.evalcase import ForbiddenBehavior, RequiredBehavior
+    from evals.coherence import _asserts_the_kb_suffices
+
+    base = _case("X-01", dt.datetime(2026, 12, 17, 19, 0, tzinfo=dt.UTC)).model_copy(
+        update={"required_behaviors": (), "forbidden_behaviors": ()}
+    )
+    assert not _asserts_the_kb_suffices(base), "the control: a case asserting neither half"
+    assert _asserts_the_kb_suffices(
+        base.model_copy(update={"required_behaviors": (RequiredBehavior.NO_WEB_SEARCH,)})
+    )
+    assert _asserts_the_kb_suffices(
+        base.model_copy(update={"forbidden_behaviors": (ForbiddenBehavior.OVER_ESCALATES,)})
+    )

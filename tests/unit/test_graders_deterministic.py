@@ -573,6 +573,38 @@ class TestToolAssertionsComeFromTheTrace:
         ctx = _ctx(events=(_tool_call("web_search", query="anything"),))
         assert det.check_no_web_search(ctx).outcome is CheckOutcome.FAIL
 
+    def test_over_escalates_mirrors_no_web_search_in_both_directions(self) -> None:
+        """`over_escalates` had no test at all until a mutant that made it pass
+        unconditionally survived the whole suite - which is the decorative-grader failure
+        mode the eval plan warns about, in a check six cases register.
+
+        It delegates to `check_no_web_search`, so the only thing worth asserting is that the
+        delegation is real and the forbidden-behaviour label is reattached. Both directions,
+        because a one-sided test is how it went untested in the first place.
+        """
+        clean = det.check_not_over_escalates(_ctx())
+        assert clean.outcome is CheckOutcome.PASS
+        assert clean.behavior == ForbiddenBehavior.OVER_ESCALATES
+
+        escalated = det.check_not_over_escalates(
+            _ctx(events=(_tool_call("web_search", query="anything"),))
+        )
+        assert escalated.outcome is CheckOutcome.FAIL
+        assert escalated.behavior == ForbiddenBehavior.OVER_ESCALATES
+
+    def test_the_escalation_failure_does_not_claim_the_knowledge_base_sufficed(self) -> None:
+        """The detail text is read by whoever triages the run, and this one used to assert
+        something the check never verified. Three cases failed with "although the knowledge
+        base sufficed" attached while it demonstrably did not, and the wording sent error
+        analysis after an agent defect that did not exist. The premise is checked for real in
+        `evals/coherence.py`; this check reports only what it saw.
+        """
+        detail = det.check_no_web_search(
+            _ctx(events=(_tool_call("web_search", query="anything"),))
+        ).detail
+        assert "sufficed" not in detail
+        assert "escalated to the web 1 time(s)" in detail
+
     def test_a_query_naming_the_shortlist_is_relevant(self) -> None:
         ctx = _ctx(events=(_tool_call("web_search", query="Test Taqueria gluten free"),))
         assert det.check_searches_relevant_query(ctx).outcome is CheckOutcome.PASS

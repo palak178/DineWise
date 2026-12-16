@@ -23,7 +23,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict, Field
 
 from dinewise.schemas.evalcase import ForbiddenBehavior, RequiredBehavior
-from evals.coherence import CorpusClockReport
+from evals.coherence import CorpusClockReport, EscalationPremiseReport
 
 __all__ = [
     "CaseResult",
@@ -135,6 +135,12 @@ class SuiteResult(BaseModel):
         "the result file because a corpus whose clock has drifted past the hours TTL forces "
         "escalation on every case, which makes the escalation behaviours in this very file "
         "measure snapshot age rather than agent decisions. See `evals/coherence.py`.",
+    )
+    escalation_premises: EscalationPremiseReport | None = Field(
+        default=None,
+        description="Whether each case that asserts the knowledge base suffices rests on a "
+        "knowledge base that can actually answer it. The mirror of the clock confound: "
+        "without this, `no_web_search` cannot be told apart from a coverage hole.",
     )
     total_cost_usd: float = 0.0
 

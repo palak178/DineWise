@@ -40,7 +40,13 @@ from dinewise.db.engine import session_scope
 from dinewise.logging_setup import configure_logging
 from dinewise.tools.cassette import CassetteMode
 from evals.baselines import SYSTEMS
-from evals.coherence import load_corpus_clock, render_corpus_clock
+from evals.coherence import (
+    EscalationPremiseReport,
+    load_corpus_clock,
+    load_escalation_premises,
+    render_corpus_clock,
+    render_escalation_premises,
+)
 from evals.graders.deterministic import grade_case
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
 from evals.harness import FixtureMissing, UnsupportedFault, case_deps, requires_isolation
@@ -210,6 +216,7 @@ async def run_suite(
     cassette_mode: CassetteMode = CassetteMode.OFF,
     response_dir: pathlib.Path | None = None,
     corpus_clock: CorpusClockReport | None = None,
+    escalation_premises: EscalationPremiseReport | None = None,
 ) -> SuiteResult:
     """Run every case against one system.
 
@@ -235,9 +242,13 @@ async def run_suite(
     semaphore = asyncio.Semaphore(max(1, concurrency))
 
     clock = corpus_clock
-    if clock is None:
+    premises = escalation_premises
+    if clock is None or premises is None:
         async with session_scope() as session:
-            clock = await load_corpus_clock(session, cases)
+            if clock is None:
+                clock = await load_corpus_clock(session, cases)
+            if premises is None:
+                premises = await load_escalation_premises(session, cases)
 
     async def _one(case: EvalCase) -> CaseResult:
         async with semaphore, session_scope() as session:
@@ -268,6 +279,7 @@ async def run_suite(
         cases=tuple(results),
         kb_snapshot_at=clock.snapshot_at,
         corpus_clock=clock,
+        escalation_premises=premises,
     )
 
 
@@ -305,6 +317,8 @@ def render_markdown(suite: SuiteResult) -> str:
 
     if suite.corpus_clock is not None:
         lines.extend(render_corpus_clock(suite.corpus_clock))
+    if suite.escalation_premises is not None:
+        lines.extend(render_escalation_premises(suite.escalation_premises))
 
     passed = sum(1 for c in suite.cases if c.passed)
     lines.append(f"**Cases passed: {passed}/{len(suite.cases)}** ({suite.pass_rate:.1%})")
@@ -414,19 +428,30 @@ async def _amain(args: argparse.Namespace) -> int:
         print("--deterministic-only and --judge contradict each other; pick one")
         return 1
 
-    # Pre-flight, before a single token is spent: if the corpus clock has drifted past the
-    # hours TTL relative to the active snapshot, the escalation behaviours below stop
-    # measuring the agent and start measuring the snapshot's age. Under `--strict` - the mode
-    # that also enforces the pre-registered per-class minimums, and the mode `make eval` runs -
-    # that is a refusal rather than a warning, because a reported number nobody can interpret
-    # is worse than no number at all.
+    # Pre-flight, before a single token is spent. Two ways the corpus can disagree with the
+    # knowledge base it will be graded against, both of which turn the escalation behaviours
+    # into a measurement of something other than the agent:
+    #
+    # 1. The clock has drifted past the hours TTL, so stored hours read as stale and every
+    #    case escalates regardless of what the agent decides.
+    # 2. A case asserts the knowledge base suffices for a request the knowledge base cannot
+    #    actually answer, so escalating is correct and `no_web_search` grades a coverage hole
+    #    as an agent defect.
+    #
+    # Under `--strict` - the mode that also enforces the pre-registered per-class minimums,
+    # and the mode `make eval` runs - either is a refusal rather than a warning, because a
+    # reported number nobody can interpret is worse than no number at all.
     async with session_scope() as session:
         clock = await load_corpus_clock(session, cases)
+        premises = await load_escalation_premises(session, cases)
+    incoherent = not clock.coherent or not premises.coherent
     if not clock.coherent:
         print("\n".join(render_corpus_clock(clock)))
-        if args.strict:
-            print("refusing to run: see evals/coherence.py. Re-run without --strict to override.")
-            return 1
+    if not premises.coherent:
+        print("\n".join(render_escalation_premises(premises)))
+    if incoherent and args.strict:
+        print("refusing to run: see evals/coherence.py. Re-run without --strict to override.")
+        return 1
 
     mode = CassetteMode.parse(args.cassettes)
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -440,6 +465,7 @@ async def _amain(args: argparse.Namespace) -> int:
         cassette_mode=mode,
         response_dir=response_dir,
         corpus_clock=clock,
+        escalation_premises=premises,
     )
 
     report = render_markdown(suite)

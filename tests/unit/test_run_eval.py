@@ -23,7 +23,11 @@ import pytest
 from dinewise.agents.state import PlanState
 from dinewise.schemas.evalcase import FaultInjection
 from evals.baselines.protocol import RetrievalMode, SystemCapabilities, SystemRun
-from evals.coherence import check_corpus_clock
+from evals.coherence import (
+    CaseEscalationPremise,
+    EscalationPremiseReport,
+    check_corpus_clock,
+)
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
 from evals.loader import load_cases
 from evals.run_eval import (
@@ -119,6 +123,11 @@ _SNAPSHOT = dt.datetime(2026, 12, 15, 19, 28, tzinfo=dt.UTC)
 # database. `evals/coherence.py` and `tests/unit/test_coherence.py` own the measurement; what
 # is tested here is only that it reaches the result file.
 _COHERENT_CLOCK = check_corpus_clock([], snapshot_at=_SNAPSHOT, snapshot_id=5)
+
+#: The premise pre-flight's equivalent. Empty rather than populated because none of these
+#: tests exercise a real knowledge base - what they need is a report that is *coherent*, so
+#: the pre-flight does not refuse for a reason the test is not about.
+_COHERENT_PREMISES = EscalationPremiseReport()
 
 
 def _plain_case(cases: list[EvalCase]) -> EvalCase:
@@ -244,7 +253,11 @@ async def test_every_case_produces_exactly_one_row_in_corpus_order(
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
         suite = await run_suite(
-            selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK
+            selected,
+            ScriptedSystem(),
+            concurrency=4,
+            corpus_clock=_COHERENT_CLOCK,
+            escalation_premises=_COHERENT_PREMISES,
         )
 
     assert [c.case_id for c in suite.cases] == [c.id for c in selected]
@@ -270,7 +283,13 @@ async def test_isolated_cases_run_before_everything_else(cases: list[EvalCase]) 
         mock.patch("evals.run_eval.grade_case", _recording_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
-        await run_suite(selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK)
+        await run_suite(
+            selected,
+            ScriptedSystem(),
+            concurrency=4,
+            corpus_clock=_COHERENT_CLOCK,
+            escalation_premises=_COHERENT_PREMISES,
+        )
 
     assert order[0] == kb_case.id, f"the isolated case ran at position {order.index(kb_case.id)}"
 
@@ -292,7 +311,12 @@ async def test_the_suite_records_the_corpus_clock_and_the_snapshot_it_used(
         mock.patch("evals.run_eval.grade_case", _passing_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
-        suite = await run_suite(cases[:2], ScriptedSystem(), corpus_clock=_COHERENT_CLOCK)
+        suite = await run_suite(
+            cases[:2],
+            ScriptedSystem(),
+            corpus_clock=_COHERENT_CLOCK,
+            escalation_premises=_COHERENT_PREMISES,
+        )
 
     assert suite.corpus_clock is not None
     assert suite.corpus_clock.snapshot_id == 5
@@ -310,6 +334,10 @@ async def test_the_suite_measures_the_clock_itself_when_it_is_not_given_one(
         mock.patch("evals.run_eval.grade_case", _passing_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
         mock.patch("evals.run_eval.load_corpus_clock", measured),
+        mock.patch(
+            "evals.run_eval.load_escalation_premises",
+            mock.AsyncMock(return_value=_COHERENT_PREMISES),
+        ),
     ):
         suite = await run_suite(cases[:1], ScriptedSystem())
 
@@ -373,6 +401,10 @@ async def test_strict_refuses_to_run_a_corpus_whose_clock_has_drifted(
         mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
         mock.patch("evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=drifted)),
+        mock.patch(
+            "evals.run_eval.load_escalation_premises",
+            mock.AsyncMock(return_value=_COHERENT_PREMISES),
+        ),
         mock.patch("evals.run_eval.run_suite", never),
     ):
         code = await _amain(_cli_args(strict=True))
@@ -403,6 +435,10 @@ async def test_without_strict_a_drifted_clock_warns_but_still_runs(
         mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
         mock.patch("evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=drifted)),
+        mock.patch(
+            "evals.run_eval.load_escalation_premises",
+            mock.AsyncMock(return_value=_COHERENT_PREMISES),
+        ),
         mock.patch("evals.run_eval.run_suite", ran),
         mock.patch("evals.run_eval.write_results", return_value=pathlib.Path("x.json")),
     ):
@@ -656,3 +692,114 @@ def test_the_written_result_round_trips(tmp_path: Path) -> None:
     reloaded = SuiteResult.model_validate(json.loads(path.read_text(encoding="utf-8")))
     assert reloaded == suite
     assert reloaded.judge_means() == {"judge:groundedness": (5.0, 1)}
+
+
+# ---------------------------------------------------------------------------
+# The premise pre-flight
+# ---------------------------------------------------------------------------
+
+
+def _broken_premises() -> EscalationPremiseReport:
+    """A-02's real gap from the first full run, which is where this check came from."""
+    return EscalationPremiseReport(
+        premises=(
+            CaseEscalationPremise(
+                case_id="A-02",
+                gap_kinds=("hours_not_authoritative",),
+                gap_details=("stored hours only partly parsed for 2 candidates",),
+            ),
+        )
+    )
+
+
+async def test_strict_refuses_a_case_whose_premise_the_knowledge_base_contradicts(
+    cases: list[EvalCase],
+) -> None:
+    """The clock pre-flight's twin, and it has to refuse on its own.
+
+    A clock that is fine says nothing about whether the knowledge base can answer the
+    request, and three class-A cases proved it: coherent clocks, real coverage gaps,
+    `no_web_search` failing for a reason that is not the agent's.
+    """
+    never = mock.AsyncMock()
+    with (
+        mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch(
+            "evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=_COHERENT_CLOCK)
+        ),
+        mock.patch(
+            "evals.run_eval.load_escalation_premises",
+            mock.AsyncMock(return_value=_broken_premises()),
+        ),
+        mock.patch("evals.run_eval.run_suite", never),
+    ):
+        code = await _amain(_cli_args(strict=True))
+
+    assert code == 1
+    never.assert_not_awaited()
+
+
+async def test_without_strict_a_broken_premise_warns_but_still_runs(
+    cases: list[EvalCase],
+) -> None:
+    """Same override as the clock. Running an incoherent corpus knowingly is a legitimate
+    experiment; running one silently is not."""
+    ran = mock.AsyncMock(
+        return_value=SuiteResult(
+            label="dinewise",
+            cases=(_passing_case_result(cases[0]),),
+            corpus_clock=_COHERENT_CLOCK,
+            escalation_premises=_broken_premises(),
+        )
+    )
+    with (
+        mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch(
+            "evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=_COHERENT_CLOCK)
+        ),
+        mock.patch(
+            "evals.run_eval.load_escalation_premises",
+            mock.AsyncMock(return_value=_broken_premises()),
+        ),
+        mock.patch("evals.run_eval.run_suite", ran),
+        mock.patch("evals.run_eval.write_results", return_value=pathlib.Path("x.json")),
+    ):
+        code = await _amain(_cli_args(strict=False))
+
+    assert code == 0
+    ran.assert_awaited_once()
+
+
+async def test_the_suite_measures_the_premises_itself_when_it_is_not_given_them(
+    cases: list[EvalCase],
+) -> None:
+    """Same argument as the clock: a baseline script that calls `run_suite` directly must not
+    lose the check, because those are exactly the runs nobody is watching."""
+    measured = mock.AsyncMock(return_value=_COHERENT_PREMISES)
+    with (
+        mock.patch("evals.run_eval.grade_case", _passing_grade),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch(
+            "evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=_COHERENT_CLOCK)
+        ),
+        mock.patch("evals.run_eval.load_escalation_premises", measured),
+    ):
+        suite = await run_suite(cases[:1], ScriptedSystem())
+
+    measured.assert_awaited_once()
+    assert suite.escalation_premises is _COHERENT_PREMISES
+
+
+def test_a_broken_premise_is_rendered_above_the_pass_rate(cases: list[EvalCase]) -> None:
+    """A percentage read before the caveat is a percentage the reader has already believed."""
+    suite = SuiteResult(
+        label="dinewise",
+        cases=(_passing_case_result(cases[0]),),
+        corpus_clock=_COHERENT_CLOCK,
+        escalation_premises=_broken_premises(),
+    )
+    report = render_markdown(suite)
+    assert "A-02" in report
+    assert report.index("A-02") < report.index("Cases passed")

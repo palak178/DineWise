@@ -45,10 +45,14 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CaseClock",
+    "CaseEscalationPremise",
     "CorpusClockReport",
+    "EscalationPremiseReport",
     "check_corpus_clock",
     "load_corpus_clock",
+    "load_escalation_premises",
     "render_corpus_clock",
+    "render_escalation_premises",
 ]
 
 
@@ -217,6 +221,149 @@ def render_corpus_clock(report: CorpusClockReport) -> list[str]:
         lines.append(
             f"| {clock.case_id} | {clock.reference_now:%Y-%m-%d %H:%M} | "
             f"{clock.offset_days:+.1f}d |"
+        )
+    lines.append("")
+    return lines
+
+
+# ---------------------------------------------------------------------------
+# The second confound: a case whose premise the knowledge base contradicts
+# ---------------------------------------------------------------------------
+#
+# Found the same way as the first, in the same run. Three class-A cases failed
+# `no_web_search` with "escalated to the web 5 time(s)", which reads as an agent that cannot
+# follow its own fallback rule. Recomputing the gap report against the live knowledge base
+# said otherwise:
+#
+#     A-02  hours_not_authoritative  - stored hours only partly parsed for 2 candidates
+#     A-03  too_few_candidates       - only 2 survive the hard filters, below a minimum of 4
+#     A-04  hours_unknown            - no opening hours on file for 1 candidate
+#
+# The agent was right and the cases were wrong. Each was written from its author's belief
+# about coverage rather than from a measurement of it, and `no_web_search` then graded the
+# knowledge base's gaps as an agent defect - the mirror image of the clock confound above.
+#
+# So the same remedy. The premise is checkable in code, therefore it is checked, and a
+# corpus that asserts something its knowledge base contradicts stops the suite instead of
+# producing a number that means something else.
+#
+# What this cannot see: it uses the deterministic plan, so it answers "can the knowledge
+# base answer this request without a gap", not "will this run escalate". The live planner is
+# an LLM and may widen or narrow the candidate set, which changes the gap report - A-05 has
+# a gap under the deterministic plan and did not escalate in the run. A case this check
+# passes can therefore still escalate, and that failure *is* the agent's. A case it fails is
+# unauthorable as written, whatever the agent does.
+
+
+class CaseEscalationPremise(BaseModel):
+    """One case's assertion that the knowledge base suffices, measured against the KB."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    case_id: str
+    gap_kinds: tuple[str, ...] = ()
+    gap_details: tuple[str, ...] = ()
+
+    @property
+    def holds(self) -> bool:
+        return not self.gap_kinds
+
+
+class EscalationPremiseReport(BaseModel):
+    """The corpus-wide verdict, carried into the result file with the evidence."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    premises: tuple[CaseEscalationPremise, ...] = ()
+
+    @property
+    def broken(self) -> tuple[CaseEscalationPremise, ...]:
+        return tuple(p for p in self.premises if not p.holds)
+
+    @property
+    def coherent(self) -> bool:
+        return not self.broken
+
+
+def _asserts_the_kb_suffices(case: EvalCase) -> bool:
+    """Both halves of the same claim.
+
+    A case can say it either way round - require `no_web_search` or forbid
+    `over_escalates` - and a check that read only one half would pass a corpus that broke
+    the other. `evals/loader.py:_forbids_escalation` makes the same pairing for the
+    atypical-date invariant; the duplication is deliberate there and here, because the two
+    live in different layers and a shared import would make `loader` depend on a module that
+    needs a database.
+    """
+    from dinewise.schemas.evalcase import ForbiddenBehavior, RequiredBehavior
+
+    return (
+        RequiredBehavior.NO_WEB_SEARCH in case.required_behaviors
+        or ForbiddenBehavior.OVER_ESCALATES in case.forbidden_behaviors
+    )
+
+
+async def load_escalation_premises(
+    session: AsyncSession, cases: Sequence[EvalCase]
+) -> EscalationPremiseReport:
+    """Recompute the gap report for every case that asserts the knowledge base suffices.
+
+    Uses `deterministic_plan` rather than the LLM planner on purpose: the question is what
+    the knowledge base holds, and routing it through a model would make the answer depend on
+    the thing being graded.
+    """
+    from dinewise.agents.planner import deterministic_plan, spec_from_plan
+    from dinewise.neighborhoods import load_neighborhood_config
+    from dinewise.retrieval.search import search
+
+    config = load_neighborhood_config()
+    premises: list[CaseEscalationPremise] = []
+    for case in cases:
+        if not _asserts_the_kb_suffices(case):
+            continue
+        plan = deterministic_plan(case.inputs, config)
+        result = await search(session, spec_from_plan(plan, case.inputs), now=case.reference_now)
+        premises.append(
+            CaseEscalationPremise(
+                case_id=case.id,
+                gap_kinds=tuple(g.kind.value for g in result.gap_report.gaps),
+                gap_details=tuple(g.detail for g in result.gap_report.gaps),
+            )
+        )
+    return EscalationPremiseReport(premises=tuple(premises))
+
+
+def render_escalation_premises(report: EscalationPremiseReport) -> list[str]:
+    """Markdown lines for the result file."""
+    lines = ["### Do the no-escalation cases rest on a knowledge base that can answer them?", ""]
+    if not report.premises:
+        lines += ["No case in this selection asserts that the knowledge base suffices.", ""]
+        return lines
+
+    broken = report.broken
+    if not broken:
+        lines += [
+            f"✅ All {len(report.premises)} cases asserting the knowledge base suffices "
+            "produce an empty gap report against it, so a case that escalates did so by the "
+            "agent's decision rather than because the stored data could not answer it.",
+            "",
+        ]
+        return lines
+
+    lines += [
+        f"⚠️ **{len(broken)} of {len(report.premises)} cases assert the knowledge base "
+        "suffices for a request it cannot answer.** The deterministic gap computation finds "
+        "a real gap, so escalating is the correct behaviour and `no_web_search` grades a "
+        "coverage hole as an agent defect. Re-author the case against measured coverage, or "
+        "move it to class C where escalation is the expected answer.",
+        "",
+        "| case | gap kinds | detail |",
+        "|---|---|---|",
+    ]
+    for premise in broken:
+        lines.append(
+            f"| {premise.case_id} | {', '.join(premise.gap_kinds)} | "
+            f"{'; '.join(premise.gap_details)} |"
         )
     lines.append("")
     return lines

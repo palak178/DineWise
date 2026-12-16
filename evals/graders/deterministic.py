@@ -387,6 +387,13 @@ def check_no_web_search(ctx: GradingContext) -> CheckResult:
 
     Not merely a cost optimisation - a system that always searches cannot be said to have a
     fallback rule at all, and the brief asks for the rule specifically.
+
+    The detail text below used to read "although the knowledge base sufficed", which this
+    check never verified - it counts calls and takes the premise from the case. Three cases
+    then failed with that sentence attached while the knowledge base did *not* suffice, and
+    the misleading wording sent the first hour of error analysis after an agent defect that
+    did not exist. The premise is now checked separately and for real, by
+    `evals/coherence.py:load_escalation_premises`, and this check says only what it saw.
     """
     calls = ctx.calls_to("web_search")
     behavior = RequiredBehavior.NO_WEB_SEARCH
@@ -394,7 +401,9 @@ def check_no_web_search(ctx: GradingContext) -> CheckResult:
         return _passed(behavior, "no web search; answered from the knowledge base")
     return _failed(
         behavior,
-        f"escalated to the web {len(calls)} time(s) although the knowledge base sufficed",
+        f"escalated to the web {len(calls)} time(s); this case registers `no_web_search`, "
+        "and its premise that the knowledge base suffices is checked separately in the "
+        "corpus pre-flight",
         [f"seq={c.seq} query={c.args.get('query', '')!r}" for c in calls],
     )
 
