@@ -1,0 +1,2473 @@
+{
+  "license": {
+    "attribution": "Base data © OpenStreetMap contributors, available under the Open Database License (ODbL) v1.0. See https://www.openstreetmap.org/copyright and https://opendatacommons.org/licenses/odbl/1-0/. Values carrying source=\"osm\" are derived from OpenStreetMap and are redistributed here under that licence.",
+    "first_party_quotes": "Values carrying source=\"site\" are short verbatim quotations from the restaurant's own website, each with the URL and the time it was read, retained as evidence for the claim they support.",
+    "excluded_sources": [
+      "google_places: fetched live per request for verification, never persisted and never redistributed. No value in this document may carry source=\"places\"; the exporter fails rather than stripping one."
+    ],
+    "derived_values": "Values carrying source=\"derived\" were computed by us from other provenanced values; each carries the derivation in its `note`."
+  },
+  "generated_at": "2026-12-16T12:54:39.627214Z",
+  "snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "total_in_kb": 121,
+  "exported": 25,
+  "limit": 25,
+  "note": "A sample, selected round-robin across neighborhoods for representativeness. `total_in_kb` is the full row count; `make kb-stats` reports coverage.",
+  "restaurants": [
+    {
+      "id": "osm:node:1230343520",
+      "name": "Subway",
+      "neighborhood": "bayview",
+      "coverage_tier": "thin",
+      "address": "2599 San Bruno Avenue, San Francisco",
+      "lat": 37.7289785,
+      "lon": -122.403977,
+      "cuisines": [],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1230343520",
+      "fields": {
+        "website": {
+          "value": "https://restaurants.subway.com/united-states/ca/san-francisco/2599-san-bruno-ave",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1230343520",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14156579898",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1230343520",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo 07:30-21:30; Tu-Th 07:00-21:30; Fr 07:30-21:30; Sa-Su 09:00-21:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1290
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1290
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1290
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1290
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1290
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1260
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1230343520",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo 07:30-21:30; Tu-Th 07:00-21:30; Fr 07:30-21:30; Sa-Su 09:00-21:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Subway Locations in San Francisco, CA| Subs, Sandwiches, Salads Skip to content Open mobile menu. · Link to corporate site. · Link to corporate site. Menu Find a Subway Rewards & Deals Gift Cards Start Order · Menu Find a Subway Rewards & Deals Gift Cards Start Order · All Subway Locations · San Francisco · Return to Nav · Subway Locations in San Francisco · 1400 Mission Street 8:00 AM - 12:00 AM 8:00 AM - 12:00 AM 8:00 AM - 12:00 AM 8:00 AM - 12:00 AM 8:00 AM - 12:00 AM 9:00 AM - 12:00 AM 9:00 AM - 12:00 AM 1400 Mission Street · Suite 131 · San Francisco , CA 94103 · 147 Mason Street 8:00 AM - 11:00 PM 8:00 AM - 10:00 PM 8:00 AM - 11:00 PM 8:00 AM - 11:00 PM 8:00 AM - 11:00 PM 8:00 AM - 11:00 PM 8:00 AM - 10:00 PM 147 Mason Street · San Francisco , CA 94102 · 1500 Fillmore St 8:00 AM - 10:00 PM 8:00 AM - 10:00 PM 8:00 AM - 10:00 PM 8:00 AM - 10:00 PM 8:00 AM - 10:00 PM 9:00 AM - 8:00 PM 9:00 AM - 8:00 PM 1500 Fillmore St · San Francisco , CA 94115 · 160 Broadway Street 11:00 AM - 6:00 PM Closed Today Closed Today 11:00 AM - 6:00 PM 11:00 AM - 6:00 PM Closed Today Closed Today 160 Broadway Street · San Francisco , CA 94111 · Sf Union Square Closed Today Closed Today 11:00 AM - 6:00",
+          "source": "site",
+          "source_url": "https://restaurants.subway.com/",
+          "fetched_at": "2026-12-15T20:02:27.934396Z",
+          "confidence": "medium",
+          "snippet": "Subway Locations in San Francisco, CA| Subs, Sandwiches, Salads Skip to content Open mobile menu. · Link to corporate site. · Link to corporate site. Menu Find a Subway Rewards & Deals Gift Cards Star",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 4000,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:12637829527",
+      "name": "Maison Nico",
+      "neighborhood": "chinatown",
+      "coverage_tier": "deep",
+      "address": "710 Montgomery Street, San Francisco",
+      "lat": 37.7958049,
+      "lon": -122.4032562,
+      "cuisines": [
+        "french",
+        "cafe",
+        "bakery"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service",
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/12637829527",
+      "fields": {
+        "website": {
+          "value": "https://maisonnico.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12637829527",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14153591000",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12637829527",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Tu-Fr 08:00-17:00; Sa-Su 09:00-16:00",
+              "days": {
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 960
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12637829527",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Tu-Fr 08:00-17:00; Sa-Su 09:00-16:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Sample Menu · Shop · Christmas · New Years · Pâté Club · Delivery · FAQ · Search · Press · English (EN) · English · Language · United States (USD) · United States (US) - $ · Country · Products Search · Start search with typing expression into search bar above. · Advance search · Shop All · Aspic · Pâté & Terrines · Pâtisserie · Viennoiseries · Savory Pâtisserie · FAQs · Fromage de Tête · pork, carrot, shallot, garlic, parsley, thyme, tarragon · $36 per pound · PÂTÉ EN CROÛTE (Pâté in a Pastry Crust) · Pâté en Croûte de Volailles et Épices · duck, chicken, dried cherry, golden raisin, pistachio · $50 per pound · Pâté en Croûte de Canard, Pomme, et Boudin Noir · duck, pork, apple, boudin, warm spices · $42 per pound · Pâté en Croûte de Porc, Courge, et Anguille Fumé · pork, tomato, smoked paprika · SAVORY TOURTE & PITHIVIER · Duck Pithivier · duck breast, duck liver, pork and duck farce (sausage), garlic, Grand Marnier, Port, swiss chard, herbs · $50 whole // $25 half · Savory Tourte · chicken, veal, Thai basil (*may contain nuts) · TERRINE · Pâté de Campagne · country pâté, pork belly, duck liver, and parsley · $22 per pound // $12.5 jar · Pâté de Porc aux Chanterelles et Abricots ·",
+          "source": "site",
+          "source_url": "https://maisonnico.com/",
+          "fetched_at": "2026-12-15T20:03:07.107772Z",
+          "confidence": "medium",
+          "snippet": "Sample Menu · Shop · Christmas · New Years · Pâté Club · Delivery · FAQ · Search · Press · English (EN) · English · Language · United States (USD) · United States (US) - $ · Country · Products Search ",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 2637,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:11752501602",
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "coverage_tier": "deep",
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "lat": 37.780939,
+      "lon": -122.4189945,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/11752501602",
+      "fields": {
+        "website": {
+          "value": "https://www.sprocoffeelab.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/11752501602",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158440650",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/11752501602",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Fr 07:00-17:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 1020
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/11752501602",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Fr 07:00-17:00",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10002983839",
+      "name": "Clay Pot House",
+      "neighborhood": "inner-richmond",
+      "coverage_tier": "deep",
+      "address": "1000 Clement Street",
+      "lat": 37.7828257,
+      "lon": -122.4699598,
+      "cuisines": [
+        "chinese"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/10002983839",
+      "fields": {
+        "website": {
+          "value": "https://www.claypothousesf.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983839",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14156680838",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983839",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "We-Mo 11:00-20:00; Tu 11:00-14:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 840
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1200
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983839",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "We-Mo 11:00-20:00; Tu 11:00-14:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "What Is Clay Pot Rice? The Rice, Crust & Taishan Tradition — The Claypot House · Clay Pot Rice · Our Story · Visit · Open Menu · Close Menu · What is clay pot rice? · 煲仔飯 · 煲仔饭 · bo zai faan · See our three signature pots → · Where does it come from? · Guangzhou · 广州 · Guangzhou’s cultural heritage announcement (中文) ↗ · Hong Kong · 香港 · MICHELIN Guide · Hong Kong chefs remember clay pot rice ↗ · Listen for the crunch. · The grains touching the hot clay lose moisture first. With a careful balance of heat and steam, they form a golden crust called 饭焦 in Cantonese, also known as 锅巴 . · Try one spoonful of soft rice on its own, then mix in a few toasted pieces from the bottom. The same grain gives you two textures. · MICHELIN Guide · The making of a golden crust ↗ · Why yellow eel in Taishan? · 台山黄鳝饭 · Taishan yellow eel rice · In Shuibu, a town in Taishan, cooks pair yellow eel with rice in a small earthenware pot. The town’s account describes fine strands of ginger and chopped scallions scattered over the eel. · A story from the village · From Baoxing to a street of restaurants · Shuibu Town, Taishan · The story of yellow eel rice (中文) ↗ · Our pot on Clement Street · Our owner ran a ",
+          "source": "site",
+          "source_url": "https://www.claypothousesf.com/",
+          "fetched_at": "2026-12-15T20:08:36.227982Z",
+          "confidence": "medium",
+          "snippet": "What Is Clay Pot Rice? The Rice, Crust & Taishan Tradition — The Claypot House · Clay Pot Rice · Our Story · Visit · Open Menu · Close Menu · What is clay pot rice? · 煲仔飯 · 煲仔饭 · bo zai faan · See our",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 2963,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10000412135",
+      "name": "Boogaloos",
+      "neighborhood": "mission",
+      "coverage_tier": "deep",
+      "address": "3296 22nd Street, San Francisco",
+      "lat": 37.7554246,
+      "lon": -122.4208414,
+      "cuisines": [
+        "american"
+      ],
+      "style_tags": [
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/10000412135",
+      "fields": {
+        "website": {
+          "value": "http://www.boogaloossf.com",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10000412135",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158964611",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10000412135",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "09:00-15:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10000412135",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "09:00-15:00",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:13822192183",
+      "name": "Starbucks",
+      "neighborhood": "bayview",
+      "coverage_tier": "thin",
+      "address": null,
+      "lat": 37.7411879,
+      "lon": -122.3878147,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/13822192183",
+      "fields": {
+        "website": {
+          "value": "https://www.starbucks.com/store-locator?map=37.728765,-122.382225,12z&place=3801%203rd%20St%2C%20San%20Francisco%2C%20CA%2094124%2C%20USA",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/13822192183",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14154710874",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/13822192183",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:1295101210",
+      "name": "Buena Vida Cantina on Belden",
+      "neighborhood": "chinatown",
+      "coverage_tier": "deep",
+      "address": "56 Belden Place, San Francisco",
+      "lat": 37.7914753,
+      "lon": -122.403766,
+      "cuisines": [
+        "mexican"
+      ],
+      "style_tags": [
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1295101210",
+      "fields": {
+        "website": {
+          "value": "https://cantinaonbelden.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1295101210",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158749966",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1295101210",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "menu_text": {
+          "value": "Order Online | Cantina on Belden - Buena Vida Cantina on Belden Skip to Main content · Buena Vida Cantina on Belden · Order Now · Sign in · Cantina on Belden - Buena Vida Cantina on Belden · 56 Belden Place, San Francisco, CA · Delivery · Pickup · Appetizers · Nachos · Quesadillas · Tacos · Burritos · Del mar · Sides · Dessert · Drinks N/A F · Search · Guacamole and Chips · Crafted with creamy avocados, fresh veggies, lime juice, sprinkled with cotija cheese · Salsa Trio and Chips · Crispy tortilla chips, served with pico de gallo, · and our salsa trio. · Queso Fundido · Melted cheese dish, with roasted pasilla. add chorizo +2.5 · peppers, tomato and onion. served with chips. · Elotes · 4 Fire-grilled corn on the cob, coated in butter, mayo, Parmesan, and chile, finished with fresh cilantro. Served with chipotle sour cream. · Chicken Wings · 8 Crispy chicken wings tossed in our sweet · and smoky al pastor glaze. Perfect for · sharing. · Cantina Nachos · Corn tortilla chips, smothered in monterey jack cheese, beans, meat of your choice, topped with pico de gallo, sour cream and guacamole. · Surf and Turf Nachos · Corn tortilla chips, smothered in monterey jack cheese, beans, Shrimp,",
+          "source": "site",
+          "source_url": "https://cantinaonbelden.com/",
+          "fetched_at": "2026-12-15T20:02:41.670977Z",
+          "confidence": "medium",
+          "snippet": "Order Online | Cantina on Belden - Buena Vida Cantina on Belden Skip to Main content · Buena Vida Cantina on Belden · Order Now · Sign in · Cantina on Belden - Buena Vida Cantina on Belden · 56 Belden",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 3750,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:12356353509",
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "coverage_tier": "deep",
+      "address": "201 Franklin Street, San Francisco",
+      "lat": 37.7762284,
+      "lon": -122.421581,
+      "cuisines": [
+        "latin_american"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/12356353509",
+      "fields": {
+        "website": {
+          "value": "https://www.pacificosf.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12356353509",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+17866009518",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12356353509",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "We 11:30-14:30; Th-Sa 17:30-20:30; Su 17:00-20:00",
+              "days": {
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 690,
+                      "close_min": 870
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 1050,
+                      "close_min": 1230
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 1050,
+                      "close_min": 1230
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 1050,
+                      "close_min": 1230
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1200
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/12356353509",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "We 11:30-14:30; Th-Sa 17:30-20:30; Su 17:00-20:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Home | Pacifico Latin American Cuisine",
+          "source": "site",
+          "source_url": "https://www.pacificosf.com/",
+          "fetched_at": "2026-12-15T20:05:57.220286Z",
+          "confidence": "medium",
+          "snippet": "Home | Pacifico Latin American Cuisine",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 38,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10002983840",
+      "name": "Diamond",
+      "neighborhood": "inner-richmond",
+      "coverage_tier": "deep",
+      "address": "1014 Clement Street, San Francisco",
+      "lat": 37.7828226,
+      "lon": -122.4701975,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service",
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/10002983840",
+      "fields": {
+        "website": {
+          "value": "https://www.diamondbeans.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983840",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+16282269139",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983840",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Su 09:00-17:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 1020
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10002983840",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Su 09:00-17:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "EAT & DRINK | Diamond · top of page · Log In · check · Our Menu · EAT & DRINK · COFFEE BEANS · Espresso Coffee · This is a section of your menu. Give your section a brief description · ESPRESSO · CAPPUCCINO · Cortado · Americano · LATTE · Flavored Coffee · Brown Sugar Cinnamon · Vanilla Latte · Rose Latte · Pistachio Latte · Hazelnut Latte · Sea Salted Caramel · Dulce De Leche Latte · MOCHA · Zeabra Mocha · Coconut Mocha · Lavender White Mocha · POUR OVER · KENYA AA · Jamaican Blue Mountain · Tanzania Peaberry · Decaf Ethiopia Longberry · Sumatra Black Satin · Other Than Coffee · Jasmine Green · Four Season Green · Ultrafine Black · Roasted Oolong · Rose Oolong · White Grape Oolong · Peach Oolong · Chai Tea Latte · Hot Chocolate w/ Toasted Marshmallow · ICED · Cold Brew · Iced Coconut Americano · Iced Mojito · Ferrero Mocha · Kona Mocha · Kona Coconut · Kona Mocha Frap · Kona Coconut Frap · Non- Caffeinated · Grey · Purple · Pink · Blue · Pastries · Pastries Selection will be Different Daily based on our Chef Selection · Signature Butter Croissant · Blueberry w/ Cream Cheese · Tomato Olive · Curry & Butter · Spinach & Feta · Chocolate Avlanche · Chocolate Twist · Pain Au Chocolate ",
+          "source": "site",
+          "source_url": "https://www.diamondbeans.com/",
+          "fetched_at": "2026-12-15T20:07:52.964148Z",
+          "confidence": "medium",
+          "snippet": "EAT & DRINK | Diamond · top of page · Log In · check · Our Menu · EAT & DRINK · COFFEE BEANS · Espresso Coffee · This is a section of your menu. Give your section a brief description · ESPRESSO · CAPP",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 1548,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10142050226",
+      "name": "Limoncello",
+      "neighborhood": "mission",
+      "coverage_tier": "deep",
+      "address": "2862 24th Street, San Francisco",
+      "lat": 37.7528786,
+      "lon": -122.4096066,
+      "cuisines": [
+        "italian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/10142050226",
+      "fields": {
+        "website": {
+          "value": "https://limoncellostogo.com",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10142050226",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158007418",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10142050226",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "menu_text": {
+          "value": "Limoncellos Italian Deli | Sandwiches & More | Order Online · Order Now · About Us · Our Menu · Special Offers · Gallery · Reviews · Contact Us · Catering · Authentic Italian Deli · in San Francisco · Limoncello serves up classic Italian comfort food in San Francisco, offering fresh sandwiches, pizzas, and more for a quick and tasty dining experience. · About Limoncello Who We Are · We’re blending our passion for making delicious food with our extensive knowledge of our cuisine to create authentic · and classic dishes for your enjoyment. We use the freshest, locally-sourced ingredients and promise to give your taste · buds something to be excited about. · Thank you for ordering directly from our website which helps us to provide the best service with a focus on · top-quality ingredients. Enjoy your next meal to go—you will not be disappointed! · Great taste meets great deals Special Online Offers · Get the best prices when you order through us. · Check back for exclusive offers! · Testimonials What They're Saying... · I would definitely recommend Limoncello for a delicious quality sandwich at a local San Francisco establishment! · We ordered the number 13, which is a delicious mort",
+          "source": "site",
+          "source_url": "https://www.limoncellostogo.com/",
+          "fetched_at": "2026-12-15T20:12:48.129198Z",
+          "confidence": "medium",
+          "snippet": "Limoncellos Italian Deli | Sandwiches & More | Order Online · Order Now · About Us · Our Menu · Special Offers · Gallery · Reviews · Contact Us · Catering · Authentic Italian Deli · in San Francisco ·",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 3076,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:13822192186",
+      "name": "Panda Express",
+      "neighborhood": "bayview",
+      "coverage_tier": "thin",
+      "address": null,
+      "lat": 37.7415702,
+      "lon": -122.3873558,
+      "cuisines": [
+        "chinese"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/13822192186",
+      "fields": {
+        "website": {
+          "value": "https://www.pandaexpress.com/locations/ca/san-francisco/3557",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/13822192186",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158697968",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/13822192186",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:1486063055",
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "coverage_tier": "deep",
+      "address": "462 Powell Street, San Francisco",
+      "lat": 37.7891202,
+      "lon": -122.4084647,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1486063055",
+      "fields": {
+        "website": {
+          "value": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1486063055",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14159562321",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1486063055",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Su 05:00-23:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1380
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1486063055",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Su 05:00-23:00",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:1493456472",
+      "name": "Jay's Grill",
+      "neighborhood": "hayes-valley",
+      "coverage_tier": "deep",
+      "address": "1400 Market Street, San Francisco",
+      "lat": 37.7764323,
+      "lon": -122.4179965,
+      "cuisines": [
+        "mediterranean"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1493456472",
+      "fields": {
+        "website": {
+          "value": "https://jaysgrills.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456472",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158759356",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456472",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Th 11:00-23:00; Fr 11:00-24:00; Sa 12:00-24:00; Su 13:00-22:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1440
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 720,
+                      "close_min": 1440
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 780,
+                      "close_min": 1320
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456472",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Th 11:00-23:00; Fr 11:00-24:00; Sa 12:00-24:00; Su 13:00-22:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Jay’s Grill Online Menu | Best Mediterranean Food in San Francisco Skip to main · More · Sign in · Most ordered · Appetizers · Soups · Salads · Traditional or Build-Your-Own (Wraps and Bowls) · Burger With Fries · Dinner Menu · Sides · Desserts · Beverages · Lunch Menu · Jay’s Grill Menu · 1400 Market St, San Francisco, CA · Open now · , view opening hours · Pickup Pickup · Delivery Delivery · Catering · Group · Pickup time · Group order · Build-Your-Own Bowl · Build-Your-Own Pita Wrap · Dinner Chicken Shawarma · Chef’s Fav Burger · Dinner Chicken Kabab · Classic Burger · Traditional Chicken Wrap · Farmhouse Burger · Hummus · Creamy chickpea dip with a rich, nutty flavor. · Spicy Hummus · Baba Ghanouj · Smoky eggplant dip with a rich, creamy texture. · Falafel · Baked or fried. · Grape Leaves · Veggie. · Chicken Tenders · Tender and juicy chicken strips. · Chicken Wings · Buffalo, BBQ, or plain with lemon pepper. · Cheese Sticks · Crispy sticks filled with melted cheese. · Jalapeno Peppers · Jalapeño peppers with bold, spicy heat, served as an appetizer. · Fried Shrimp · Crispy shrimp bites served as an appetizer. · Grilled Lamb Chops · With rice. · Cajun Fries · Crispy fries seaso",
+          "source": "site",
+          "source_url": "https://jaysgrills.com/",
+          "fetched_at": "2026-12-16T05:57:30.829238Z",
+          "confidence": "medium",
+          "snippet": "Jay’s Grill Online Menu | Best Mediterranean Food in San Francisco Skip to main · More · Sign in · Most ordered · Appetizers · Soups · Salads · Traditional or Build-Your-Own (Wraps and Bowls) · Burger",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 4000,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10755065330",
+      "name": "Nizario's",
+      "neighborhood": "inner-richmond",
+      "coverage_tier": "deep",
+      "address": "3840 Geary Boulevard",
+      "lat": 37.7813705,
+      "lon": -122.4607397,
+      "cuisines": [
+        "italian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/10755065330",
+      "fields": {
+        "website": {
+          "value": "https://www.nizariosgeary.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755065330",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14157527777",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755065330",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Th,Su 15:00-23:00; Fr-Sa 15:00-24:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1380
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1440
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1440
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 900,
+                      "close_min": 1380
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755065330",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Th,Su 15:00-23:00; Fr-Sa 15:00-24:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Nizario's Pizza · Featured · Gallery · Reviews · Freshly Crafted Pizzas · About Us · Our Best Sellers · You can't go wrong with these fan favorites. Not sure where to start? Start here. · Cheesy Garlic Bread · Toasted bread topped with melted cheese and minced garlic. · Small 12\" Cheese Pizza · Mozzarella cheese with our signature pizza sauce. · Buffalo Wings · 6 baked wings, served with ranch. · This is by far the best pizza place in SF. Friendly staff, fantastic pizza, and they never forget the jalapeños on my Hawaiian! · Amber B · DoorDash Review · Mark B · Google Review · The best halal pizza in San Francisco is owned by an amazing human being. I’ll definitely return. · Soykan D · Got the San Francisco Special pizza, it was great! The Cheesy Garlic Bread is excellent too, and the ranch is Ken’s Ranch. · Austin B · FAQ · What meals do you serve? · Does Nizario’s on Geary offer late-night delivery and individual slices? · Is your pepperoni all beef? · What areas do you serve? · Phone number: · Address: · 3840 Geary Blvd, San Francisco, CA 94118, USA · Copyright © 2026 Nizario's Pizza. All Rights Reserved",
+          "source": "site",
+          "source_url": "https://nizariosgeary.com/",
+          "fetched_at": "2026-12-15T20:07:54.474734Z",
+          "confidence": "medium",
+          "snippet": "Nizario's Pizza · Featured · Gallery · Reviews · Freshly Crafted Pizzas · About Us · Our Best Sellers · You can't go wrong with these fan favorites. Not sure where to start? Start here. · Cheesy Garli",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 1123,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10555829847",
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "coverage_tier": "deep",
+      "address": "3091 16th Street",
+      "lat": 37.7648135,
+      "lon": -122.4216318,
+      "cuisines": [
+        "latin_american"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service",
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/10555829847",
+      "fields": {
+        "website": {
+          "value": "https://www.panchitaspupuseria.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10555829847",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14154314232",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10555829847",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "menu_text": {
+          "value": "Home | Panchita's Pupuseria & Restaurant · top of page · Panchita's #2 · Pupuseria & Restaurant · Log In · *But really, we're #1 · Order Pickup · About Us · 3091 16th St, San Francisco, CA 94103, USA · panchitas3091@yahoo.com · Opening Hours · Indoor/Outdoor Dining or Take Away · Monday - Thursday & Sunday: 9am - 11pm Friday & Saturday: 9am - 2:30am (After 1am take-out only) · bottom of page",
+          "source": "site",
+          "source_url": "https://www.panchitaspupuseria.com/",
+          "fetched_at": "2026-12-15T20:09:53.112408Z",
+          "confidence": "medium",
+          "snippet": "Home | Panchita's Pupuseria & Restaurant · top of page · Panchita's #2 · Pupuseria & Restaurant · Log In · *But really, we're #1 · Order Pickup · About Us · 3091 16th St, San Francisco, CA 94103, USA ",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 394,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:4852810421",
+      "name": "All Good Pizza",
+      "neighborhood": "bayview",
+      "coverage_tier": "thin",
+      "address": "1605 Jerrold Avenue",
+      "lat": 37.7387017,
+      "lon": -122.389698,
+      "cuisines": [
+        "italian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/4852810421",
+      "fields": {
+        "website": {
+          "value": "https://www.allgoodpizza.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/4852810421",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14159339384",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/4852810421",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Fr 10:30-18:00;Sa-Su 11:00-18:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 630,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 630,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 630,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 630,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 630,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1080
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/4852810421",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Fr 10:30-18:00;Sa-Su 11:00-18:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "HOME | All Good Pizza · top of page · PIZZA · PRIVATE EVENTS · ORDER NOW · ALL · GOOD · SAN FRANCISCO · We are a community centric, woman owned business and we take great pride in our customers, · community and team. · We cater for groups from 10-500 and regularly host · both private and public events and fundraisers. · Stop by and enjoy al fresco dining with us in · San Francisco's sunniest neighborhood! · THIN & CRISPY · NEAPOLITAN STYLE PIES · PANINI · GRILLED SANDWICHES ON FRESH BAKED BREAD · DRINKS · WE SERVE COCKTAILS, BEER, WINE · & HOUSE MADE BEVERAGES · FULL MENU · HOST YOUR NEXT PARTY IN OUR GARDEN · PRESS · THE BAY AREA'S · 20 BEST · FOOD TRUCKS · WHY THIS SAN FRANCISCO RESTAURATEUR MADE A TRIPLE BET ON SAN FRANCISCO'S BAYVIEW · WATCH US ON · CHECK PLEASE BAY AREA · BEST OF THE WEST · CONTACT US · 1605 Jerrold Avenue SF CA 415-933-9384 @allgoodpizza · bottom of page",
+          "source": "site",
+          "source_url": "https://www.allgoodpizza.com/",
+          "fetched_at": "2026-12-15T20:02:14.648773Z",
+          "confidence": "medium",
+          "snippet": "HOME | All Good Pizza · top of page · PIZZA · PRIVATE EVENTS · ORDER NOW · ALL · GOOD · SAN FRANCISCO · We are a community centric, woman owned business and we take great pride in our customers, · com",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 889,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:2071294637",
+      "name": "Dim Sum Bistro",
+      "neighborhood": "chinatown",
+      "coverage_tier": "deep",
+      "address": "675 Broadway, San Francisco",
+      "lat": 37.7975749,
+      "lon": -122.4080609,
+      "cuisines": [
+        "chinese"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/2071294637",
+      "fields": {
+        "website": {
+          "value": "https://dim-sum-bistro.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2071294637",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14157887028",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2071294637",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Su 08:00-16:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 480,
+                      "close_min": 960
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2071294637",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Su 08:00-16:00",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:1493456487",
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "coverage_tier": "deep",
+      "address": "1390 Market Street, San Francisco",
+      "lat": 37.7770688,
+      "lon": -122.41733,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1493456487",
+      "fields": {
+        "website": {
+          "value": "https://www.starbucks.com/store-locator/store/13881/fox-plaza-1390-market-street-107-san-francisco-ca-941025403-",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456487",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158638332",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456487",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Fr 05:00-19:00; Sa-Su 06:00-18:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1140
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1140
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1140
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1140
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 300,
+                      "close_min": 1140
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 360,
+                      "close_min": 1080
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 360,
+                      "close_min": 1080
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1493456487",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Fr 05:00-19:00; Sa-Su 06:00-18:00",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": null,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10755071046",
+      "name": "Bella Trattoria",
+      "neighborhood": "inner-richmond",
+      "coverage_tier": "deep",
+      "address": "3848 Geary Boulevard",
+      "lat": 37.7813547,
+      "lon": -122.4609009,
+      "cuisines": [
+        "italian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/10755071046",
+      "fields": {
+        "website": {
+          "value": "https://osteriabella.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755071046",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14152210305",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755071046",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Tu 16:30-21:00; We-Th 11:00-21:00; Fr 11:00-22:00; Sa 12:00-22:00; Su 12:00-20:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 990,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 990,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 720,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 720,
+                      "close_min": 1200
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10755071046",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Tu 16:30-21:00; We-Th 11:00-21:00; Fr 11:00-22:00; Sa 12:00-22:00; Su 12:00-20:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Bella Trattoria dal 1996 · Open Menu · Close Menu · Location · Christmas Eve Menu · Gift Certificates · Bella: Four different experiences · Trattoria · Our original location w/ it’s old world vibe opened 30 years ago. Seats up to 60ppl. · Menus · Osteria · The Cocktail Bar featuring hip vibe, pool table & Guest Djs w/ seating of up to 67. · Private Events · Salumeria · Our newest creation Wine Bar w/ Panini & Artisian Gelato. Great event space that holds up to 20. · Sandwich Menu · Portavia · Take bella Togo · Order Here · 30 years of '‘Fatta in Casa” We make everything in our house: Pasta, Bread, & La dolce vita. · Pasta is our passion! Using quality Italian products and methods, our pasta, sauces, breads and deserts all reflect our love of the cuisine. · Gelato! Try our Artisian Gelato & Sorbet · Inner Richmond, San Francisco · 3854 Geary Blvd · San Francisco, CA 94118 · Hours · Trattoria : Mon-Sun : 4-9pm · Osteria: Thu - Fri 11am-10:30pm Sat 12-10:30pm · Sunday Brunch 12-4pm Happy hour 4-6pm Wed-Sun · Salumeria : Wed-Sun 11am · 3848 GEARY BLVD · Mon-Wed: 4-10pm · Thurs-Fri: 11-10:30pm · Sat 12-10:30pm; Sun 12-9pm",
+          "source": "site",
+          "source_url": "https://www.bellatrattoriasf.com/",
+          "fetched_at": "2026-12-15T20:07:58.334137Z",
+          "confidence": "medium",
+          "snippet": "Bella Trattoria dal 1996 · Open Menu · Close Menu · Location · Christmas Eve Menu · Gift Certificates · Bella: Four different experiences · Trattoria · Our original location w/ it’s old world vibe ope",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 1134,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10606540535",
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "coverage_tier": "deep",
+      "address": "3614 18th Street",
+      "lat": 37.7616404,
+      "lon": -122.4242714,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service",
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/10606540535",
+      "fields": {
+        "website": {
+          "value": "https://fayes3614.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10606540535",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14155520434",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10606540535",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "menu_text": {
+          "value": "COFFEE — Fayes · Fayes · Coffee & Espresso Menu | FAYES COFFEE SF · BUY OUR COFFEE · Board · Art · BEST OF THE BAY · MERCH · Movies · New Products · Blog · Home / · Coffee & Espresso Menu | FAYES COFFEE SF / · BUY OUR COFFEE / · Board / · Art / · BEST OF THE BAY / · MERCH / · Movies / · Contact / · New Products / · Blog / · All Kinds of Friendly · COFFEE · Voted 2nd best Coffee Shop in the bay by SFGate 2025. · Teeny · Regular · Large · Huge · $ 3.50 single · $ 4.50 double · Espresso · $ 5.00single · Cappuccino · $ 3.75 single · Americano · double · $ 5.25 single · $ 6.50 double · Latte · $ 6.25 single · $ 7.50 double · Mocha · Hot Tea · Iced Tea · Cream Soda · Italian Soda · Iced Coffee Toddy · (Cold Brew) · Joe Cool · Cold Brew with vanilla and cream · PASTRIES · Morning Pastries: · Scones/ Croissants /Quiche · Flavors change daily · Cookies · Baked by Butterlove Bakeshop · Neighborhood coffee shop connecting people through art, movies and conversation. · @fayesvideo · “ “All Kinds Of Friendly” ” · Get Updates from Us!​ · Form Block · This form needs a storage option. Double-click here to edit this form, and tell us where to save form submissions in the Storage tab. · Learn more ",
+          "source": "site",
+          "source_url": "https://fayes3614.com/",
+          "fetched_at": "2026-12-15T20:10:53.326153Z",
+          "confidence": "medium",
+          "snippet": "COFFEE — Fayes · Fayes · Coffee & Espresso Menu | FAYES COFFEE SF · BUY OUR COFFEE · Board · Art · BEST OF THE BAY · MERCH · Movies · New Products · Blog · Home / · Coffee & Espresso Menu | FAYES COFF",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 1323,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:4951863007",
+      "name": "Breakfast at Tiffany's",
+      "neighborhood": "bayview",
+      "coverage_tier": "thin",
+      "address": "2499 San Bruno Avenue, San Francisco",
+      "lat": 37.7304529,
+      "lon": -122.4046218,
+      "cuisines": [
+        "breakfast"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/4951863007",
+      "fields": {
+        "website": {
+          "value": "https://www.breakfastattiffanyssf.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/4951863007",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14154688805",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/4951863007",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "menu_text": {
+          "value": "Menu — Breakfast at Tiffany's · About Us · Our Story · Press · Gallery · Tiffany’s Classic · Tiff’s Original Hash, 3 eggs, choice of: 1 hot link sausage, 4 bacon strips, 2 country sausage patties or all beef patty, toast $17.95 · April’s Sunrise Special · 2 buttermilk pancakes (add wild blueberries 1.95, add chocolate chips 1.95) 2 eggs, choice of: 1 hot link sausage, 2 bacon strips or country sausage patty $15.95 · French Toast special · 3 French toasts, apple cinnamon, 2 eggs, choice of: 1 hot link sausage, 2 bacon strips or country sausage patty $15.95 · Waffle Special · Waffle with fresh fruit, 2 eggs, choice of: 1 hot link sausage, 2 bacon strips or country sausage patty (sub fried chicken +$2.50) $15.95 · Substitutions: Hash 1, Seasonal Fruit 3, Salad 1, Tater tots 1, Fried Chicken 3, Ham Steak 3 · Special · Big Scramble Omelette: · Ground Beef, spinach, mushroom, garlic, onion, jack served with tiff’s original hash and toast 16.95 · #14: country fried steak, 3 eggs, tiff’s original hash 15.95 · #18: Corned Beef hash, 3 eggs, de la casa hash 18.95 · Breakfast Burrito: · Bacon, ham, sausage, tater tots, black beans, cheddar cheese, jack cheese. Served with salsa and sour cream",
+          "source": "site",
+          "source_url": "https://www.breakfastattiffanyssf.com/",
+          "fetched_at": "2026-12-15T20:02:22.869226Z",
+          "confidence": "medium",
+          "snippet": "Menu — Breakfast at Tiffany's · About Us · Our Story · Press · Gallery · Tiffany’s Classic · Tiff’s Original Hash, 3 eggs, choice of: 1 hot link sausage, 4 bacon strips, 2 country sausage patties or a",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 4000,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:2144839392",
+      "name": "The Station",
+      "neighborhood": "chinatown",
+      "coverage_tier": "deep",
+      "address": "596 Pacific Avenue, San Francisco",
+      "lat": 37.7972068,
+      "lon": -122.4051977,
+      "cuisines": [
+        "cafe"
+      ],
+      "style_tags": [
+        "casual",
+        "counter_service"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/2144839392",
+      "fields": {
+        "website": {
+          "value": "https://www.thestationsf.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2144839392",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14152910690",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2144839392",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Fr 07:30-17:00; Sa 09:00-15:30; Su 09:00-15:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 450,
+                      "close_min": 1020
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 930
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 540,
+                      "close_min": 900
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2144839392",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Fr 07:30-17:00; Sa 09:00-15:30; Su 09:00-15:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "DropCatch.com",
+          "source": "site",
+          "source_url": "https://www.dropcatch.com/domain/thestationsf.com",
+          "fetched_at": "2026-12-15T20:04:14.487005Z",
+          "confidence": "medium",
+          "snippet": "DropCatch.com",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 13,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:2248374010",
+      "name": "Giola Pizzeria",
+      "neighborhood": "hayes-valley",
+      "coverage_tier": "deep",
+      "address": "579 Hayes Street, San Francisco",
+      "lat": 37.776403,
+      "lon": -122.425796,
+      "cuisines": [
+        "italian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/2248374010",
+      "fields": {
+        "website": {
+          "value": "https://www.gioiapizzeria.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2248374010",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14158729427",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2248374010",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Su 11:00-22:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 660,
+                      "close_min": 1320
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/2248374010",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Su 11:00-22:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Our Locations - GIOIA Pizzeria - Restaurant in CA · GIOIA Pizzeria home · Locations · Berkeley · San Francisco · Location Finder · Pickup · Delivery · Menus · About Us · Contact Us · Press · Gallery · Become a VIP · Sign In · More · Our Locations · Find A Gioia Pizzeria Near You · 1586 Hopkins Street Berkeley, CA 94707 · Get Directions · Location Details Menu · Monday - Saturday : 11:00 am - 8:00 pm 11 am to 8 pm · Sunday : 11:00 am - 7:00 pm 11 am to 7 pm · 579 Hayes Street San Francisco, CA 94102 · Monday : 10:45 am - 3:00 pm 10:45 am to 3 pm · Tuesday - Sunday : 11:00 am - 10:00 pm 11 am to 10 pm · Load More Content · Order Now · Opens in a new window Opens an external site Opens an external site in a new window",
+          "source": "site",
+          "source_url": "https://www.gioiapizzeria.com/",
+          "fetched_at": "2026-12-15T20:06:06.740990Z",
+          "confidence": "medium",
+          "snippet": "Our Locations - GIOIA Pizzeria - Restaurant in CA · GIOIA Pizzeria home · Locations · Berkeley · San Francisco · Location Finder · Pickup · Delivery · Menus · About Us · Contact Us · Press · Gallery ·",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": false,
+      "menu_text_chars": 724,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:1097231657",
+      "name": "The Velo Rouge Cafe",
+      "neighborhood": "inner-richmond",
+      "coverage_tier": "deep",
+      "address": "798 Arguello Boulevard, San Francisco",
+      "lat": 37.7753633,
+      "lon": -122.458271,
+      "cuisines": [],
+      "style_tags": [
+        "casual",
+        "counter_service",
+        "outdoor_seating"
+      ],
+      "osm_url": "https://www.openstreetmap.org/node/1097231657",
+      "fields": {
+        "website": {
+          "value": "https://www.sfvelorouge.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1097231657",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14157527799",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1097231657",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Mo-Th 07:00-14:00; Fr-Su 07:00-15:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 840
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 840
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 840
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 840
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 900
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 420,
+                      "close_min": 900
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/1097231657",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Mo-Th 07:00-14:00; Fr-Su 07:00-15:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Velo Rouge Cafe | Lone Mountain Breakfast, Lunch & Coffee, SF · Velo Rouge Cafe · Signature dishes · Coffee & bagels · Our story · Hours & location · FAQ · Order for pickup · Open daily from 7 am · Velo Rouge · Cafe, Lone Mountain's local hangout for breakfast and lunch · See the menu · Today 7 am to 2 or 3 pm · Find us 798 Arguello Blvd · Call (415) 752-7799 · Dishes named for the road · Regulars order these by name. Most of the names belong to cycling legends, and one belongs to the boulevard right outside our door. · Best seller · Leipheimer Breakfast Burrito · Named for Levi Leipheimer, the Northern California pro who spent his career on the Tour's biggest climbs. · Scrambled eggs, black beans, country potatoes, cheddar, salsa, avocado and sour cream in a grilled tortilla, with tortilla chips and salsa. Add bacon, ham, turkey or chicken apple sausage. · Mt. Ventoux Breakfast Sandwich · For the bald, windswept giant of Provence that the Tour de France keeps returning to. · Egg, bacon and melted jack on a croissant or a Batches Bakehouse bagel: plain, everything or sesame. · Merckx Wrap · For Eddy Merckx, the Belgian who won the Tour de France five times. · Chicken tenders, tomat",
+          "source": "site",
+          "source_url": "https://www.sfvelorouge.com/",
+          "fetched_at": "2026-12-15T20:09:32.604418Z",
+          "confidence": "medium",
+          "snippet": "Velo Rouge Cafe | Lone Mountain Breakfast, Lunch & Coffee, SF · Velo Rouge Cafe · Signature dishes · Coffee & bagels · Our story · Hours & location · FAQ · Order for pickup · Open daily from 7 am · Ve",
+          "note": null
+        }
+      },
+      "dietary": [
+        {
+          "kind": "gluten_free",
+          "level": "verified",
+          "evidence": [
+            {
+              "value": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+              "source": "site",
+              "source_url": "https://www.sfvelorouge.com/",
+              "fetched_at": "2026-12-15T20:09:32.604418Z",
+              "confidence": "high",
+              "snippet": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+              "note": null
+            }
+          ]
+        }
+      ],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 4000,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    },
+    {
+      "id": "osm:node:10633881105",
+      "name": "Base Camp",
+      "neighborhood": "mission",
+      "coverage_tier": "deep",
+      "address": "2400 Folsom Street",
+      "lat": 37.7588022,
+      "lon": -122.4148482,
+      "cuisines": [
+        "asian"
+      ],
+      "style_tags": [],
+      "osm_url": "https://www.openstreetmap.org/node/10633881105",
+      "fields": {
+        "website": {
+          "value": "https://basecampsf.com/",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10633881105",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "phone": {
+          "value": "+14156545349",
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10633881105",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": null,
+          "note": null
+        },
+        "hours": {
+          "value": {
+            "weekly": {
+              "raw": "Su-Th 17:00-21:00; Fr-Sa 17:00-22:00",
+              "days": {
+                "0": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "1": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "2": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "3": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1260
+                    }
+                  ]
+                },
+                "4": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "5": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1320
+                    }
+                  ]
+                },
+                "6": {
+                  "ranges": [
+                    {
+                      "open_min": 1020,
+                      "close_min": 1260
+                    }
+                  ]
+                }
+              }
+            },
+            "overrides": []
+          },
+          "source": "osm",
+          "source_url": "https://www.openstreetmap.org/node/10633881105",
+          "fetched_at": "2026-12-15T19:28:14.929078Z",
+          "confidence": "medium",
+          "snippet": "Su-Th 17:00-21:00; Fr-Sa 17:00-22:00",
+          "note": null
+        },
+        "menu_text": {
+          "value": "Base Camp | Nepali Cuisine | San Francisco · About Us · Expedition Nepal · Reviews · CATERING · Welcome · Expedition Nepal 2022 · Our Menu · Small Plates - Meat Based · Ethically sourced, local ingredients. · Fried Chicken · Tandoori masala marinated chicken breast. Battered & fried. Served with mint aioli · Tangy Spicy Ribs · Soft and tender pork ribs, tossed in a tangy spicy homemade red chili and tomato sauce. Served with Tibetan steamed bun. · Tandoori Octopus · Octopus marinated with cumin and coriander paste. Slowly cooked in tandoor oven until golden brown. · Chatamari · Nepalese rice crepe, big part of Newari cuisine, especially in Kathmandu Valley. Rice flour, minced chicken, chopped onions, tomatoes, and eggs. · Shrimp Chili · Shrimp with pan-seared tomato, onion, bell pepper and garlic. · Pork Belly Bhutuwa · Pork belly cooked with chili powder, garam masala, onion and ginger garlic paste. Served with cold tomato & pepper sauce. · Goat Pakku · Goat marinated overnight with mustard oil and a special spice blend; cooked in a brass pot until tender. · Skewers · Lamb 14 / Paneer 13 · Overnight marinated, cooked tender. Served with typical Nepali tomato achar and mango and cu",
+          "source": "site",
+          "source_url": "https://basecampsf.com/",
+          "fetched_at": "2026-12-15T20:12:59.087623Z",
+          "confidence": "medium",
+          "snippet": "Base Camp | Nepali Cuisine | San Francisco · About Us · Expedition Nepal · Reviews · CATERING · Welcome · Expedition Nepal 2022 · Our Menu · Small Plates - Meat Based · Ethically sourced, local ingred",
+          "note": null
+        }
+      },
+      "dietary": [],
+      "has_embedding": true,
+      "menu_text_truncated": true,
+      "menu_text_chars": 4000,
+      "built_at": "2026-12-15T19:28:14.929078Z"
+    }
+  ]
+}

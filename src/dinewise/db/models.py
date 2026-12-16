@@ -272,7 +272,13 @@ class RunRow(Base):
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     request: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     request_digest: Mapped[str] = mapped_column(
-        String(64),
+        # 71 characters: `hash_text` prefixes the algorithm, so this is "sha256:" + 64 hex
+        # digits. It was 64, which is the length of the hex digest alone - so every single
+        # POST /api/plan failed with `value too long for type character varying(64)` and the
+        # API could not accept a run at all. The contract suite never saw it because it runs
+        # against a session double, which enforces no column width. 80 leaves room for a
+        # longer algorithm name without a second migration.
+        String(80),
         nullable=False,
         index=True,
         comment="Hash of the request, so an eval re-run can be matched to a prior run.",

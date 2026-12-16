@@ -75,7 +75,22 @@ async def create_run(
     run_id: str | None = None,
     trace_id: str | None = None,
 ) -> RunRow:
-    """Insert the `queued` row and return it. Committed before the run starts."""
+    """Insert the `queued` row and return it. Committed before the run starts.
+
+    `started_at` is set here, at acceptance, rather than when the background task picks the
+    row up. Two reasons, and the second is the one that matters:
+
+    * `runs.started_at` is `NOT NULL` and indexed — it is how runs are listed and how a stuck
+      queue is noticed. A nullable "has not started yet" would make the index skip exactly the
+      rows worth looking at.
+    * Queue latency is part of the latency a diner experiences. Dating a run from when a
+      worker got to it would report a fast run that nobody received for a minute, and the
+      concurrency ceiling in this module exists precisely because that can happen.
+
+    Omitting it raised `NotNullViolationError` on every single `POST /api/plan`. Like the
+    `request_digest` width, it was invisible to the contract suite, which runs against a
+    session double that enforces no constraints at all.
+    """
     rid = run_id or f"run_{uuid.uuid4().hex[:12]}"
     tid = trace_id or f"trace_{uuid.uuid4().hex[:12]}"
     row = RunRow(
@@ -84,6 +99,7 @@ async def create_run(
         status=RunStatus.QUEUED.value,
         request=request.model_dump(mode="json"),
         request_digest=digest_value(request.model_dump(mode="json")),
+        started_at=dt.datetime.now(dt.UTC),
     )
     session.add(row)
     await session.commit()
