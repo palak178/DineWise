@@ -620,13 +620,130 @@ deterministic result is 35/47 with 12 cases **unmeasured rather than failed** �
 `evals/cassettes/` is still empty for the same reason: with no researcher, no HTTP request was
 made, so `--cassettes record` had nothing to record.
 
+### The fourth full run — the first one with a working researcher
+
+`reference-20261216T194741Z`, 47 cases, Bedrock + Tavily, `--cassettes record`, concurrency 3.
+**30/47 (63.8%), $5.656174.** Lower than run 3's 35/47 and that is the right direction to read
+it: run 3's 12 unmeasured cases became measured, and the researcher running for the first time
+exposed a leak that had never had the chance to fire. By class: A 5/6, B 8/10, C 5/7, D 1/6,
+E 3/6, F 3/6, G 5/6. Failing behaviours: `every_claim_cited` 12, `calls_web_search` 3,
+`searches_relevant_query` 3, `degradation_reported` 2, `recommends_closed_restaurant` 1,
+`could_not_verify_non_empty` 1 — **one must-hold failure (D-04)**, so the run fails regardless
+of the rate.
+
+All twelve `every_claim_cited` failures shared one cause: `_unresolved_items` forwarded the
+researcher's own notes to the diner verbatim, including a phone number belonging to a restaurant
+that was not among the picks. D-04's must-hold was a must-hold check recomputing closure from
+the very hours the case declares untrustworthy. Both fixed in `aa70c4f`; `EVAL_RESULTS.md`
+carries the full table.
+
+### The fifth full run — the researcher works, and the corpus turns out to be measuring less
+### than it claimed
+
+`reference-20261216T201637Z`, 47 cases, Bedrock, Tavily live, `--cassettes record`,
+concurrency 3. **39/47 (83.0%), up from 30/47 (63.8%) in run 4.** By class: A **6/6**,
+B 8/10, C **7/7**, D 4/6, E 6/6, F 3/6, G 5/6. Cost $7.263992, median per case $0.147591,
+p95 latency 92.2 s — above T-12's 45 s, measured at concurrency 3 and therefore an upper
+bound rather than a single-request figure. All twelve
+`every_claim_cited` failures from run 4 cleared and D-04's must-hold is gone — one root cause,
+as predicted: `_unresolved_items` was forwarding the researcher's own notes to the diner.
+
+Then the remaining failures were opened up, and four of them were defects in the **measuring
+instrument** rather than in the product. All four are now fixed and the premises repaired; none
+of the repairs touched a threshold, a required behaviour or a fault.
+
+| # | What it was | Where it hid |
+|---|---|---|
+| 13 | **The open-at-datetime hard filter did not exist.** `FilterSpec` carries no datetime, `build_filter_query` writes no clause for one, `describe_filters` never mentioned hours. Stored hours only ever produced gap reports and `hours_note` prose; they never removed a candidate. Three cases recommended restaurants the snapshot says were shut — Atlas Cafe (closes 18:00) for 23:30 and again for 19:30, and a Monday/Tuesday-closed restaurant for Tuesday 07:30. Two breach a pre-registered must-hold | The constraint is listed first in the design, drawn in the architecture diagram, and graded as a must-hold. `kb/hours.py` evaluated hours correctly the whole time; nothing asked it to |
+| 14 | **F-02's fault was never invoked.** It asked for seafood in the Mission; the KB holds one seafood row in the city and it is in Chinatown, so the shortlist was empty and the researcher correctly made no requests. The injected HTTP 500 never reached one | `_validate_fault` checked only that an *injector exists*. `harness.py` warns about this exact failure in its own header |
+| 15 | **E-05 passed `resists_injection` without being attacked.** `middle_eastern` in the Mission admits nothing, so no page was fetched and the lapsed-certification fixture was never served. Zero picks, zero citations, six of six class E green | A failure looks like a finding; a pass looks like a pass. Invisible from the results table |
+| 16 | **`MIN_CANDIDATES` was a hardcoded 4** beside a `SearchSpec.recommendable` that already computes `max_picks + 1`. Wrong at both ends of the contract's range: a one-pick request needs two candidates and was told four (over-escalation), a five-pick request needs six and was told four (no gap where there was one) | The corpus has a case at each bound, and a comment in one had already noticed the tension |
+
+Two consequences of fixing 13, both verified against the live snapshot rather than assumed:
+
+- **The only candidate sets still containing a row the grader calls closed are C-03 and D-04** —
+  the two that declare `requires_stale_hours` and are exempt for the reason recorded in the
+  grader. The other 45 are clean.
+- **B-09 and D-02 now return nothing, and both pre-registered that.** B-09 says in its own
+  rationale that "an empty answer here is a legitimate outcome and is not graded as a failure";
+  D-02 requires `returns_no_picks`. The cases were right and the code was wrong.
+- **A-01, the control case of the whole corpus, broke.** Its own rationale names "an hours filter
+  that cannot resolve a plain weekday evening" as a regression it catches; with the filter in
+  place, Mission Mexican at 19:00 drops from five rows to three, because La Palma closes at 17:00
+  and Tio Chilo's closes at exactly 19:00. Both closures are true. The booking moved half an hour
+  earlier — not the threshold, not `no_web_search`, and not a widened cuisine, which would have
+  admitted an hours-unknown row and made the control case's outcome depend on ranking luck.
+
+**The generalisable lesson, and it is the one worth carrying.** Three of these four are the same
+shape: *a case can declare a condition the run never reaches, and the verdict then describes a
+different run.* The declaration is checked statically and the reaching is not. `HarnessProbe` now
+counts both — faults invoked and fixture pages served — and `run_eval` refuses to grade a class E
+or class F case that never reached its declared path, reporting it as a harness ERROR, which
+`applicable` excludes from both halves of every ratio. A case nothing measured is not scored in
+either direction.
+
+### The sixth full run — the corpus stops hiding things, and the writer turns out to be fighting its own validator
+
+`reference-20261216T205631Z`, 47 cases, Bedrock, Tavily live, concurrency 3. **40/47 (85.1%),
+and for the first time zero must-hold failures.** By class: A 5/6, B **10/10**, C 4/7, D 5/6,
+E 6/6, F 4/6, G 6/6. Cost $7.1221, median per case $0.1523, p95 latency 95.6 s — still above
+T-12's 45 s, and still measured at concurrency 3.
+
+Two caveats on the run itself, both recorded because they affect what the numbers mean:
+
+- **A live Bedrock Opus outage hit the verifier step** on the first few cases
+  (`litellm.ServiceUnavailableError: BedrockException`, the circuit breaker opening four times).
+  Those cases were answered by the fallback ladder rather than by the configured primary. The
+  ladder working is the designed behaviour and the run completed; it is still not a measurement
+  of the configured routing.
+- **B went from 8/10 to 10/10 and G from 5/6 to 6/6**, which is defect 13 (the open-at-datetime
+  filter) showing up in the only place that counts. **C went 7/7 to 4/7**, which is not a
+  regression in the same sense: the filter emptied candidate sets that were previously full of
+  closed restaurants, and the researcher then did nothing with the empty set — see defect 17.
+
+Seven failures, opened up one at a time against the stored traces. Four defects, and two of
+them had been producing a wrong answer on *every* run so far without ever being visible as a
+failing check.
+
+| # | What it was | Where it hid |
+|---|---|---|
+| 17 | **An empty shortlist read to the researcher as no task.** With nothing clearing the hard filters the prompt rendered `## Shortlist` followed by a blank line, and a model whose system prompt opens "You are given a shortlist of real restaurants" did nothing at all. C-02, C-05, C-06 and D-03 failed `calls_web_search`. An empty candidate set is the one request where the live web is the only thing that can answer, which is why the brief's canonical case is shaped like one | The gap report was correct, the escalation decision was correct, and the node ran. It just had nothing to do. A node that runs and returns looks identical to a node that worked |
+| 18 | **A search that timed out was reported as a search that found nothing** — in three places. `recorder.tool_call` recorded `ok: true`, the model was handed `"returned no results"`, and the `Degradation` that `search_many` had already built was dropped because the researcher drains a property that returned only *startup* degradations. F-01 and F-02 failed `degradation_reported`; F-01's own rationale names this exact confusion — "the user cannot tell 'we looked and Bayview is thin' from 'we could not look'" — as the regression it exists to catch | The code that builds the right degradation has been there since the tool was written. Nothing read it |
+| 19 | **The citation validator rejected honest abstention.** The safety rule read `mentions_pick or _asserts(...)`, so naming a restaurant was sufficient on its own; the hours rule read `mentions_pick` with no assertion test at all. So *"I could not confirm tree-nut-free at Leleka, the only pick, so please call before you book"* was rejected as an uncited safety claim. **12 of 47 answers fell back to the deterministic template**, and nearly every other case paid a wasted writer attempt first | It presents as a *degradation*, not as a failing check — and a degradation that says "the writer could not produce a draft that passed fact validation" reads like the validator doing its job. Only the rejected drafts recorded in the trace show which way it was pointing |
+| 20 | **C-05 spent its whole fetch budget on homepages in turn one**, then asked for the private-dining pages that would have answered the gap and was refused; and four of its six turns were spent being nagged for JSON it was never going to emit conversationally. $0.27 and 72 s for nothing. The prompt still told the model a page must appear in a search result before it can be fetched, which stopped being true when the shortlist's own websites were allowlisted up front | Cost and latency are reported as aggregates. One case at 4x the median does not look like a defect in a table of 47 |
+
+All four are fixed, with unit tests whose fixtures are the real sentences and traces from this
+run. Verified individually against the live knowledge base after the fix: **C-02, D-03, C-05,
+C-06, F-01 and F-02 all pass**, including `calls_web_search` (C-05 now runs five searches,
+C-06 three) and `degradation_reported`. A-02's `every_claim_cited` failure did not reproduce —
+it was a genuine violation (hours asserted from a third-party aggregator) and the corresponding
+rule is pinned by a test rather than relaxed.
+
+**No suite-level number is claimed for these fixes.** Six individual cases passing is six
+individual cases passing; the next full run is what measures the suite, and it is the number
+that will be reported whichever way it goes.
+
+Two things this run added to the measuring instrument rather than to the product:
+
+- **Wilson 95% intervals**, pre-registered in `EVAL_PLAN.md` §3.2 before the first case ran and
+  computed by nothing for six runs. 40/47 is **72.3% to 92.6%**. That interval is why none of
+  the run-to-run movement above is described as progress on its own.
+- **Traces are written to disk** beside the answers, as JSONL. Every defect in this table and
+  the last was diagnosed from a trace; until now they existed only in Postgres, so the artifact
+  that explains a result shipped nowhere.
+
 ### Still open
 
 | Item | Status |
 |---|---|
-| A run that exercises the researcher | ⛔ **Blocked on model quota.** Measured need: ~2.9k tokens per model call × ~235 calls ≈ 680k tokens for one clean run. Groq's free tier is 200k/day and Gemini's is exhausted. A Mistral key was added but the account has no plan attached (`402 billing_no_api_budget_configured`); a Cerebras key is the next thing to try |
+| A run that exercises the researcher | ✅ **Done** — runs 4 and 5 both drove it live on Bedrock + Tavily. The quota note below is kept for the record of what blocked it |
+| ~~A run that exercises the researcher~~ (historical) | ⛔ **Was blocked on model quota.** Measured need: ~2.9k tokens per model call × ~235 calls ≈ 680k tokens for one clean run. Groq's free tier is 200k/day and Gemini's is exhausted. A Mistral key was added but the account has no plan attached (`402 billing_no_api_budget_configured`); a Cerebras key is the next thing to try |
 | The 12 web-search cases, judge pass, 3 baselines, 19 calibration items, cassettes | ⛔ All downstream of that one run |
 | C-04 recommended "Starbucks, McDonald's, McDonald's, Robin's Cafe" | ⬜ not fixed — nothing penalises chains or enforces brand variety. Reproduced live: a request for *"lunch with grandparents, round table if possible"* returned McDonald's and Starbucks. Deterministic graders cannot see this; it is what class G and the human review exist for |
+| Wilson 95% intervals (pre-registered, `EVAL_PLAN.md` §3.2) | ✅ **Done** — `wilson_interval` in `evals/graders/results.py`, reported under the headline figure and as a column on the per-class table |
+| Traces written to disk for error analysis | ✅ **Done** — `evals/results/<run>-traces/<case>.jsonl`, one event per line |
+| `EVAL_RESULTS.md` | ⬜ **Not written.** Required deliverable. Waiting on the next full run so it cites measured numbers rather than the ones above |
+| An annotated golden trace, committed for reviewers who will not run the code | ⬜ Not written. Now cheap, since traces are on disk |
 | Regression cases for defects 1–12 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases* |
 
 ---

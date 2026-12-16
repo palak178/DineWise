@@ -123,8 +123,13 @@ eval-retrieval:  ## Retrieval metrics only: recall@10 and constraint-violation r
 eval-deterministic:  ## Hard rules only. Must be green before spending anything on a judge.
 	$(PY) -m evals.run_eval --deterministic-only --strict
 
-eval:  ## Full suite -> EVAL_RESULTS.md
-	$(PY) -m evals.run_eval --strict
+eval:  ## Full suite -> evals/results/latest.md (EVAL_RESULTS.md cites it; see below)
+	# `--markdown` was missing here, so this target's own help text was wrong: it promised
+	# EVAL_RESULTS.md and wrote only the timestamped JSON. The machine report now lands at a
+	# predictable path. EVAL_RESULTS.md stays hand-written on purpose - it has to say which
+	# targets were met *and what the numbers cannot see*, and a generator cannot write the
+	# second half. It cites this file so the two cannot drift silently.
+	$(PY) -m evals.run_eval --strict --markdown evals/results/latest.md
 
 eval-regression:  ## Re-run only the cases derived from previously-found failures
 	$(PY) -m evals.run_eval --regression-only
