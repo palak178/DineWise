@@ -68,6 +68,7 @@ __all__ = [
     "closed_on_believable_hours",
     "filter_spec_from",
     "hours_are_stale",
+    "hours_cannot_answer",
     "search",
     "stage_one_rows",
 ]
@@ -295,6 +296,25 @@ def closed_on_believable_hours(row: RestaurantRow, when: dt.datetime, now: dt.da
         logger.warning("row %s has unparseable stored hours; not excluded on them", row.id)
         return False
     return is_open_at(record, when).status is OpenStatus.CLOSED
+
+
+def hours_cannot_answer(row: RestaurantRow, when: dt.datetime, now: dt.datetime) -> bool:
+    """Whether stored hours fail to establish open-or-closed for this row at `when`.
+
+    The same question `_hours_gaps` asks, for one row and without the four-way split, and
+    defined by calling it so the two cannot drift. Exported because
+    `evals/coherence.py` needs to count how many rows the hard filters admit that cannot
+    answer the datetime - which is what says whether a case's `no_web_search` premise holds
+    robustly or only for the one ranking the premise check happened to compute.
+
+    A-07 is why. Its premise check passed - the deterministic plan's recommendable prefix was
+    clean - and the run escalated anyway, because the live planner's free text reordered the
+    candidates and pulled one of Chinatown's five hours-unanswerable rows into the top four.
+    Five of twenty-five is a property of the data, not a decision of the agent, so grading the
+    escalation as an agent defect was wrong in exactly the way this module's clock check
+    exists to prevent.
+    """
+    return bool(_hours_gaps([row], when, now))
 
 
 def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.datetime) -> list[Gap]:

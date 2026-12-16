@@ -417,3 +417,73 @@ def test_both_ways_of_asserting_the_premise_are_recognised() -> None:
     assert _asserts_the_kb_suffices(
         base.model_copy(update={"forbidden_behaviors": (ForbiddenBehavior.OVER_ESCALATES,)})
     )
+
+
+class TestAPremiseThatHoldsOnlyBecauseOfHowThingsRanked:
+    """A-07 in eval run 7. Its premise check was green and it escalated anyway, on
+    `hours_not_authoritative` for one candidate, which reads as an agent ignoring its own
+    fallback rule.
+
+    It was not. The check computes gaps over the **deterministic** plan's recommendable
+    prefix; the live planner wrote its own free text and style tags, the candidates reordered,
+    and one of Chinatown's five hours-unanswerable rows moved into the top four. Five of
+    twenty-five is a fact about the knowledge base. So the green tick was true and useless -
+    it could not distinguish "the data can answer this" from "the data can answer this if the
+    ranking stays exactly as the check computed it", and only the first licenses grading an
+    escalation as a defect.
+    """
+
+    def test_a_clean_premise_over_rows_that_can_all_answer_is_not_fragile(self) -> None:
+        premise = CaseEscalationPremise(case_id="A-01", admitted_rows=20, hours_unanswerable_rows=0)
+        assert premise.holds
+        assert not premise.fragile
+
+    def test_a_clean_premise_over_rows_that_cannot_all_answer_is(self) -> None:
+        premise = CaseEscalationPremise(case_id="A-07", admitted_rows=23, hours_unanswerable_rows=5)
+        assert premise.holds, "the gap report is empty, so the premise does hold"
+        assert premise.fragile, "but only for the ordering the check happened to compute"
+
+    def test_a_broken_premise_is_not_also_reported_as_fragile(self) -> None:
+        """They call for different repairs - re-author the request, versus accept that
+        `no_web_search` cannot be asserted for it at all - so a case must not appear in both
+        tables and leave the reader to guess which applies."""
+        premise = CaseEscalationPremise(
+            case_id="A-02",
+            gap_kinds=("hours_unknown",),
+            gap_details=("detail",),
+            admitted_rows=10,
+            hours_unanswerable_rows=3,
+        )
+        assert not premise.holds
+        assert not premise.fragile
+
+    def test_fragility_never_stops_the_suite(self) -> None:
+        """`--strict` refuses to run an incoherent corpus. Fragility is a statement about
+        coverage, and refusing to run over it would refuse to run over the knowledge base."""
+        report = EscalationPremiseReport(
+            premises=(
+                CaseEscalationPremise(case_id="A-07", admitted_rows=23, hours_unanswerable_rows=5),
+            )
+        )
+        assert report.coherent
+        assert [p.case_id for p in report.fragile] == ["A-07"]
+
+    def test_the_green_report_still_names_what_it_cannot_establish(self) -> None:
+        rendered = "\n".join(
+            render_escalation_premises(
+                EscalationPremiseReport(
+                    premises=(
+                        _premise("A-01"),
+                        CaseEscalationPremise(
+                            case_id="A-07", admitted_rows=23, hours_unanswerable_rows=5
+                        ),
+                    )
+                )
+            )
+        )
+        assert "✅" in rendered, "the premises do hold, and the report must still say so"
+        assert "only for one ranking" in rendered
+        assert "| A-07 | 23 | 5 |" in rendered
+        assert "A-01" not in rendered.split("only for one ranking")[1], (
+            "a premise that holds robustly must not appear in the fragility table"
+        )

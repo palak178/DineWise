@@ -332,10 +332,32 @@ class CaseEscalationPremise(BaseModel):
     case_id: str
     gap_kinds: tuple[str, ...] = ()
     gap_details: tuple[str, ...] = ()
+    admitted_rows: int = Field(
+        default=0, description="Rows the hard filters admit, before ranking."
+    )
+    hours_unanswerable_rows: int = Field(
+        default=0,
+        description="Of those, how many cannot establish open-or-closed at the case's "
+        "datetime from stored data. Any of them landing in the recommendable prefix raises "
+        "an hours gap, and which ones land there is decided by a ranking this check does not "
+        "compute - so a non-zero count means the premise holds for one ordering rather than "
+        "for the request.",
+    )
 
     @property
     def holds(self) -> bool:
         return not self.gap_kinds
+
+    @property
+    def fragile(self) -> bool:
+        """The premise holds, but only because of how the candidates happened to rank.
+
+        Distinct from `holds` and deliberately not folded into it. A broken premise makes a
+        case unauthorable as written; a fragile one makes it a coin flip, and the two call for
+        different repairs - re-author the request, versus accept that `no_web_search` cannot
+        be asserted here at all.
+        """
+        return self.holds and self.hours_unanswerable_rows > 0
 
 
 class EscalationPremiseReport(BaseModel):
@@ -348,6 +370,15 @@ class EscalationPremiseReport(BaseModel):
     @property
     def broken(self) -> tuple[CaseEscalationPremise, ...]:
         return tuple(p for p in self.premises if not p.holds)
+
+    @property
+    def fragile(self) -> tuple[CaseEscalationPremise, ...]:
+        """Premises that hold under this ranking and need not hold under the run's.
+
+        Reported, never fatal. A fragile premise is a statement about the knowledge base, and
+        stopping the suite over it would stop it over coverage the corpus cannot change.
+        """
+        return tuple(p for p in self.premises if p.fragile)
 
     @property
     def coherent(self) -> bool:
@@ -383,7 +414,7 @@ async def load_escalation_premises(
     """
     from dinewise.agents.planner import deterministic_plan, spec_from_plan
     from dinewise.neighborhoods import load_neighborhood_config
-    from dinewise.retrieval.search import search
+    from dinewise.retrieval.search import hours_cannot_answer, search, stage_one_rows
 
     config = load_neighborhood_config()
     premises: list[CaseEscalationPremise] = []
@@ -391,12 +422,25 @@ async def load_escalation_premises(
         if not _asserts_the_kb_suffices(case):
             continue
         plan = deterministic_plan(case.inputs, config)
-        result = await search(session, spec_from_plan(plan, case.inputs), now=case.reference_now)
+        spec = spec_from_plan(plan, case.inputs)
+        result = await search(session, spec, now=case.reference_now)
+        # Then the same question again, over everything the hard filters admit rather than
+        # over the prefix that happened to rank highest. An empty gap report says the premise
+        # holds for *this* ordering; this count says whether any other ordering would have
+        # broken it.
+        admitted, _ = await stage_one_rows(session, spec, case.reference_now)
+        unanswerable = 0
+        if spec.when is not None:
+            unanswerable = sum(
+                1 for row in admitted if hours_cannot_answer(row, spec.when, case.reference_now)
+            )
         premises.append(
             CaseEscalationPremise(
                 case_id=case.id,
                 gap_kinds=tuple(g.kind.value for g in result.gap_report.gaps),
                 gap_details=tuple(g.detail for g in result.gap_report.gaps),
+                admitted_rows=len(admitted),
+                hours_unanswerable_rows=unanswerable,
             )
         )
     return EscalationPremiseReport(premises=tuple(premises))
@@ -417,6 +461,7 @@ def render_escalation_premises(report: EscalationPremiseReport) -> list[str]:
             "agent's decision rather than because the stored data could not answer it.",
             "",
         ]
+        lines += _render_fragility(report)
         return lines
 
     lines += [
@@ -433,6 +478,42 @@ def render_escalation_premises(report: EscalationPremiseReport) -> list[str]:
         lines.append(
             f"| {premise.case_id} | {', '.join(premise.gap_kinds)} | "
             f"{'; '.join(premise.gap_details)} |"
+        )
+    lines.append("")
+    lines += _render_fragility(report)
+    return lines
+
+
+def _render_fragility(report: EscalationPremiseReport) -> list[str]:
+    """How much of "the premise holds" is the knowledge base and how much is the ranking.
+
+    The green line above is computed from the deterministic plan's **recommendable prefix**.
+    The live planner writes its own free text and style tags, which reorder the candidates, so
+    a different set of rows lands in that prefix. If any row the hard filters admit cannot
+    establish open-or-closed at the case's datetime, the premise survived by ordering rather
+    than by coverage - and `no_web_search` then measures which four rows ranked highest.
+
+    A-07 is the case that forced this. Its premise check was green, it escalated in run 7 on
+    `hours_not_authoritative` for one candidate, and the failure read as an agent that cannot
+    follow its own fallback rule. Five of Chinatown's twenty-five rows cannot answer
+    "open at 12:30 on Saturday 20 December"; the agent was right to go and look.
+    """
+    fragile = report.fragile
+    if not fragile:
+        return []
+    lines = [
+        f"⚠️ **{len(fragile)} of those premises hold only for one ranking.** The check above "
+        "computes gaps over the deterministic plan's recommendable prefix; the live planner "
+        "reorders the candidates, and any hours-unanswerable row that lands in the prefix "
+        "raises a gap. For the cases below, `no_web_search` is therefore partly a measurement "
+        "of ranking luck, and an escalation is not by itself an agent defect.",
+        "",
+        "| case | rows admitted by filters | of those, cannot answer the datetime |",
+        "|---|---|---|",
+    ]
+    for premise in fragile:
+        lines.append(
+            f"| {premise.case_id} | {premise.admitted_rows} | {premise.hours_unanswerable_rows} |"
         )
     lines.append("")
     return lines
