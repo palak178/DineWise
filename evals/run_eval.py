@@ -48,7 +48,13 @@ from evals.coherence import (
     render_escalation_premises,
 )
 from evals.graders.deterministic import grade_case
-from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
+from evals.graders.results import (
+    CaseResult,
+    CheckOutcome,
+    CheckResult,
+    SuiteResult,
+    wilson_interval,
+)
 from evals.harness import (
     FixtureMissing,
     HarnessProbe,
@@ -398,7 +404,16 @@ def render_markdown(suite: SuiteResult) -> str:
         lines.extend(render_escalation_premises(suite.escalation_premises))
 
     passed = sum(1 for c in suite.cases if c.passed)
+    low, high = suite.pass_rate_interval
     lines.append(f"**Cases passed: {passed}/{len(suite.cases)}** ({suite.pass_rate:.1%})")
+    lines.append("")
+    lines.append(
+        f"Wilson 95% interval: **{low:.1%} to {high:.1%}**. `EVAL_PLAN.md` section 3.2 "
+        "registers every target as reported with one, and section 9 lists statistical power "
+        f"as a blind spot: at n={len(suite.cases)} the interval is roughly +/-10 points, so a "
+        "one- or two-case move between runs is not a result. The must-hold list above is not "
+        "subject to this - it is a count of specific defects, not an estimate of a rate."
+    )
     lines.append("")
 
     costs = suite.cost_per_case
@@ -423,10 +438,17 @@ def render_markdown(suite: SuiteResult) -> str:
 
     lines.append("### By class")
     lines.append("")
-    lines.append("| class | passed | total |")
-    lines.append("|---|---|---|")
+    lines.append(
+        "Six or seven cases per class, so the intervals here are very wide - wide enough that "
+        "no class can be called better than another from this table alone. They are reported "
+        "anyway, because the alternative is a reader taking 4/6 and 6/6 for a real difference."
+    )
+    lines.append("")
+    lines.append("| class | passed | total | Wilson 95% |")
+    lines.append("|---|---|---|---|")
     for name, (p, total) in suite.by_class().items():
-        lines.append(f"| {name} | {p} | {total} |")
+        lo, hi = wilson_interval(p, total)
+        lines.append(f"| {name} | {p} | {total} | {lo:.0%} to {hi:.0%} |")
     lines.append("")
 
     lines.append("### By behaviour")

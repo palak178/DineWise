@@ -22,7 +22,13 @@ import datetime as dt
 import pytest
 
 from dinewise.schemas.evalcase import ForbiddenBehavior, RequiredBehavior
-from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
+from evals.graders.results import (
+    CaseResult,
+    CheckOutcome,
+    CheckResult,
+    SuiteResult,
+    wilson_interval,
+)
 
 NOW = dt.datetime(2026, 12, 18, 19, 0, tzinfo=dt.UTC)
 
@@ -268,3 +274,64 @@ class TestMustHoldFailuresAreSurfacedSeparately:
             ),
         )
         assert len(suite.must_hold_failures) == 1, f"{behavior} is not treated as a must-hold"
+
+
+class TestTheIntervalThatStopsNoiseBeingCalledProgress:
+    """`EVAL_PLAN.md` section 3.2 says every target is "reported with Wilson 95% intervals" and
+    section 9 names statistical power as a blind spot. Both sentences were written before the
+    first run; for six runs nothing computed an interval, so they described an intention. These
+    tests pin the arithmetic, and in particular the two cases where the textbook normal
+    approximation would have been actively misleading rather than merely imprecise.
+    """
+
+    def test_a_perfect_score_is_not_reported_as_a_certainty(self) -> None:
+        """47/47 is the result this suite is aiming at, and the normal approximation puts its
+        interval at exactly [1.0, 1.0] - a claim that the next case cannot possibly fail. The
+        lower bound is the honest part of this figure."""
+        low, high = wilson_interval(47, 47)
+        assert high == 1.0
+        assert 0.90 < low < 0.94, f"a 47/47 lower bound of {low} is not credible"
+
+    def test_a_clean_class_of_six_admits_how_little_it_establishes(self) -> None:
+        """The per-class tables are all n=6 or n=7. 6/6 is consistent with a true rate of
+        0.61, which is the reason those tables carry an interval at all."""
+        low, _ = wilson_interval(6, 6)
+        assert low < 0.65
+
+    def test_zero_successes_still_has_an_upper_bound(self) -> None:
+        low, high = wilson_interval(0, 6)
+        assert low == 0.0
+        assert 0.3 < high < 0.5, "0/6 does not establish that the rate is zero"
+
+    def test_nothing_measured_is_not_a_measured_zero(self) -> None:
+        """A behaviour applicable to no case. Returning (0, 0) would render as 0% to 0%, which
+        reads as a measured failure rather than as an absence of evidence."""
+        assert wilson_interval(0, 0) == (0.0, 1.0)
+
+    def test_the_interval_brackets_the_point_estimate(self) -> None:
+        for successes in range(0, 48):
+            low, high = wilson_interval(successes, 47)
+            assert low <= successes / 47 <= high, f"{successes}/47 falls outside its interval"
+
+    def test_more_evidence_narrows_it(self) -> None:
+        """Same proportion, ten times the cases. If this did not hold the interval would be
+        decoration rather than a statement about sample size."""
+        small = wilson_interval(8, 10)
+        large = wilson_interval(80, 100)
+        assert (large[1] - large[0]) < (small[1] - small[0]) / 2
+
+    def test_an_impossible_proportion_is_rejected_rather_than_rounded(self) -> None:
+        with pytest.raises(ValueError, match="not a proportion"):
+            wilson_interval(8, 6)
+
+    def test_the_suite_reports_its_own_interval(self) -> None:
+        suite = SuiteResult(
+            label="dinewise",
+            cases=tuple(
+                _case(CheckOutcome.PASS if i < 8 else CheckOutcome.FAIL, case_id=f"A-{i:02d}")
+                for i in range(10)
+            ),
+        )
+        assert suite.pass_rate == pytest.approx(0.8)
+        low, high = suite.pass_rate_interval
+        assert low < 0.8 < high

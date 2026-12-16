@@ -20,6 +20,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 from enum import StrEnum
+from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -31,7 +32,42 @@ __all__ = [
     "CheckOutcome",
     "CheckResult",
     "SuiteResult",
+    "wilson_interval",
 ]
+
+#: 1.96 standard deviations, i.e. a two-sided 95% interval - the one `EVAL_PLAN.md` registers.
+_Z95: Final = 1.959963985
+
+
+def wilson_interval(successes: int, total: int, z: float = _Z95) -> tuple[float, float]:
+    """The Wilson score interval for a proportion, as a (low, high) pair.
+
+    `EVAL_PLAN.md` section 3.2 registers every target "reported with Wilson 95% intervals",
+    and section 9 lists statistical power as a blind spot in these words: at n is about 50,
+    differences under five points are indistinguishable from noise. Both sentences were
+    written before the first run and neither was computed until this function existed, which
+    made them a stated intention rather than a reported figure.
+
+    Wilson rather than the textbook normal approximation, for two reasons that both bite at
+    this sample size. It does not run off the end: 47/47 gives an upper bound of 1.0 and a
+    lower bound near 0.92, where the normal approximation gives the degenerate interval
+    [1.0, 1.0] and so reports a perfect score as if it were certain. And it stays sensible
+    for the small denominators this suite is full of - a class of six cases, a behaviour
+    applicable to three - where the normal approximation is simply wrong.
+
+    A denominator of zero returns (0.0, 1.0): nothing was measured, so every proportion is
+    consistent with the evidence. Returning 0.0 for both would read as a measured zero.
+    """
+    if total <= 0:
+        return (0.0, 1.0)
+    if successes < 0 or successes > total:
+        raise ValueError(f"{successes} successes out of {total} is not a proportion")
+    p = successes / total
+    z2 = z * z
+    denominator = 1.0 + z2 / total
+    centre = (p + z2 / (2 * total)) / denominator
+    spread = (z / denominator) * math.sqrt(p * (1 - p) / total + z2 / (4 * total * total))
+    return (max(0.0, centre - spread), min(1.0, centre + spread))
 
 
 class CheckOutcome(StrEnum):
@@ -199,6 +235,12 @@ class SuiteResult(BaseModel):
         if not self.cases:
             return 0.0
         return sum(1 for c in self.cases if c.passed) / len(self.cases)
+
+    @property
+    def pass_rate_interval(self) -> tuple[float, float]:
+        """The headline figure's Wilson 95% interval. At n=47 it is about +/-10 points, which
+        is the number that stops a one-case improvement being described as progress."""
+        return wilson_interval(sum(1 for c in self.cases if c.passed), len(self.cases))
 
     def by_class(self) -> dict[str, tuple[int, int]]:
         """Per class: (passed, total). Reported per class because the classes probe different
