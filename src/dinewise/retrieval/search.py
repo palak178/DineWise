@@ -30,6 +30,7 @@ from sqlalchemy import select
 
 from dinewise.db.models import RestaurantRow
 from dinewise.kb.hours import OpenStatus, is_open_at
+from dinewise.prose import agree, plural
 from dinewise.retrieval.filters import FilterSpec, build_filter_query, describe_filters
 from dinewise.retrieval.fuse import FusedCandidate, fuse_ranks, rerank
 from dinewise.retrieval.lexical import build_lexical_query, compose_query_text
@@ -224,7 +225,7 @@ def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.dateti
         gaps.append(
             Gap(
                 kind=GapKind.HOURS_UNKNOWN,
-                detail=f"no opening hours on file for {len(unknown)} candidate(s)",
+                detail=f"no opening hours on file for {plural(len(unknown), 'candidate')}",
                 restaurant_ids=tuple(unknown),
             )
         )
@@ -233,7 +234,8 @@ def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.dateti
             Gap(
                 kind=GapKind.HOURS_STALE,
                 detail=(
-                    f"hours older than {HOURS_TTL_DAYS} days for {len(stale)} candidate(s); "
+                    f"hours older than {HOURS_TTL_DAYS} days for "
+                    f"{plural(len(stale), 'candidate')}; "
                     "menus and hours change faster than our snapshot"
                 ),
                 restaurant_ids=tuple(stale),
@@ -244,8 +246,9 @@ def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.dateti
             Gap(
                 kind=GapKind.HOURS_NOT_AUTHORITATIVE,
                 detail=(
-                    f"stored hours only partly parsed for {len(not_authoritative)} "
-                    "candidate(s), so they cannot establish open/closed"
+                    f"stored hours only partly parsed for "
+                    f"{plural(len(not_authoritative), 'candidate')}, "
+                    "so they cannot establish open/closed"
                 ),
                 restaurant_ids=tuple(not_authoritative),
             )
@@ -256,7 +259,7 @@ def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.dateti
                 kind=GapKind.PUBLIC_HOLIDAY,
                 detail=(
                     f"{when.date().isoformat()} is a public holiday and "
-                    f"{len(holiday)} candidate(s) publish no holiday override; weekly hours "
+                    f"{plural(len(holiday), 'candidate')} publish no holiday override; weekly hours "
                     "do not govern it"
                 ),
                 restaurant_ids=tuple(holiday),
@@ -291,8 +294,9 @@ def _dietary_gaps(rows: Sequence[RestaurantRow], needs: Sequence[DietaryNeed]) -
                     kind=GapKind.ALLERGY_UNVERIFIED,
                     detail=(
                         f"{need.kind.value} is declared as an allergy and "
-                        f"{len(missing)} of {len(rows)} candidate(s) have no verified "
-                        "first-party statement; inference is not acceptable for an allergy"
+                        f"{len(missing)} of {plural(len(rows), 'candidate')} "
+                        f"{agree(len(missing), 'has', 'have')} no verified first-party "
+                        "statement; inference is not acceptable for an allergy"
                     ),
                     restaurant_ids=tuple(missing),
                 )
@@ -395,7 +399,8 @@ async def search(
             Gap(
                 kind=GapKind.TOO_FEW_CANDIDATES,
                 detail=(
-                    f"only {len(filtered_ids)} stored candidate(s) survive the hard filters, "
+                    f"only {plural(len(filtered_ids), 'stored candidate')} "
+                    f"{agree(len(filtered_ids), 'survives', 'survive')} the hard filters, "
                     f"below the minimum of {MIN_CANDIDATES} needed to pick three and a "
                     "fallback"
                 ),
@@ -410,8 +415,10 @@ async def search(
             Gap(
                 kind=GapKind.THIN_COVERAGE,
                 detail=(
-                    f"{len(thin)} candidate(s) are in a neighborhood the knowledge base covers "
-                    "thinly, so the stored set is unlikely to be the whole picture"
+                    f"{plural(len(thin), 'candidate')} "
+                    f"{agree(len(thin), 'is', 'are')} in a neighborhood the knowledge "
+                    "base covers thinly, so the stored set is unlikely to be the whole "
+                    "picture"
                 ),
                 restaurant_ids=tuple(thin),
             )

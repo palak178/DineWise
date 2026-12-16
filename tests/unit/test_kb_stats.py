@@ -273,3 +273,65 @@ class TestRender:
         counts without the rule invites reading a `likely` count as reassurance."""
         out = render(summarize([], snapshot_at=SNAPSHOT_AT), dietary=DietaryEvidence())
         assert "never can" in out
+
+
+class TestTheHonestySurfaceCarriesBothEvidenceTiers:
+    """`KBStats` calls itself the coverage honesty surface, so what it omits matters.
+
+    Two additions, each answering a question the earlier shape could not:
+
+    * **`snapshot_id`.** An eval result citing coverage has to be traceable to one version of
+      the data. `snapshot_at` is a timestamp, not an identity - two builds a second apart are
+      indistinguishable by it, and a reader cannot join it back to a `kb_snapshots` row.
+    * **`dietary_counts_by_level`.** "Zero verified" and "zero verified but forty inferred"
+      describe very different knowledge bases, and only the second suggests the crawl is
+      working at all. A reader seeing only the verified counts cannot tell a thin evidence
+      layer from a broken pipeline - and those call for opposite responses.
+    """
+
+    def test_the_snapshot_id_reaches_the_contract(self) -> None:
+        stats = summarize([row()], snapshot_at=SNAPSHOT_AT, snapshot_id=5)
+        assert stats.snapshot_id == 5
+
+    def test_an_unstamped_build_reports_no_snapshot_id_rather_than_a_fake_one(self) -> None:
+        """Rows can exist without a `kb_snapshots` row. Inventing an id would make an
+        unreproducible measurement look reproducible."""
+        assert summarize([row()], snapshot_at=SNAPSHOT_AT).snapshot_id is None
+
+    def test_counts_by_level_separate_verified_from_inferred(self) -> None:
+        rows = [
+            row("osm:node:1", dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),)),
+            row("osm:node:2", dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.LIKELY),)),
+            row("osm:node:3", dietary=(_dietary(DietKind.HALAL, EvidenceLevel.LIKELY),)),
+        ]
+        stats = summarize(rows, snapshot_at=SNAPSHOT_AT)
+        assert stats.dietary_verified_counts["gluten_free"] == 1
+        assert stats.dietary_counts_by_level["verified"] == 1
+        assert stats.dietary_counts_by_level["likely"] == 2
+
+    def test_a_knowledge_base_with_inferred_but_no_verified_evidence_is_distinguishable(
+        self,
+    ) -> None:
+        """The case the old shape could not express, and the one that matters most to someone
+        with an allergy: plenty of inferred signal, nothing that may actually answer them."""
+        rows = [row("osm:node:1", dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.LIKELY),))]
+        stats = summarize(rows, snapshot_at=SNAPSHOT_AT)
+        assert stats.dietary_verified_counts["gluten_free"] == 0
+        assert stats.dietary_counts_by_level["likely"] == 1
+
+    def test_the_two_views_are_consistent_with_each_other(self) -> None:
+        """Computed from one pass over the rows, so they cannot disagree. Two independent
+        counts of the same thing eventually do."""
+        rows = [
+            row(
+                "osm:node:1",
+                dietary=(
+                    _dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),
+                    _dietary(DietKind.HALAL, EvidenceLevel.VERIFIED),
+                ),
+            ),
+            row("osm:node:2", dietary=(_dietary(DietKind.VEGAN, EvidenceLevel.LIKELY),)),
+        ]
+        stats = summarize(rows, snapshot_at=SNAPSHOT_AT)
+        assert sum(stats.dietary_verified_counts.values()) == 2
+        assert stats.dietary_counts_by_level["verified"] == 2

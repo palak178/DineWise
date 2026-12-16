@@ -42,7 +42,19 @@ CITATION_REF_RE = re.compile(r"\[(c\d+)\]")
 
 # A deliberately strict phone pattern: any digit run long enough to be dialled. The point is
 # to catch a fabricated number, so false positives are cheap and false negatives are not.
-_PHONE_RE = re.compile(r"(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}")
+#
+# The lookarounds are not cosmetic. Without them this matched `13822192183` - an OpenStreetMap
+# node id - inside the text `[restaurants: osm:node:13822192183]`, and six cases of a full eval
+# run failed the brief's own verifiable-contact check for a fabrication that had not happened.
+# An eleven-digit id satisfies `1` + three + three + four *exactly*, so a digit-only lookaround
+# does not save you: the `:` is what distinguishes an identifier from a number someone could
+# dial. A phone number in prose is preceded by whitespace, an opening bracket, or nothing.
+#
+# The real fix was upstream - internal ids no longer reach user-facing prose at all. This stays
+# as the second line, because "false positives are cheap" stops being true the moment one of
+# them fails a graded run: a grader that cries wolf is a grader that gets ignored, which is
+# how a real fabrication would eventually get through.
+_PHONE_RE = re.compile(r"(?<![\d:/])(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4}(?!\d)")
 _URL_RE = re.compile(r"https?://[^\s<>\")\]]+")
 _TIME_RE = re.compile(r"\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\b(?:1[0-2]|[1-9])\s?(?:am|pm)\b", re.I)
 

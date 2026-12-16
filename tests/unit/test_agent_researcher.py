@@ -345,3 +345,86 @@ class TestDegradation:
         state = await research_node(_escalated(), _deps(tmp_path, model))
         assert state.findings is not None and len(state.findings.claims) == 1
         assert len(model.calls) == 2
+
+
+class TestInternalIdsDoNotReachUserFacingProse:
+    """Regression for six failed cases in the first full 46-case run.
+
+    The chain: `_gap_brief` wrote `[restaurants: osm:node:13822192183]` into the researcher's
+    instructions; the model, asked to report every gap it could not close, copied the line
+    back into `unresolved`; `agents/verifier.py:_unresolved_items` lifts each `unresolved`
+    string straight into a `could_not_verify.why` that a diner reads; and the eleven-digit
+    OSM node id then satisfied the phone pattern in `safety/citations.py`, failing the
+    brief's own verifiable-contact check for a fabrication that had not happened.
+
+    Two fixes, tested separately because either alone leaves the other path open: the brief
+    no longer puts ids in the model's mouth, and the findings are scrubbed on the way out.
+    """
+
+    async def test_the_gap_brief_names_restaurants_rather_than_ids(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(FINDINGS)
+        await research_node(_escalated(), _deps(tmp_path, model))
+        prompt = "\n".join(model.prompts)
+        assert "Test Taqueria" in prompt
+        assert "osm:node:1" in prompt, "the candidate block still carries ids, for attribution"
+        assert "[restaurants: osm:node:1]" not in prompt
+
+    async def test_an_echoed_id_is_scrubbed_out_of_unresolved(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The backstop. Even with ids out of the brief, the model can copy one from the
+        candidate block, so the output boundary is guarded too."""
+        _patch_rows(monkeypatch, row())
+        echoed = json.dumps(
+            {
+                "claims": [],
+                "unresolved": [
+                    "(thin_coverage) 1 candidate is in a neighborhood the knowledge base "
+                    "covers thinly [restaurants: osm:node:1]"
+                ],
+            }
+        )
+        state = await research_node(_escalated(), _deps(tmp_path, model=ScriptedModel(echoed)))
+        assert state.findings is not None
+        (unresolved,) = state.findings.unresolved
+        assert "osm:node:1" not in unresolved
+        assert "(thin_coverage)" not in unresolved
+        assert "covers thinly" in unresolved, "the diner still learns what could not be checked"
+        assert unresolved.endswith("(Test Taqueria)"), "the id resolved to a name, not a hole"
+
+    async def test_an_unknown_id_is_redacted_rather_than_passed_through(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """An id that maps to no shortlisted row cannot become a name. It is removed: an
+        unresolvable row key tells a diner nothing and told the grader something false."""
+        _patch_rows(monkeypatch, row())
+        echoed = json.dumps({"claims": [], "unresolved": ["no hours for osm:node:13822192183"]})
+        state = await research_node(_escalated(), _deps(tmp_path, model=ScriptedModel(echoed)))
+        assert state.findings is not None
+        (unresolved,) = state.findings.unresolved
+        assert "13822192183" not in unresolved
+        assert "no hours" in unresolved
+
+    async def test_an_unresolved_line_that_was_only_scaffolding_is_dropped(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """An empty `could_not_verify` entry tells a diner something is wrong without saying
+        what, which is worse than no entry at all."""
+        _patch_rows(monkeypatch, row())
+        echoed = json.dumps(
+            {"claims": [], "unresolved": ["(hours_unknown) [restaurants: osm:node:9]"]}
+        )
+        state = await research_node(_escalated(), _deps(tmp_path, model=ScriptedModel(echoed)))
+        assert state.findings is not None
+        assert state.findings.unresolved == ()
+
+    async def test_an_honest_unresolved_line_is_left_alone(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The failing half. A scrub that mangled ordinary prose would be worse than the leak
+        it fixes, because this text is the product's honesty surface."""
+        _patch_rows(monkeypatch, row())
+        state = await research_node(
+            _escalated(), _deps(tmp_path, model=ScriptedModel(EMPTY_FINDINGS))
+        )
+        assert state.findings is not None
+        assert state.findings.unresolved == ("no gluten-free statement found",)

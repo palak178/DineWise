@@ -275,6 +275,7 @@ def summarize(
     rows: Sequence[RestaurantRow],
     *,
     snapshot_at: dt.datetime,
+    snapshot_id: int | None = None,
     targets: Sequence[str] = (),
 ) -> KBStats:
     """Build the HTTP contract's stats object from fetched rows.
@@ -285,8 +286,10 @@ def summarize(
     """
     if snapshot_at.tzinfo is None:
         raise ValueError("snapshot_at must be timezone-aware")
+    evidence = dietary_evidence(rows)
     return KBStats(
         snapshot_at=snapshot_at,
+        snapshot_id=snapshot_id,
         total_restaurants=len(rows),
         by_neighborhood=counts_by_neighborhood(rows, targets),
         coverage_tier=coverage_tier_by_neighborhood(rows, targets),
@@ -298,8 +301,9 @@ def summarize(
         # omitting the key is how it stops being visible.
         dietary_verified_counts={
             kind: cells[EvidenceLevel.VERIFIED.value]
-            for kind, cells in dietary_evidence(rows).by_kind_and_level.items()
+            for kind, cells in evidence.by_kind_and_level.items()
         },
+        dietary_counts_by_level=dict(evidence.by_level),
     )
 
 
@@ -368,6 +372,7 @@ async def collect_stats(session: AsyncSession) -> KBStats:
     return summarize(
         rows,
         snapshot_at=snapshot.snapshot_at,
+        snapshot_id=snapshot.snapshot_id,
         targets=load_neighborhood_config().slugs,
     )
 

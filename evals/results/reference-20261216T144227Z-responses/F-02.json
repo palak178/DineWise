@@ -1,0 +1,70 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no stored restaurant satisfies the hard filters: neighborhood in ['mission']; cuisine overlaps ['seafood']; style ['casual'] is NOT filtered - a preference, not a hard constraint; it ranks candidates instead; price_band in [2, 3] or unknown (unknown is kept, not excluded); seats 4 unless the venue states a smaller maximum (silence is kept); allergy shellfish_free: NOT filtered in SQL - resolved per candidate by the evidence ladder, so 'nobody has published a statement' can be reported rather than silently excluded"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-22T09:30:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-22T09:30:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:05:20.025341Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T15:05:29.654482Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "seafood"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy - shared fryers and shellfish stock are the worry",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-27T18:30:00-08:00"
+  },
+  "run_id": "eval_6fa7459e1c15",
+  "started_at": "2026-12-16T15:05:20.029506Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_699c0c5d8b96"
+}

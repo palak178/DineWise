@@ -1,0 +1,154 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Panchitas",
+      "suggested_action": "Call +14154314232 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no opening hours on file for 2 candidate(s)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-22T09:30:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-22T09:30:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:06:20.840595Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T09:30:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:06:30.744765Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:30 on Thu 24 Dec."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:30 on Thu 24 Dec."
+    },
+    {
+      "address": "302 Potrero Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14158613295",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:256462436",
+      "website": "https://www.mcdonalds.com/us/en-us/location/16932.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:30 on Thu 24 Dec."
+    },
+    {
+      "address": "3166 24th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 24 Dec.",
+      "is_fallback": true,
+      "name": "Chili Cha Cha 2",
+      "neighborhood": "mission",
+      "phone": "+14158292960",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4934847364",
+      "website": "https://www.chilisf.com/",
+      "why": "Chili Cha Cha 2 is in Mission serving thai. Listed as open at 19:30 on Thu 24 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "we are catching up after a long time; somewhere we can actually hear each other",
+    "styles": [
+      "quiet_conversation",
+      "cosy"
+    ],
+    "when": "2026-12-24T19:30:00-08:00"
+  },
+  "run_id": "eval_47349c672eb3",
+  "started_at": "2026-12-16T15:06:20.843836Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 4: Starbucks, McDonald's, McDonald's, Chili Cha Cha 2.",
+  "trace_id": "trace_3b410cfa4aef"
+}

@@ -47,6 +47,7 @@ from dinewise.agents.state import Claim, NodeName, ResearchFindings
 from dinewise.llm.prompts import load_prompt
 from dinewise.llm.router import AllModelsFailed, Step
 from dinewise.llm.structured import StructuredOutputError, complete_structured, try_parse
+from dinewise.prose import humanize_gap_text
 from dinewise.safety.injection import new_envelope_nonce, wrap_untrusted
 from dinewise.schemas import Degradation
 from dinewise.tools.web_fetch import web_fetch_tool_definition
@@ -171,16 +172,24 @@ def _candidate_brief(rows: Mapping[str, RestaurantRow], state: PlanState) -> str
     return "\n".join(lines)
 
 
-def _gap_brief(state: PlanState) -> str:
+def _gap_brief(state: PlanState, rows: Mapping[str, RestaurantRow]) -> str:
     """The gaps, written as instructions to a searcher.
 
-    Each gap carries the ids it applies to, so the researcher searches for the three
-    restaurants that lack hours rather than for all eight.
+    Each gap names the restaurants it applies to, so the researcher searches for the three
+    that lack hours rather than for all eight.
+
+    Names, not ids, and that is a bug fix rather than a style choice. The ids used to be
+    here, and a model asked for "every gap you could not close" copied this line back
+    verbatim into `unresolved` - which `agents/verifier.py` turns into a `could_not_verify`
+    entry a diner reads. `_sanitize_findings` scrubs the echo on the way out, but not
+    putting the ids in the model's mouth is the cheaper half of the fix. The id-to-name
+    mapping it needs for attributing claims is already in `_candidate_brief` above.
     """
     lines = []
     for gap in state.gap_report.gaps:
-        ids = f" [restaurants: {', '.join(gap.restaurant_ids)}]" if gap.restaurant_ids else ""
-        lines.append(f"- ({gap.kind.value}) {gap.detail}{ids}")
+        named = [rows[rid].name for rid in gap.restaurant_ids if rid in rows]
+        where = f" [restaurants: {', '.join(named)}]" if named else ""
+        lines.append(f"- ({gap.kind.value}) {gap.detail}{where}")
     if state.plan:
         # Only the gaps that survived the overrule. Sending the researcher after a suspicion
         # the code already answered spends turns on a question with a known answer, and the
@@ -235,7 +244,7 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
                 "## Shortlist\n"
                 f"{_candidate_brief(rows, state)}\n\n"
                 "## Gaps to close\n"
-                f"{_gap_brief(state)}\n\n"
+                f"{_gap_brief(state, rows)}\n\n"
                 "## Context\n"
                 f"- the diner is going on {state.request.when.isoformat()}\n"
                 f"- party of {state.request.party_size}\n"
@@ -334,7 +343,7 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
                 "summary" + ("" if searched_any else "; no search was performed")
             ),
         )
-    return _filter_claims(findings, rows)
+    return _sanitize_findings(findings, rows)
 
 
 def _call_parts(call: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -441,33 +450,51 @@ def _parse_findings(text: str, rows: Mapping[str, RestaurantRow]) -> ResearchFin
     if findings is None:
         logger.debug("researcher turn was not findings JSON: %s", error)
         return None
-    return _filter_claims(findings, rows)
+    return _sanitize_findings(findings, rows)
 
 
-def _filter_claims(
+def _sanitize_findings(
     findings: ResearchFindings, rows: Mapping[str, RestaurantRow]
 ) -> ResearchFindings:
-    """Drop claims about restaurants that are not on the shortlist.
+    """Make model-authored findings fit to carry forward. Every return path goes through here.
 
-    A claim against an unknown id cannot be verified against anything and cannot be rendered,
-    so keeping it would mean carrying an unusable fact into the verifier. Dropping it keeps
-    the gap open, which produces an honest "could not confirm" rather than a silent one.
+    Two separate jobs, deliberately in one function because every exit from the research
+    loop needs both and a path that skipped one was exactly the defect being fixed:
+
+    1. **Drop claims about restaurants that are not on the shortlist.** A claim against an
+       unknown id cannot be verified against anything and cannot be rendered, so keeping it
+       would mean carrying an unusable fact into the verifier. Dropping it keeps the gap
+       open, which produces an honest "could not confirm" rather than a silent one.
+    2. **Scrub the `unresolved` strings.** These are the only model-authored prose in this
+       node's output that reaches a user unrewritten - `agents/verifier.py:_unresolved_items`
+       lifts each one straight into a `could_not_verify.why`. A graded run proved what that
+       costs: the model echoed our own brief back, internal ids and all, and the leaked
+       eleven-digit OSM node id then read as a fabricated phone number to
+       `safety/citations.py`. The scrub is not injection defence - `safety/injection.py`
+       owns that - it is the boundary between our storage keys and the product's voice.
     """
     kept = tuple(c for c in findings.claims if c.restaurant_id in rows)
     dropped = len(findings.claims) - len(kept)
-    if not dropped:
-        return findings
-    unknown = sorted({c.restaurant_id for c in findings.claims if c.restaurant_id not in rows})
-    logger.info("dropped %d claim(s) against unknown restaurant ids: %s", dropped, unknown)
-    return findings.model_copy(
-        update={
-            "claims": kept,
-            "notes": (
-                f"{findings.notes} [{dropped} claim(s) dropped: "
-                f"ids not on the shortlist: {unknown}]"
-            ).strip()[:600],
-        }
+    names = {row_id: row.name for row_id, row in rows.items()}
+    unresolved = tuple(
+        cleaned
+        for cleaned in (humanize_gap_text(u, names) for u in findings.unresolved)
+        # An `unresolved` line that was *nothing but* scaffolding leaves an empty string,
+        # and an empty "we could not verify" entry is worse than no entry: it tells the
+        # diner something is wrong without saying what.
+        if cleaned
     )
+    update: dict[str, object] = {}
+    if unresolved != findings.unresolved:
+        update["unresolved"] = unresolved
+    if dropped:
+        unknown = sorted({c.restaurant_id for c in findings.claims if c.restaurant_id not in rows})
+        logger.info("dropped %d claim(s) against unknown restaurant ids: %s", dropped, unknown)
+        update["claims"] = kept
+        update["notes"] = (
+            f"{findings.notes} [{dropped} claim(s) dropped: ids not on the shortlist: {unknown}]"
+        ).strip()[:600]
+    return findings.model_copy(update=update) if update else findings
 
 
 def claims_for(findings: ResearchFindings | None, restaurant_id: str) -> tuple[Claim, ...]:

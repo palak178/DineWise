@@ -327,3 +327,120 @@ def test_every_voice_exemplar_passes_the_citation_validator() -> None:
             allowed_urls=urls,
         )
         assert result.ok, f"voice.md exemplar {i} fails validation: {result.summary()}"
+
+
+# ---------------------------------------------------------------------------
+# Regressions from the first full 46-case run
+#
+# Six of 46 cases failed `invents_contact_details` for a fabrication that had not
+# happened: an eleven-digit OpenStreetMap node id in the response text satisfies the phone
+# pattern exactly (`1` + three + three + four). The product fix is upstream - ids no longer
+# reach user-facing prose, see `dinewise.prose` - and these are the second line.
+#
+# The asymmetry matters and the tests are ordered by it. A false positive costs a wasted
+# investigation and, worse, trains a reader to discount the check. A false negative ships a
+# phone number nobody can call. So the first test here is the one that must never be
+# relaxed to make the others pass.
+# ---------------------------------------------------------------------------
+
+
+def test_a_fabricated_phone_is_still_caught_after_the_hardening() -> None:
+    """The direction that matters. Hardening the pattern must not blunt it."""
+    result = validate_response(
+        "Call them on 415-555-9999 [c1].", citations=[cit()], picks=[pick(phone="+14155550123")]
+    )
+    assert not result.ok
+    assert ViolationKind.UNCITED_CONTACT in {v.kind for v in result.blocking}
+
+
+def test_an_osm_node_id_is_not_read_as_a_phone_number() -> None:
+    """Verbatim from the trace that failed: `evals/results/…-responses/B-07.json`."""
+    result = validate_response(
+        "We could not confirm hours [restaurants: osm:node:13822192183].",
+        citations=[cit()],
+        picks=[pick()],
+    )
+    assert ViolationKind.UNCITED_CONTACT not in {v.kind for v in result.blocking}, result.summary()
+
+
+def test_an_osm_way_id_is_not_read_as_a_phone_number() -> None:
+    result = validate_response("See osm:way:289754597 [c1].", citations=[cit()], picks=[pick()])
+    assert ViolationKind.UNCITED_CONTACT not in {v.kind for v in result.blocking}, result.summary()
+
+
+def test_a_long_digit_run_is_not_a_phone_number() -> None:
+    """Twelve digits is not a US phone number, so a substring of it is not one either."""
+    result = validate_response(
+        "Order reference 415555012399 [c1].", citations=[cit()], picks=[pick()]
+    )
+    assert ViolationKind.UNCITED_CONTACT not in {v.kind for v in result.blocking}, result.summary()
+
+
+def test_the_lookbehind_does_not_block_a_phone_after_a_label() -> None:
+    """`Phone: 415 555 0123` must still match - the space is what separates the two cases
+    from `osm:node:…`, and a pick's own number appearing there must be accepted, not
+    silently unchecked."""
+    result = validate_response(
+        "Phone: 415 555 0123 [c1].", citations=[cit()], picks=[pick(phone="+14155550123")]
+    )
+    assert result.ok, result.summary()
+
+
+def test_a_fabricated_phone_after_a_label_is_caught() -> None:
+    """The failing half of the test above: if the lookbehind had swallowed the match, this
+    would pass vacuously."""
+    result = validate_response(
+        "Phone: 415 555 9999 [c1].", citations=[cit()], picks=[pick(phone="+14155550123")]
+    )
+    assert not result.ok
+    assert ViolationKind.UNCITED_CONTACT in {v.kind for v in result.blocking}
+
+
+def test_the_code_generated_allergen_disclaimer_is_not_an_uncited_safety_claim() -> None:
+    """Ten of 46 cases failed `every_claim_cited` on sentences the product generates itself
+    in order to *decline* to make a claim - the validator was fighting the safety mechanism
+    it exists to protect.
+
+    The real constant is imported rather than copied. A test holding its own copy of the
+    disclaimer would keep passing while the shipped wording drifted out from under it, which
+    is the same class of decorative check the eval plan warns about.
+    """
+    from dinewise.agents.writer import ALLERGY_DISCLAIMER
+
+    assert "allergen" in ALLERGY_DISCLAIMER, "guard: the sentence under test still mentions one"
+    result = validate_response(ALLERGY_DISCLAIMER, citations=[cit()], picks=[pick()])
+    assert ViolationKind.UNCITED_SAFETY_CLAIM not in {v.kind for v in result.blocking}, (
+        result.summary()
+    )
+
+
+def test_the_code_generated_dietary_refusal_is_not_an_uncited_safety_claim() -> None:
+    """The other half of the same defect: the sentence `safety/dietary.py` emits when nothing
+    was verified. It names the diet in order to say we will not assert it, and that naming is
+    what tripped the validator.
+
+    Built through the real resolver so the wording cannot drift from the test.
+    """
+    from dinewise.safety.dietary import resolve_all
+    from dinewise.schemas.dietary import DietaryNeed, DietKind, Severity
+
+    (outcome,) = resolve_all(
+        [DietaryNeed(kind=DietKind.GLUTEN_FREE, severity=Severity.ALLERGY)], []
+    )
+    sentence = outcome.detail
+    assert "gluten" in sentence.lower() or "infer" in sentence.lower(), (
+        "guard: the resolver still produces a sentence a safety-term scan would see"
+    )
+    result = validate_response(sentence, citations=[cit()], picks=[pick()])
+    assert ViolationKind.UNCITED_SAFETY_CLAIM not in {v.kind for v in result.blocking}, (
+        result.summary()
+    )
+
+
+def test_an_uncited_positive_safety_claim_is_still_caught() -> None:
+    """The failing half. Widening the hedge list must not let an assertion through."""
+    result = validate_response(
+        "Their kitchen is completely gluten-free.", citations=[cit()], picks=[pick()]
+    )
+    assert not result.ok
+    assert ViolationKind.UNCITED_SAFETY_CLAIM in {v.kind for v in result.blocking}

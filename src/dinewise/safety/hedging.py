@@ -76,6 +76,25 @@ HEDGE_PHRASES: Final[tuple[str, ...]] = (
     "either way",
     "none of",
     "indicative rather than",
+    # "here is what we will not do" - the product's own policy, not a claim about a kitchen.
+    #
+    # Added after a full eval run failed ten cases on `uncited_safety_claim`, every one of
+    # them quoting a sentence **the code itself inserts**: the standing allergen disclaimer in
+    # `agents/writer.py` and the per-need refusal in `safety/dietary.py`. The validator was
+    # flagging the product's own safety boilerplate as an uncited safety claim - a check
+    # fighting the mechanism it exists to protect.
+    #
+    # These are safe to treat as disclaimers because each one is a *negation of claiming*.
+    # There is no way to smuggle a positive safety assertion through "we will not infer"; the
+    # dangerous direction would be exempting first-person sentences generally, and that is
+    # deliberately not done - "we confirmed the kitchen is gluten-free" is first-person, is a
+    # claim, and still needs its citation.
+    "we will not infer",
+    "we do not infer",
+    "will not infer",
+    "we can only repeat",
+    "can only repeat what",
+    "we have not seen",
     # "go and ask them" - the action the product actually wants
     "ask",
     "call",

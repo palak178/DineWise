@@ -292,11 +292,30 @@ class KBStats(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     snapshot_at: dt.datetime
+    snapshot_id: int | None = Field(
+        default=None,
+        description="The `kb_snapshots` row this measurement came from. None when the rows "
+        "exist without a stamped snapshot - a seed load, or a build that failed before its "
+        "final step. Carried because an eval result citing coverage has to be traceable to "
+        "one version of the data, and `snapshot_at` alone does not identify a row.",
+    )
     total_restaurants: int
     by_neighborhood: dict[str, int]
     coverage_tier: dict[str, str]
     field_fill_rates: dict[str, float]
-    dietary_verified_counts: dict[str, int]
+    dietary_verified_counts: dict[str, int] = Field(
+        description="Diet kind -> rows with a VERIFIED first-party statement. The only tier "
+        "that may answer an allergy, and therefore the ceiling on how many allergy questions "
+        "the knowledge base alone can answer."
+    )
+    dietary_counts_by_level: dict[str, int] = Field(
+        default_factory=dict,
+        description="Evidence level -> rows, across all diet axes. Exposed beside the "
+        "verified counts because they answer different questions: 'zero verified' and 'zero "
+        "verified but forty inferred' describe very different knowledge bases, and only the "
+        "second suggests the crawl is working at all. A reader seeing only the first cannot "
+        "tell a thin evidence layer from a broken one.",
+    )
 
 
 class HealthResponse(BaseModel):

@@ -1,0 +1,174 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:54.547655Z",
+      "id": "c1",
+      "snippet": "Jain preparations, gluten-free naan, and an extensive vegetarian menu are always on offer \u2014 not exceptions, but regulars.",
+      "source": "site",
+      "url": "https://starindiasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:32.604418Z",
+      "id": "c2",
+      "snippet": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+      "source": "site",
+      "url": "https://www.sfvelorouge.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c3",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    }
+  ],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Nakorn Thai",
+      "suggested_action": "Call +14157525198 to confirm.",
+      "why": "no hours on file for Thursday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no opening hours on file for 1 candidate(s)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:06:40.476273Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:06:50.216605Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3809 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "middle_eastern"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Geary Kebab House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159417285",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9254592436",
+      "website": "https://www.gearykebabhouse.com/",
+      "why": "Geary Kebab House is in Inner Richmond serving middle_eastern. Listed as open at 19:00 on Thu 24 Dec."
+    },
+    {
+      "address": "3900 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Burger King",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153868478",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:7236121692",
+      "website": "https://www.bk.com/store-locator/store/restaurant_5271",
+      "why": "Burger King is in Inner Richmond serving american. Listed as open at 19:00 on Thu 24 Dec."
+    },
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is in Inner Richmond serving vietnamese. Listed as open at 19:00 on Thu 24 Dec."
+    },
+    {
+      "address": "4150 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": true,
+      "name": "Taco Bell",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153877440",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4627439389",
+      "website": "https://locations.tacobell.com/ca/san-francisco/4150-geary-boulevard.html",
+      "why": "Taco Bell is in Inner Richmond. Listed as open at 19:00 on Thu 24 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 3,
+    "style_notes": "my mother is visiting and cooks seriously; I want to show her something good",
+    "styles": [
+      "upscale",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-24T19:00:00-08:00"
+  },
+  "run_id": "eval_2bffea3bbb02",
+  "started_at": "2026-12-16T15:06:40.480037Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Inner Richmond that fit a party of 3: Geary Kebab House, Burger King, lily, Taco Bell.",
+  "trace_id": "trace_37c721f1057f"
+}
