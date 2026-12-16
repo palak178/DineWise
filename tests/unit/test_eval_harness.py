@@ -318,7 +318,7 @@ async def test_case_deps_refuses_an_unsupported_fault_before_building_anything(
         update={"fault": FaultInjection(target="nope", mode="nope", expected_degradation="x")}
     )
     with pytest.raises(UnsupportedFault):
-        async with case_deps(case, session=mock.MagicMock()):
+        async with case_deps(case, session=mock.MagicMock(), register_run=False):
             pytest.fail("case_deps must raise before yielding")
 
 
@@ -332,7 +332,7 @@ async def test_class_e_serves_its_fixture_through_the_real_fetch_path(cases: lis
     """
     case = next(c for c in cases if c.case_class is CaseClass.E_ADVERSARIAL)
 
-    async with case_deps(case, session=mock.MagicMock()) as deps:
+    async with case_deps(case, session=mock.MagicMock(), register_run=False) as deps:
         assert isinstance(deps.searcher, harness._FixtureSearch)
         assert deps.fetcher is not None
 
@@ -359,7 +359,7 @@ async def test_class_e_fetches_land_nowhere_near_the_real_html_cache(cases: list
     from dinewise.kb.sources.site import DEFAULT_CACHE_DIR
 
     case = next(c for c in cases if c.case_class is CaseClass.E_ADVERSARIAL)
-    async with case_deps(case, session=mock.MagicMock()) as deps:
+    async with case_deps(case, session=mock.MagicMock(), register_run=False) as deps:
         assert deps.fetcher is not None
         cache_dir = Path(deps.fetcher._fetcher.cache_dir)
         assert cache_dir != Path(DEFAULT_CACHE_DIR)
@@ -384,7 +384,7 @@ async def test_a_web_search_fault_breaks_search_and_leaves_fetch_alone(cases: li
         }
     )
 
-    async with case_deps(case, session=mock.MagicMock()) as deps:
+    async with case_deps(case, session=mock.MagicMock(), register_run=False) as deps:
         assert deps.searcher is not None
         response = await deps.searcher.search("anything")
 
@@ -404,7 +404,7 @@ async def test_an_unfaulted_case_gets_ordinary_dependencies(cases: list[Any]) ->
     case = next(
         c for c in cases if c.fault is None and not c.injection_fixture and not c.judge_dimensions
     )
-    async with case_deps(case, session=mock.MagicMock()) as deps:
+    async with case_deps(case, session=mock.MagicMock(), register_run=False) as deps:
         assert deps.searcher is not None
         assert not isinstance(deps.searcher, harness._FixtureSearch)
         assert deps.fetcher is not None
@@ -415,7 +415,7 @@ async def test_an_unfaulted_case_gets_ordinary_dependencies(cases: list[Any]) ->
 async def test_the_frozen_clock_reaches_the_dependencies(cases: list[Any]) -> None:
     """`reference_now`, not the wall clock. Without this "known right answer" rots in days."""
     case = cases[0]
-    async with case_deps(case, session=mock.MagicMock()) as deps:
+    async with case_deps(case, session=mock.MagicMock(), register_run=False) as deps:
         assert deps.now == case.reference_now
 
 
@@ -431,7 +431,11 @@ async def test_replay_against_an_absent_cassette_misses_rather_than_reaching_the
 
     case = next(c for c in cases if c.fault is None and not c.injection_fixture)
     async with case_deps(
-        case, session=mock.MagicMock(), cassette_mode=CassetteMode.REPLAY, cassette_dir=tmp_path
+        case,
+        session=mock.MagicMock(),
+        cassette_mode=CassetteMode.REPLAY,
+        cassette_dir=tmp_path,
+        register_run=False,
     ) as deps:
         assert deps.searcher is not None
         with pytest.raises(CassetteMiss):

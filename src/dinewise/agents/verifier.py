@@ -366,7 +366,46 @@ def _hard_rule_failure(
         if claim.restaurant_id == row.id and claim.field == "closed_permanently":
             return f"reported closed: {claim.value}"
 
+    # Opening hours at the requested time. **Only a definitive CLOSED drops a candidate.**
+    #
+    # This was missing, and eval case A-01 caught it: an ordinary Thursday 19:00 in the
+    # Mission returned La Palma Mexicatessen, whose stored hours say 08:00-17:00 on a
+    # Thursday, and Tio Chilo's Grill, which closes at exactly 19:00. `_hours_note` computed
+    # `OpenStatus.CLOSED` for both and wrote "Listed as closed at 19:00" into the pick - and
+    # then recommended it anyway. The product told a diner to go to a restaurant it knew was
+    # shut, in the same sentence as saying so.
+    #
+    # The mistake is the inverse of the one this codebase is careful about everywhere else.
+    # `_hours_note`'s rule that a candidate is never dropped for *unknown* hours is right:
+    # hiding a restaurant because nobody published its hours tells the diner less than
+    # showing it with the gap named. But CLOSED is not UNKNOWN. One is an absence of evidence
+    # and the other is evidence, and treating them alike here meant the hours check could
+    # never fail - the one hard rule in this function with no power to drop anything.
+    #
+    # A live first-party hours claim takes precedence, because it is fresher than the
+    # snapshot and `_hours_note` already reports it with its URL; stale stored hours must not
+    # veto a page we read today.
+    if row.hours is not None and not _has_live_hours_claim(row, entailed):
+        assessment = is_open_at(HoursRecord.model_validate(row.hours), request.when)
+        if assessment.status is OpenStatus.CLOSED:
+            return f"stored hours say closed at {request.when:%H:%M on %a %d %b}" + (
+                f": {assessment.because}" if assessment.because else ""
+            )
+
     return None
+
+
+def _has_live_hours_claim(row: RestaurantRow, entailed: Sequence[Claim]) -> bool:
+    """Whether the live web produced an entailed hours claim for this restaurant.
+
+    Shared by `_hard_rule_failure` and `_hours_note` so the two cannot disagree about which
+    source won - a candidate dropped on stored hours while its note quoted a live page would
+    be incoherent in the one place a diner is most likely to check.
+    """
+    return any(
+        claim.restaurant_id == row.id and claim.field in {"hours", "holiday_hours"}
+        for claim in entailed
+    )
 
 
 def _hours_note(
@@ -374,9 +413,15 @@ def _hours_note(
 ) -> tuple[str | None, UnverifiedItem | None]:
     """What to say about opening time, and whether it is unverified.
 
-    A candidate is never *dropped* for unknown hours - that would hide the restaurant instead
+    A candidate is never dropped for *unknown* hours - that would hide the restaurant instead
     of telling the diner what is unknown about it. Unverified hours become a note and an entry
     in "what I could not verify", which is the honest shape of the answer.
+
+    A candidate **is** dropped for hours that definitively say closed, and that happens in
+    `_hard_rule_failure`, not here. So the `CLOSED` branch below is reachable only when a
+    live claim overrode the stored row, or when this function is called on a row that was not
+    subject to the hard-rule recheck; it is kept rather than made unreachable, because a note
+    that says "listed as closed" is still the right thing to write if one ever gets here.
     """
     when = state.request.when
     live = [

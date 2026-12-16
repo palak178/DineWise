@@ -12,7 +12,9 @@ and the must-hold section being rendered above the pass rate.
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
+import pathlib
 from typing import TYPE_CHECKING, Any
 from unittest import mock
 
@@ -21,9 +23,17 @@ import pytest
 from dinewise.agents.state import PlanState
 from dinewise.schemas.evalcase import FaultInjection
 from evals.baselines.protocol import RetrievalMode, SystemCapabilities, SystemRun
+from evals.coherence import check_corpus_clock
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
 from evals.loader import load_cases
-from evals.run_eval import exit_code, render_markdown, run_one, run_suite, write_results
+from evals.run_eval import (
+    _amain,
+    exit_code,
+    render_markdown,
+    run_one,
+    run_suite,
+    write_results,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -88,15 +98,27 @@ class ScriptedSystem:
         return SystemRun(system_id=self.system_id, state=state, recorder=deps.recorder)
 
 
+def _passing_case_result(case: EvalCase) -> CaseResult:
+    return CaseResult(
+        case_id=case.id,
+        case_class=case.case_class.value,
+        checks=(CheckResult(behavior="schema_valid", outcome=CheckOutcome.PASS, detail="ok"),),
+    )
+
+
 def _passing_grade(case: EvalCase, *_a: Any, **_k: Any) -> Any:
     async def _result() -> CaseResult:
-        return CaseResult(
-            case_id=case.id,
-            case_class=case.case_class.value,
-            checks=(CheckResult(behavior="schema_valid", outcome=CheckOutcome.PASS, detail="ok"),),
-        )
+        return _passing_case_result(case)
 
     return _result()
+
+
+_SNAPSHOT = dt.datetime(2026, 12, 15, 19, 28, tzinfo=dt.UTC)
+
+# A clock the runner is handed so these tests exercise the suite loop rather than the
+# database. `evals/coherence.py` and `tests/unit/test_coherence.py` own the measurement; what
+# is tested here is only that it reaches the result file.
+_COHERENT_CLOCK = check_corpus_clock([], snapshot_at=_SNAPSHOT, snapshot_id=5)
 
 
 def _plain_case(cases: list[EvalCase]) -> EvalCase:
@@ -119,7 +141,7 @@ async def test_a_case_whose_fault_cannot_be_applied_is_an_error(cases: list[Eval
         update={"fault": FaultInjection(target="nope", mode="nope", expected_degradation="x")}
     )
     with mock.patch("evals.run_eval.grade_case", _passing_grade):
-        result = await run_one(case, ScriptedSystem(), session=mock.MagicMock())
+        result = await run_one(case, ScriptedSystem(), session=FakeSession())
 
     assert not result.passed
     assert [c.outcome for c in result.checks] == [CheckOutcome.ERROR]
@@ -133,7 +155,7 @@ async def test_a_crashing_system_is_an_error_not_a_lost_case(cases: list[EvalCas
     case = _plain_case(cases)
     system = ScriptedSystem(raises=RuntimeError("boom"))
     with mock.patch("evals.run_eval.grade_case", _passing_grade):
-        result = await run_one(case, system, session=mock.MagicMock())
+        result = await run_one(case, system, session=FakeSession())
 
     assert [c.outcome for c in result.checks] == [CheckOutcome.ERROR]
     assert "RuntimeError" in result.checks[0].detail
@@ -150,8 +172,48 @@ async def test_setup_errors_are_not_counted_as_applicable_checks(cases: list[Eva
         update={"fault": FaultInjection(target="nope", mode="nope", expected_degradation="x")}
     )
     with mock.patch("evals.run_eval.grade_case", _passing_grade):
-        result = await run_one(case, ScriptedSystem(), session=mock.MagicMock())
+        result = await run_one(case, ScriptedSystem(), session=FakeSession())
     assert result.applicable == ()
+
+
+async def test_the_run_is_registered_so_its_trace_can_persist(cases: list[EvalCase]) -> None:
+    """`trace_events.run_id` is a foreign key to `runs.run_id`.
+
+    Without the parent row every eval trace failed to insert with a
+    `ForeignKeyViolationError`. The recorder degraded exactly as designed — warned, kept the
+    JSONL — so the suite still printed results and the loss was one line in a log. Error
+    analysis reads ~30 traces out of the database, so this is the kind of gap that surfaces
+    only when the analysis is due and the traces are not there.
+    """
+    from dinewise.db.models import RunRow
+
+    case = _plain_case(cases)
+    session = FakeSession()
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        await run_one(case, ScriptedSystem(), session=session)
+
+    runs = [r for r in session.added if isinstance(r, RunRow)]
+    assert len(runs) == 1, "exactly one parent run row must exist for the trace to reference"
+    assert runs[0].trace_id, "the row must carry the same trace id the recorder writes under"
+
+
+async def test_an_unrunnable_case_leaves_no_orphan_run_row(cases: list[EvalCase]) -> None:
+    """A refused case must write nothing at all.
+
+    A `queued` row for a case that was never run reads in the database exactly like a crashed
+    run, which would put a phantom failure into the error analysis.
+    """
+    from dinewise.db.models import RunRow
+
+    case = _plain_case(cases).model_copy(
+        update={"fault": FaultInjection(target="nope", mode="nope", expected_degradation="x")}
+    )
+    session = FakeSession()
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        result = await run_one(case, ScriptedSystem(), session=session)
+
+    assert result.errors
+    assert [r for r in session.added if isinstance(r, RunRow)] == []
 
 
 async def test_the_runner_hands_the_system_the_cases_frozen_clock(cases: list[EvalCase]) -> None:
@@ -159,7 +221,7 @@ async def test_the_runner_hands_the_system_the_cases_frozen_clock(cases: list[Ev
     case = _plain_case(cases)
     system = ScriptedSystem()
     with mock.patch("evals.run_eval.grade_case", _passing_grade):
-        await run_one(case, system, session=mock.MagicMock())
+        await run_one(case, system, session=FakeSession())
     assert system.seen == [case.reference_now]
 
 
@@ -181,7 +243,9 @@ async def test_every_case_produces_exactly_one_row_in_corpus_order(
         mock.patch("evals.run_eval.grade_case", _passing_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
-        suite = await run_suite(selected, ScriptedSystem(), concurrency=4)
+        suite = await run_suite(
+            selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK
+        )
 
     assert [c.case_id for c in suite.cases] == [c.id for c in selected]
 
@@ -206,9 +270,183 @@ async def test_isolated_cases_run_before_everything_else(cases: list[EvalCase]) 
         mock.patch("evals.run_eval.grade_case", _recording_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
-        await run_suite(selected, ScriptedSystem(), concurrency=4)
+        await run_suite(
+            selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK
+        )
 
     assert order[0] == kb_case.id, f"the isolated case ran at position {order.index(kb_case.id)}"
+
+
+# ---------------------------------------------------------------------------
+# The corpus clock travels onto the result
+# ---------------------------------------------------------------------------
+
+
+async def test_the_suite_records_the_corpus_clock_and_the_snapshot_it_used(
+    cases: list[EvalCase],
+) -> None:
+    """A result file without its snapshot cannot be reproduced, and `kb_snapshot_at` had a
+    docstring promising it was recorded while nothing ever wrote to it. The clock report is
+    the thing that makes the escalation numbers in the same file interpretable, so it has to
+    arrive with them rather than be reconstructed later from memory.
+    """
+    with (
+        mock.patch("evals.run_eval.grade_case", _passing_grade),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+    ):
+        suite = await run_suite(cases[:2], ScriptedSystem(), corpus_clock=_COHERENT_CLOCK)
+
+    assert suite.corpus_clock is not None
+    assert suite.corpus_clock.snapshot_id == 5
+    assert suite.kb_snapshot_at == _COHERENT_CLOCK.snapshot_at
+
+
+async def test_the_suite_measures_the_clock_itself_when_it_is_not_given_one(
+    cases: list[EvalCase],
+) -> None:
+    """`run_suite` must not depend on the CLI having done the pre-flight. A baseline script or
+    a test that calls it directly still needs the clock on its result, otherwise the
+    confound comes back for exactly the runs nobody is watching."""
+    measured = mock.AsyncMock(return_value=_COHERENT_CLOCK)
+    with (
+        mock.patch("evals.run_eval.grade_case", _passing_grade),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch("evals.run_eval.load_corpus_clock", measured),
+    ):
+        suite = await run_suite(cases[:1], ScriptedSystem())
+
+    measured.assert_awaited_once()
+    assert suite.corpus_clock is _COHERENT_CLOCK
+
+
+def test_a_drifted_clock_is_rendered_above_the_pass_rate(cases: list[EvalCase]) -> None:
+    """Same argument as the must-hold section: a reader who meets the percentage first has
+    already formed a view, and a percentage computed under a drifted clock is not a
+    percentage about the agent."""
+    drifted = check_corpus_clock(
+        [cases[0].model_copy(update={"reference_now": _SNAPSHOT + dt.timedelta(days=28)})],
+        snapshot_at=_SNAPSHOT,
+        snapshot_id=5,
+    )
+    suite = SuiteResult(
+        label="dinewise",
+        cases=(_passing_case_result(cases[0]),),
+        corpus_clock=drifted,
+    )
+    report = render_markdown(suite)
+    assert "outside the" in report
+    assert report.index("outside the") < report.index("Cases passed")
+
+
+def _cli_args(**overrides: Any) -> argparse.Namespace:
+    defaults = {
+        "system": "reference",
+        "judge": False,
+        "deterministic_only": True,
+        "regression_only": False,
+        "case_class": None,
+        "only": None,
+        "limit": None,
+        "concurrency": 1,
+        "cassettes": "off",
+        "markdown": None,
+        "no_responses": True,
+        "strict": False,
+    }
+    return argparse.Namespace(**{**defaults, **overrides})
+
+
+async def test_strict_refuses_to_run_a_corpus_whose_clock_has_drifted(
+    cases: list[EvalCase],
+) -> None:
+    """The pre-flight has to stop the run, not annotate it.
+
+    Under a drifted clock every case is forced to the live web, so `--judge` would spend real
+    money producing escalation numbers that measure the age of a snapshot. Refusing before the
+    first case is the only point at which that is still free.
+    """
+    drifted = check_corpus_clock(
+        [cases[0].model_copy(update={"reference_now": _SNAPSHOT + dt.timedelta(days=28)})],
+        snapshot_at=_SNAPSHOT,
+        snapshot_id=5,
+    )
+    never = mock.AsyncMock()
+    with (
+        mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch("evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=drifted)),
+        mock.patch("evals.run_eval.run_suite", never),
+    ):
+        code = await _amain(_cli_args(strict=True))
+
+    assert code == 1
+    never.assert_not_awaited()
+
+
+async def test_without_strict_a_drifted_clock_warns_but_still_runs(
+    cases: list[EvalCase],
+) -> None:
+    """Running a deliberately stale corpus is a legitimate experiment - it is how the original
+    confound was diagnosed - so the override exists. What is not allowed is running one
+    silently, which is why the warning is printed on both paths."""
+    drifted = check_corpus_clock(
+        [cases[0].model_copy(update={"reference_now": _SNAPSHOT + dt.timedelta(days=28)})],
+        snapshot_at=_SNAPSHOT,
+        snapshot_id=5,
+    )
+    ran = mock.AsyncMock(
+        return_value=SuiteResult(
+            label="dinewise",
+            cases=(_passing_case_result(cases[0]),),
+            corpus_clock=drifted,
+        )
+    )
+    with (
+        mock.patch("evals.run_eval.load_cases", return_value=cases[:1]),
+        mock.patch("evals.run_eval.session_scope", _fake_session_scope),
+        mock.patch("evals.run_eval.load_corpus_clock", mock.AsyncMock(return_value=drifted)),
+        mock.patch("evals.run_eval.run_suite", ran),
+        mock.patch("evals.run_eval.write_results", return_value=pathlib.Path("x.json")),
+    ):
+        code = await _amain(_cli_args(strict=False))
+
+    assert code == 0
+    ran.assert_awaited_once()
+    # And the clock it already measured is handed on, rather than being queried a second time.
+    assert ran.await_args is not None
+    assert ran.await_args.kwargs["corpus_clock"] is drifted
+
+
+class FakeSession:
+    """An async session double that accepts writes and awaits like the real thing.
+
+    `mock.MagicMock()` is not enough here: the harness now registers a `runs` row through the
+    production writer, which awaits `commit()`. A double whose `commit` is not awaitable would
+    force the registration out of the tested path, and the foreign-key bug it fixes would be
+    untested again.
+    """
+
+    def __init__(self) -> None:
+        self.added: list[Any] = []
+        self.commits = 0
+
+    def add(self, row: Any) -> None:
+        self.added.append(row)
+
+    def add_all(self, rows: Any) -> None:
+        self.added.extend(rows)
+
+    async def commit(self) -> None:
+        self.commits += 1
+
+    async def flush(self) -> None:
+        return None
+
+    async def get(self, *_a: Any, **_k: Any) -> None:
+        return None
+
+    async def execute(self, *_a: Any, **_k: Any) -> Any:
+        raise AssertionError("no query is expected from these tests")
 
 
 def _fake_session_scope() -> Any:
@@ -216,7 +454,7 @@ def _fake_session_scope() -> Any:
 
     @contextlib.asynccontextmanager
     async def _scope() -> Any:
-        yield mock.MagicMock()
+        yield FakeSession()
 
     return _scope()
 

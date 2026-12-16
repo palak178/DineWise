@@ -34,6 +34,7 @@ from dinewise.schemas import (
 )
 from tests.unit.agent_harness import (
     CHRISTMAS,
+    ORDINARY,
     ScriptedModel,
     canonical_request,
     decisions,
@@ -47,6 +48,33 @@ def _candidates(*ids: str) -> tuple[FusedCandidate, ...]:
     return tuple(
         FusedCandidate(restaurant_id=rid, rrf_score=1.0 / (i + 1), fused_rank=i + 1)
         for i, rid in enumerate(ids)
+    )
+
+
+def _weekly(raw: str) -> dict[str, Any]:
+    """Stored hours, built by the real OSM parser.
+
+    Through `parse_osm_opening_hours` rather than hand-written minute ranges so a fixture
+    cannot encode hours the production parser would never produce - which is how a verifier
+    test ends up asserting against a shape the database does not contain.
+    """
+    from dinewise.kb.hours import parse_osm_opening_hours
+
+    parsed = parse_osm_opening_hours(raw)
+    assert not parsed.record.is_empty, f"the parser got nothing out of {raw!r}"
+    assert parsed.is_authoritative, f"{raw!r} parsed only partially; the fixture must be clean"
+    return parsed.record.model_dump(mode="json")
+
+
+def _ordinary_evening() -> Any:
+    """The canonical request moved off Christmas Day.
+
+    Weekly hours deliberately do not govern a public holiday - `is_open_at` returns UNKNOWN on
+    25 December whatever the weekly record says, which is correct and is why the default
+    harness request cannot exercise a CLOSED verdict at all.
+    """
+    return initial_state(
+        request=canonical_request(when=ORDINARY), candidates=_candidates("osm:node:1")
     )
 
 
@@ -294,6 +322,44 @@ class TestHardRulesAreRecomputed:
         state = await verify_node(
             initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
         )
+        assert len(state.bundle.picks) == 1
+
+    async def test_stored_hours_that_say_closed_drop_the_candidate(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The regression eval case A-01 found, and a must-hold property.
+
+        An ordinary Thursday 19:00 in the Mission returned La Palma Mexicatessen, whose stored
+        hours say 08:00-17:00 on a Thursday. `_hours_note` computed `OpenStatus.CLOSED`, wrote
+        "Listed as closed at 19:00" into the pick, and the pick was recommended anyway - the
+        product told a diner to go somewhere it knew was shut, in the same breath as saying so.
+
+        Hours were the one hard rule in `_hard_rule_failure` with no power to drop anything.
+        """
+        _patch_rows(monkeypatch, row(hours=_weekly("Mo-Su 08:00-17:00")))
+        state = await verify_node(_ordinary_evening(), deps(tmp_path))
+        assert state.bundle.picks == (), "a restaurant known to be closed must not be a pick"
+        assert any("closed" in reason for _, reason in state.bundle.dropped)
+
+    async def test_closing_exactly_at_the_requested_time_counts_as_closed(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Tio Chilo's Grill closes at exactly 19:00 and was recommended for a 19:00 booking.
+
+        The boundary is the half-open interval the hours module already uses, so this asserts
+        the verifier reads it the same way the grader does rather than rounding in the
+        restaurant's favour.
+        """
+        _patch_rows(monkeypatch, row(hours=_weekly("Mo-Su 10:00-19:00")))
+        state = await verify_node(_ordinary_evening(), deps(tmp_path))
+        assert state.bundle.picks == ()
+
+    async def test_a_restaurant_open_at_the_requested_time_survives(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The guard against over-correcting into dropping everything with hours on file."""
+        _patch_rows(monkeypatch, row(hours=_weekly("Mo-Su 17:00-23:00")))
+        state = await verify_node(_ordinary_evening(), deps(tmp_path))
         assert len(state.bundle.picks) == 1
 
     async def test_unknown_hours_annotate_rather_than_drop(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]

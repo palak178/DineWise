@@ -136,6 +136,15 @@ class RoutingConfig(BaseModel):
 
     version: int = 1
     active_profile: str
+    cross_provider_fallback: str | None = Field(
+        default=None,
+        description="A profile from another vendor, tried after every model in the active "
+        "profile's ladder has failed. Earns its place because a ladder confined to one "
+        "account answers 'what happens when a model is down' badly: a per-organisation rate "
+        "limit or an outage takes out every tier at once, and on this Groq account `mid` and "
+        "`large` are the same model, so the in-profile ladder has one real step. Skipped when "
+        "no key for the other provider is configured.",
+    )
     profiles: Mapping[str, Mapping[Tier, str]]
     defaults: Defaults = Field(default_factory=Defaults)
     circuit_breaker: BreakerConfig = Field(default_factory=BreakerConfig)
@@ -148,6 +157,17 @@ class RoutingConfig(BaseModel):
             raise ValueError(
                 f"active_profile {self.active_profile!r} is not among {sorted(self.profiles)}"
             )
+        if self.cross_provider_fallback is not None:
+            if self.cross_provider_fallback not in self.profiles:
+                raise ValueError(
+                    f"cross_provider_fallback {self.cross_provider_fallback!r} is not among "
+                    f"{sorted(self.profiles)}"
+                )
+            if self.cross_provider_fallback == self.active_profile:
+                raise ValueError(
+                    "cross_provider_fallback must name a different profile than "
+                    "active_profile; falling back to the same account is not a fallback"
+                )
         for name, profile in self.profiles.items():
             missing = set(Tier) - set(profile)
             if missing:
@@ -167,6 +187,14 @@ class RoutingConfig(BaseModel):
         """Primary tier first, then fallbacks, de-duplicated and order-preserving."""
         cfg = self.steps[step]
         return tuple(dict.fromkeys((cfg.tier, *cfg.fallback_tiers)))
+
+    def cross_provider_tier(self, step: Step) -> Tier:
+        """Which tier to ask the other provider for, when this one will not answer.
+
+        The primary tier, not the lowest: the fallback exists because the first provider is
+        unavailable, which says nothing about how hard the task is.
+        """
+        return self.steps[step].tier
 
 
 def load_routing_config(path: pathlib.Path | str = DEFAULT_CONFIG_PATH) -> RoutingConfig:
@@ -443,6 +471,7 @@ class LLMRouter:
             )
             for i, t in enumerate(tiers)
         ]
+        attempts.extend(self._cross_provider_attempts(step))
         # De-duplicate: on a profile whose tiers collapse to one model (Groq's mid and large
         # are the same id), the ladder would otherwise retry the identical model and call it
         # a fallback, which is a misleading thing to write into a trace.
@@ -463,6 +492,29 @@ class LLMRouter:
             )
             return tuple(attempts)
         return tuple(usable)
+
+    def _cross_provider_attempts(self, step: Step) -> list[_Attempt]:
+        """The other vendor's model for this step, as a final rung. Empty when unavailable.
+
+        Measured need, not defensive decoration: a 46-case eval run against this Groq account
+        failed repeatedly on a per-organisation 8,000 tokens-per-minute limit. That limit is
+        shared by every model on the account, so `mid` failing guaranteed `small` would fail
+        too and the trace recorded a "fallback" that never had a chance. A rung on a different
+        vendor's quota is the only rung that is actually independent of the first.
+
+        Skipped silently when no key is configured for the other vendor: a rung that would
+        fail with an auth error is worse than no rung, because it costs a timeout and writes
+        a misleading degradation into the trace.
+        """
+        other = self._config.cross_provider_fallback
+        if other is None:
+            return []
+        tier = self._config.cross_provider_tier(step)
+        model = self._config.resolve(other, tier)
+        provider = self._provider_of(model)
+        if provider and provider not in self._settings.configured_providers:
+            return []
+        return [_Attempt(model=model, tier=tier, is_fallback=True)]
 
     def call_kwargs(self, step: Step, tier: Tier, model: str | None = None) -> dict[str, Any]:
         cfg = self._config.steps[step]

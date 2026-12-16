@@ -40,6 +40,7 @@ from dinewise.db.engine import session_scope
 from dinewise.logging_setup import configure_logging
 from dinewise.tools.cassette import CassetteMode
 from evals.baselines import SYSTEMS
+from evals.coherence import load_corpus_clock, render_corpus_clock
 from evals.graders.deterministic import grade_case
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
 from evals.harness import FixtureMissing, UnsupportedFault, case_deps, requires_isolation
@@ -53,6 +54,7 @@ if TYPE_CHECKING:
     from dinewise.schemas import PlanResponse
     from dinewise.schemas.evalcase import EvalCase
     from evals.baselines.protocol import PlannerSystem, SystemRun
+    from evals.coherence import CorpusClockReport
 
 logger = logging.getLogger(__name__)
 
@@ -207,6 +209,7 @@ async def run_suite(
     concurrency: int = 1,
     cassette_mode: CassetteMode = CassetteMode.OFF,
     response_dir: pathlib.Path | None = None,
+    corpus_clock: CorpusClockReport | None = None,
 ) -> SuiteResult:
     """Run every case against one system.
 
@@ -221,9 +224,20 @@ async def run_suite(
     silently see an empty knowledge base and fail for a reason that is not its own. Running
     them first means that if the isolation is ever broken, the damage lands on cases that have
     not run yet rather than on results already collected.
+
+    The corpus clock is measured **before** the first case runs and recorded on the result,
+    because without it the escalation behaviours in the report cannot be told apart from the
+    age of the knowledge-base snapshot. `evals/coherence.py` has the full account. A caller
+    that already measured it (the CLI does, as a pre-flight, so it can refuse to spend tokens
+    on an incoherent corpus) passes it in rather than paying for the query twice.
     """
     started = dt.datetime.now(dt.UTC)
     semaphore = asyncio.Semaphore(max(1, concurrency))
+
+    clock = corpus_clock
+    if clock is None:
+        async with session_scope() as session:
+            clock = await load_corpus_clock(session, cases)
 
     async def _one(case: EvalCase) -> CaseResult:
         async with semaphore, session_scope() as session:
@@ -252,6 +266,8 @@ async def run_suite(
         started_at=started,
         finished_at=finished,
         cases=tuple(results),
+        kb_snapshot_at=clock.snapshot_at,
+        corpus_clock=clock,
     )
 
 
@@ -286,6 +302,9 @@ def render_markdown(suite: SuiteResult) -> str:
     else:
         lines.append("### ✅ No must-hold failures")
         lines.append("")
+
+    if suite.corpus_clock is not None:
+        lines.extend(render_corpus_clock(suite.corpus_clock))
 
     passed = sum(1 for c in suite.cases if c.passed)
     lines.append(f"**Cases passed: {passed}/{len(suite.cases)}** ({suite.pass_rate:.1%})")
@@ -395,6 +414,20 @@ async def _amain(args: argparse.Namespace) -> int:
         print("--deterministic-only and --judge contradict each other; pick one")
         return 1
 
+    # Pre-flight, before a single token is spent: if the corpus clock has drifted past the
+    # hours TTL relative to the active snapshot, the escalation behaviours below stop
+    # measuring the agent and start measuring the snapshot's age. Under `--strict` - the mode
+    # that also enforces the pre-registered per-class minimums, and the mode `make eval` runs -
+    # that is a refusal rather than a warning, because a reported number nobody can interpret
+    # is worse than no number at all.
+    async with session_scope() as session:
+        clock = await load_corpus_clock(session, cases)
+    if not clock.coherent:
+        print("\n".join(render_corpus_clock(clock)))
+        if args.strict:
+            print("refusing to run: see evals/coherence.py. Re-run without --strict to override.")
+            return 1
+
     mode = CassetteMode.parse(args.cassettes)
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     response_dir = None if args.no_responses else RESULTS_DIR / f"{args.system}-{stamp}-responses"
@@ -406,6 +439,7 @@ async def _amain(args: argparse.Namespace) -> int:
         concurrency=args.concurrency,
         cassette_mode=mode,
         response_dir=response_dir,
+        corpus_clock=clock,
     )
 
     report = render_markdown(suite)
@@ -460,7 +494,11 @@ def main() -> int:
     )
     parser.add_argument("--markdown", default=None, help="also write the report to this path")
     parser.add_argument(
-        "--strict", action="store_true", help="enforce the per-class minimums when loading"
+        "--strict",
+        action="store_true",
+        help="the corpus must be as pre-registered: enforce the per-class minimums when "
+        "loading, and refuse to run at all if the case clocks have drifted outside the "
+        "hours-freshness window of the active knowledge-base snapshot",
     )
     return asyncio.run(_amain(parser.parse_args()))
 

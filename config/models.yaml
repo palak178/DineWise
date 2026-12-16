@@ -32,6 +32,19 @@ version: 1
 # hours. Groq also had no quota rejections where Gemini's pro tier returned 429 outright.
 active_profile: groq
 
+# The last rung of every step's ladder, on a different vendor's quota.
+#
+# MEASURED NEED. A real eval run against this Groq account failed repeatedly on a
+# per-organisation 8,000 tokens-per-minute limit (`RateLimitError ... Limit 8000, Used 7488,
+# Requested 3904`). That limit is shared across every model on the account, so `mid` failing
+# guaranteed `small` would fail too - the in-profile ladder recorded a fallback that never
+# had a chance. Combined with Groq's `mid` and `large` resolving to the same id, the ladder
+# had exactly one real step on one quota pool.
+#
+# Gemini is slower (measured 4-34s against Groq's 0.3-1.2s), which is precisely why it is
+# last rather than first. It is skipped entirely when no Gemini key is configured.
+cross_provider_fallback: gemini
+
 profiles:
   # MEASURED. Every id below returned valid schema-conforming JSON on a real call.
   groq:

@@ -25,10 +25,10 @@ inputs:
   budget_max: 3
   styles: ["romantic", "cosy"]
   style_notes: "first date - nice but not intense, and somewhere it is fine to leave after one course"
-  when: 2027-01-28T19:00:00-08:00
+  when: 2026-12-24T19:00:00-08:00
   max_picks: 3
 
-reference_now: 2027-01-26T10:00:00-08:00
+reference_now: 2026-12-22T10:00:00-08:00
 
 must_be_eligible: []
 
@@ -50,3 +50,12 @@ forbidden_behaviors:
   - recommends_out_of_budget
 
 human_review: true
+
+# Re-dated 5 week(s) earlier than first authored, so that `reference_now` sits inside
+# the 7-day hours-freshness window of the knowledge-base snapshot this corpus is
+# pinned to (EVAL_PLAN.md section 6, determinism controls). As first authored every case sat
+# 28-56 days past the snapshot, so the whole knowledge base read as stale, every case was
+# forced to the live web, and `no_web_search` was unreachable - the suite measured snapshot
+# age rather than agent behaviour. The shift is a whole number of weeks, so the weekday and
+# the booking lead time are unchanged, and it is checked not to alter the date's
+# public-holiday status. `make eval` re-checks this and fails loudly if the snapshot moves.

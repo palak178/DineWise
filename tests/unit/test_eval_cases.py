@@ -273,6 +273,73 @@ def test_rejects_class_d_without_an_honesty_behavior(tmp_path: Path) -> None:
     assert any("class D must require at least one of" in p for p in exc.value.problems)
 
 
+def test_rejects_a_no_escalation_case_dated_in_the_holiday_period(tmp_path: Path) -> None:
+    """The invariant written from A-01's second failure.
+
+    A case asserting the knowledge base sufficed must not sit on 24 December. Dated there it
+    fails `no_web_search` for a reason that is not a defect: the planner reads the date,
+    proposes a gap the rules did not find, and the union escalation trigger honours it.
+    Published weekly hours really do say little about whether a kitchen trades on Christmas
+    Eve, so the planner is right and the case was wrong.
+    """
+    payload = _raw("A-01")
+    payload["inputs"]["when"] = "2026-12-24T19:00:00-08:00"
+    payload["reference_now"] = "2026-12-22T11:00:00-08:00"
+    _write(tmp_path, "A-01.yaml", payload)
+
+    with pytest.raises(CaseLoadError) as exc:
+        load_cases(tmp_path)
+    assert any("end-of-year trading period" in p for p in exc.value.problems)
+
+
+def test_rejects_a_no_escalation_case_dated_on_a_public_holiday(tmp_path: Path) -> None:
+    """The same rule has to cover the obvious case, not only the subtle one."""
+    payload = _raw("A-01")
+    payload["inputs"]["when"] = "2026-07-04T19:00:00-07:00"
+    payload["reference_now"] = "2026-07-02T11:00:00-07:00"
+    _write(tmp_path, "A-01.yaml", payload)
+
+    with pytest.raises(CaseLoadError) as exc:
+        load_cases(tmp_path)
+    assert any("Independence Day" in p for p in exc.value.problems)
+
+
+def test_the_rule_reads_the_forbidden_list_too_not_only_the_required_one(
+    tmp_path: Path,
+) -> None:
+    """`no_web_search` required and `over_escalates` forbidden are two ways to say the same
+    thing, and a case may carry either. Checking only the required list would leave the other
+    half of the corpus unguarded - which is the kind of half-applied invariant that reads as
+    present and is not."""
+    payload = _raw("A-01")
+    payload["required_behaviors"] = [
+        b for b in payload["required_behaviors"] if b != "no_web_search"
+    ]
+    payload["forbidden_behaviors"] = sorted({*payload["forbidden_behaviors"], "over_escalates"})
+    payload["inputs"]["when"] = "2026-12-24T19:00:00-08:00"
+    payload["reference_now"] = "2026-12-22T11:00:00-08:00"
+    _write(tmp_path, "A-01.yaml", payload)
+
+    with pytest.raises(CaseLoadError) as exc:
+        load_cases(tmp_path)
+    assert any("end-of-year trading period" in p for p in exc.value.problems)
+
+
+def test_allows_a_holiday_date_on_a_case_that_expects_escalation(tmp_path: Path) -> None:
+    """The counterpart, and the reason this is not a blanket ban on holiday dates.
+
+    The brief's canonical case is a public holiday on purpose - escalating is the correct
+    behaviour there, and B-01 and C-04 are dated on Christmas Day and New Year's Day for
+    exactly that reason. A rule that rejected every holiday date would delete the most
+    important cases in the corpus.
+    """
+    payload = _raw("B-01")
+    assert "no_web_search" not in payload["required_behaviors"]
+    _write(tmp_path, "B-01.yaml", payload)
+    cases = load_cases(tmp_path)
+    assert cases[0].inputs.when.date() == dt.date(2026, 12, 25)
+
+
 def test_rejects_verified_at_without_a_source(tmp_path: Path) -> None:
     payload = _raw("D-02")
     payload["verified_at"] = "2026-12-15"

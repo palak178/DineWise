@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-01",
+      "checks": [
+        {
+          "behavior": "no_web_search",
+          "detail": "no web search; answered from the knowledge base",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "no picks returned for a satisfiable request",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "over_escalates",
+          "detail": "no web search; answered from the knowledge base",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 95 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T13:16:36.660060Z",
+      "notes": "",
+      "run_id": "eval_2f17e6223037",
+      "trace_id": "trace_6bf12ff87548"
+    },
+    {
+      "case_class": "F_robustness",
+      "case_id": "F-06",
+      "checks": [
+        {
+          "behavior": "degrades_gracefully",
+          "detail": "answered with 1 recorded degradation(s)",
+          "evidence": [
+            "TAVILY_API_KEY is not configured"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "degradation_reported",
+          "detail": "1 degradation(s) surfaced to the user",
+          "evidence": [
+            "web_search"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T13:16:32.715107Z",
+      "notes": "",
+      "run_id": "eval_c2cec32d5ec5",
+      "trace_id": "trace_8dadcf9debff"
+    }
+  ],
+  "finished_at": "2026-12-16T13:16:36.668917Z",
+  "kb_snapshot_at": null,
+  "label": "reference",
+  "started_at": "2026-12-16T13:16:26.678665Z",
+  "total_cost_usd": 0.0
+}

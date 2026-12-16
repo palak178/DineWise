@@ -170,8 +170,27 @@ def build_filter_query(
         # Array overlap: a restaurant matching any requested cuisine qualifies. Uses the GIN
         # index on `cuisines`.
         conditions.append(RestaurantRow.cuisines.overlap(list(spec.cuisines)))
-    if spec.style_tags:
-        conditions.append(RestaurantRow.style_tags.overlap(list(spec.style_tags)))
+    # `style_tags` is deliberately NOT a condition. Three reasons, in order of weight:
+    #
+    # 1. **It is not a hard constraint.** Area, party size, budget, opening time and dietary
+    #    needs are things an answer can be *wrong* about. "Lively" is a preference: a quiet
+    #    room that fits eight people at 7.30pm on their budget is a worse match, not an
+    #    incorrect one. Hard filters are for correctness; ranking is for fit.
+    # 2. **It violates this module's own rule that silence is kept.** `_price_conditions` and
+    #    `_party_conditions` both keep rows whose value is unknown, because an absent value is
+    #    not a negative one. An array overlap does the opposite: it drops every restaurant with
+    #    no style tags at all, and 52 of the 121 rows have none. A venue nobody has described
+    #    as lively is not thereby known to be dull.
+    # 3. **The ranking halves already carry it.** `semantic.compose_profile` and
+    #    `lexical.build_query` are both given `style_tags`, and `lexical` documents this exact
+    #    lesson in its own docstring: "ANDing five style adjectives would eliminate everything,
+    #    and style is better served by the vector half". Filtering on it here contradicted that.
+    #
+    # Found by eval case A-01, which asks for a lively Mexican place in the Mission. Five such
+    # restaurants exist; none carries the `lively` tag, and only 2 of 121 rows do. So the hard
+    # filter emptied the candidate set, the verifier had nothing to verify, and the product
+    # answered "no restaurants match" about a request five rows satisfy - telling the user
+    # something false about the Mission rather than something true about our tagging.
     if spec.exclude_ids:
         conditions.append(RestaurantRow.id.not_in(spec.exclude_ids))
 
@@ -204,7 +223,13 @@ def describe_filters(spec: FilterSpec, needs: Sequence[DietaryNeed] = ()) -> lis
     if spec.cuisines:
         parts.append(f"cuisine overlaps {list(spec.cuisines)}")
     if spec.style_tags:
-        parts.append(f"style overlaps {list(spec.style_tags)}")
+        # Named as *not* filtered, for the same reason allergies are below: a reviewer who
+        # sees "lively" in the request and no matching WHERE clause should find the reason
+        # stated here rather than conclude it was forgotten.
+        parts.append(
+            f"style {list(spec.style_tags)} is NOT filtered - a preference, not a hard "
+            "constraint; it ranks candidates instead"
+        )
     if spec.min_price_band is not None or spec.max_price_band is not None:
         parts.append(
             f"price_band in [{spec.min_price_band or 1}, {spec.max_price_band or 4}] "

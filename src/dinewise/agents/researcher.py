@@ -42,6 +42,7 @@ import logging
 from collections.abc import Mapping  # runtime: used in an isinstance check in `_call_parts`
 from typing import TYPE_CHECKING, Any
 
+from dinewise.agents.retriever import partition_planner_gaps
 from dinewise.agents.state import Claim, NodeName, ResearchFindings
 from dinewise.llm.prompts import load_prompt
 from dinewise.llm.router import AllModelsFailed, Step
@@ -181,7 +182,13 @@ def _gap_brief(state: PlanState) -> str:
         ids = f" [restaurants: {', '.join(gap.restaurant_ids)}]" if gap.restaurant_ids else ""
         lines.append(f"- ({gap.kind.value}) {gap.detail}{ids}")
     if state.plan:
-        lines.extend(f"- (planner-proposed) {g}" for g in state.plan.suspected_gaps)
+        # Only the gaps that survived the overrule. Sending the researcher after a suspicion
+        # the code already answered spends turns on a question with a known answer, and the
+        # turn budget is the scarcest thing this node has. Recomputed rather than carried on
+        # the state: same pure function, same two inputs, so it cannot drift from the
+        # retriever's decision the way a copied field could.
+        admitted, _ = partition_planner_gaps(state.plan.suspected_gaps, state.gap_report)
+        lines.extend(f"- (planner-proposed) {g}" for g in admitted)
     return "\n".join(lines)
 
 

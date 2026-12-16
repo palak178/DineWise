@@ -30,7 +30,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 # calls `get_type_hints` on the state schema, so an unresolved name fails there too - with a
 # `NameError` from inside the graph executor, which is a considerably worse place to debug it.
 from dinewise.retrieval.fuse import FusedCandidate
-from dinewise.retrieval.search import GapReport, SearchSpec
+from dinewise.retrieval.search import GapKind, GapReport, SearchSpec
 from dinewise.schemas import (
     Citation,
     ConstraintCell,
@@ -55,6 +55,7 @@ __all__ = [
     "EvidenceBundle",
     "NodeName",
     "PlanState",
+    "PlannerGap",
     "ResearchFindings",
     "RetrievalPlan",
     "RunDeps",
@@ -78,6 +79,36 @@ class NodeName(StrEnum):
 # descriptions are part of the prompt - they are written for the model to read, not only for
 # a developer.
 # ---------------------------------------------------------------------------------------
+
+
+class PlannerGap(BaseModel):
+    """One thing the planner suspects the knowledge base cannot answer.
+
+    Typed rather than free text, and that is the whole point of the model. A free-text
+    suspicion cannot be compared with what the code found, so it could only ever be believed -
+    which made every planner worry an escalation, including "whether any Mission restaurant
+    can seat a party of two" on a request the SQL filter had already satisfied. Carrying the
+    kind makes the two findings commensurable: the code's positive check beats a suspicion
+    about the same thing, and `other` stays available for everything the rules never look at.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: GapKind = Field(
+        description="Which kind of gap this is. Use `other` only for something none of the "
+        "named kinds covers - not for a doubt about hours, coverage, candidate count, "
+        "cuisine tagging or allergy evidence, all of which are checked independently."
+    )
+    detail: str = Field(
+        min_length=1,
+        max_length=240,
+        description="One short sentence naming the specific missing fact, in words a web "
+        "searcher can use. 'Might need more info' is useless; 'whether Mission taquerias "
+        "publish holiday hours for 25 December' is actionable.",
+    )
+
+    def __str__(self) -> str:
+        return f"{self.kind.value}: {self.detail}"
 
 
 class RetrievalPlan(BaseModel):
@@ -113,11 +144,12 @@ class RetrievalPlan(BaseModel):
         description="The occasion in two or three words, if the diner implied one "
         "(e.g. 'birthday dinner'). Used only to shape semantic search.",
     )
-    suspected_gaps: tuple[str, ...] = Field(
+    suspected_gaps: tuple[PlannerGap, ...] = Field(
         default=(),
-        description="Things you suspect the knowledge base cannot answer for this request, "
-        "each in one short sentence naming the specific missing fact. These are proposals: "
-        "code computes its own gap list and the two are combined.",
+        description="Things you suspect the knowledge base cannot answer for this request. "
+        "Each must name which kind of gap it is. These are proposals, not decisions: code "
+        "assesses most of these kinds itself, and where it has checked and found nothing, "
+        "its finding stands over yours.",
     )
     reasoning: str = Field(
         default="",

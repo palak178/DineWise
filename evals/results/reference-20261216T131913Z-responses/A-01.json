@@ -1,0 +1,55 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000375,
+      "researcher": 0.001225
+    },
+    "total_tokens_in": 7020,
+    "total_tokens_out": 1954,
+    "total_usd": 0.001601
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: no restaurant in the shortlist satisfies the required filters (neighborhood Mission, Mexican cuisine, lively style, price band 1\u20112 or unknown, seating capacity for at least 2)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T13:19:14.034571Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T13:19:34.671429Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2027-01-14T19:00:00-08:00"
+  },
+  "run_id": "eval_3fb4d333d9f0",
+  "started_at": "2026-12-16T13:19:14.036697Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_57ae042ac428"
+}

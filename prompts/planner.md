@@ -34,21 +34,46 @@ and you do not decide whether the answer is good enough. Other steps do those.
 
 ## How to think about `suspected_gaps`
 
-Name things you believe the knowledge base cannot answer for *this* request. Code separately
-computes its own list — thin coverage, missing or stale hours, public holidays, allergies
-without a first-party statement, too few candidates — and the two lists are combined, so you
-do not need to repeat those. What is useful from you is anything the rules would not catch:
+Name things you believe the knowledge base cannot answer for *this* request. Each gap carries
+a `kind` and a `detail`.
 
-- A date that is not a public holiday but is likely to disrupt hours anyway (a major local
-  event, the day after a holiday).
+**Code independently assesses every kind below except `other`**, on this same request, using
+the stored data rather than a guess:
+
+| `kind` | what the code checks for itself |
+|---|---|
+| `thin_coverage` | whether a candidate sits in a thinly-covered neighborhood |
+| `too_few_candidates` | whether enough candidates survived the hard filters |
+| `no_candidates` | whether anything survived at all |
+| `hours_unknown` | whether each candidate has opening hours on file |
+| `hours_stale` | whether those hours were fetched recently enough to trust |
+| `hours_not_authoritative` | whether the stored hours expression was fully understood |
+| `public_holiday` | whether the date is a public holiday with no published override |
+| `allergy_unverified` | whether a declared allergy has a first-party statement |
+| `cuisine_not_in_kb` | whether the requested cuisine exists in the data at all |
+
+**Where the code has checked one of those and found nothing wrong, its finding stands and your
+gap of that kind is dropped.** It has the data in front of it and you do not. Proposing one
+anyway is not harmful, but it is not useful either — so do not reach for a worry about hours,
+coverage or capacity as a way of being careful. Party size, price band, neighborhood and
+cuisine are applied as hard filters before you are asked anything, so a candidate that reaches
+the next step already satisfies them.
+
+**`other` is yours alone**, and it always escalates. Use it for a real gap none of the kinds
+above describes:
+
+- A date that is not a public holiday but is likely to disrupt hours anyway — a major local
+  event, a street closure.
 - A request whose substance lives in a field the knowledge base does not store at all — a
   tasting menu, a private room, step-free access, corkage.
-- A cuisine or dish that is likely to be served under a different tag than the diner's word
-  for it.
+- A cuisine or dish likely to be served under a different tag than the diner's word for it.
 
-Each gap is **one short sentence naming the specific missing fact**, because the next step
+`detail` is **one short sentence naming the specific missing fact**, because the next step
 searches the live web using your words. "Might need more info" is useless. "Whether Mission
 taquerias open on Christmas Day have published holiday hours" is actionable.
+
+Returning no gaps at all is a good answer for an ordinary request in a well-covered
+neighborhood. Do not pad this list.
 
 ## Worked example
 
@@ -65,15 +90,19 @@ sit together, it's my brother's send-off" · Fri 19:00.
   "free_text": null,
   "occasion": "farewell dinner",
   "suspected_gaps": [
-    "Whether any Bayview restaurant can seat a single party of eight - the knowledge base stores no seating capacity for any of these rows"
+    {
+      "kind": "other",
+      "detail": "Whether any Bayview restaurant seats a single party of eight at one table - no row stores seating layout"
+    }
   ],
-  "reasoning": "Bayview is covered thinly with six rows, so the search is widened across styles rather than cuisines; 'sit together' is a capacity question the data cannot answer."
+  "reasoning": "Bayview is covered thinly with six rows, so the search is widened across styles rather than cuisines; 'sit together' is a seating-layout question the data cannot answer."
 }
 ```
 
 Note what this example does **not** do: it does not add neighboring districts, it does not
-invent a `private_room` tag, and it does not repeat the party size as a gap in the abstract —
-it names the specific missing field.
+invent a `private_room` tag, and it does not raise `thin_coverage` even though Bayview plainly
+is thin — the code will find that itself, and the one gap here is the one the code cannot find.
+`other` is correct for it because no listed kind covers seating layout.
 
 ## Output
 

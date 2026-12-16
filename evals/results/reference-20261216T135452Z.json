@@ -1,0 +1,151 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-01",
+      "checks": [
+        {
+          "behavior": "no_web_search",
+          "detail": "escalated to the web 6 time(s) although the knowledge base sufficed",
+          "evidence": [
+            "seq=15 query='Lol\u00f3 Christmas Eve hours San Francisco'",
+            "seq=17 query='Lol\u00f3 San Francisco holiday hours'",
+            "seq=19 query='site:lolosf.com \"Christmas Eve\"'",
+            "seq=21 query='La Palma Mexicatessen Christmas Eve hours'",
+            "seq=23 query='Lol\u00f3 holiday hours'",
+            "seq=25 query='site:lapalmasf.com \"Christmas Eve\"'"
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "3 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "every pick with a stored band is in range (3 have no stored band)",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['mission']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "over_escalates",
+          "detail": "escalated to the web 6 time(s) although the knowledge base sufficed",
+          "evidence": [
+            "seq=15 query='Lol\u00f3 Christmas Eve hours San Francisco'",
+            "seq=17 query='Lol\u00f3 San Francisco holiday hours'",
+            "seq=19 query='site:lolosf.com \"Christmas Eve\"'",
+            "seq=21 query='La Palma Mexicatessen Christmas Eve hours'",
+            "seq=23 query='Lol\u00f3 holiday hours'",
+            "seq=25 query='site:lapalmasf.com \"Christmas Eve\"'"
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "every pick with a stored band is in range (3 have no stored band)",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 95 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T13:55:25.510874Z",
+      "notes": "",
+      "run_id": "eval_2a49dd5cffd6",
+      "trace_id": "trace_7d68e6653432"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-01",
+        "offset_days": 6.980382765300925,
+        "reference_now": "2026-12-22T11:00:00-08:00"
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 5,
+    "ttl_days": 7
+  },
+  "finished_at": "2026-12-16T13:55:25.519435Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T13:54:52.623573Z",
+  "total_cost_usd": 0.0
+}

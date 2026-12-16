@@ -88,6 +88,16 @@ class GapKind(StrEnum):
     PUBLIC_HOLIDAY = "public_holiday"
     ALLERGY_UNVERIFIED = "allergy_unverified"
     CUISINE_NOT_IN_KB = "cuisine_not_in_kb"
+    OTHER = "other"
+    """A gap outside every kind the rules check for.
+
+    Only the planner ever produces this one; `search` never does. It is the deliberate escape
+    hatch that keeps the escalation decision from collapsing into an `if` statement - the
+    model can send the system to the live web for a reason nobody anticipated when these kinds
+    were enumerated (a street closure, a request about a private room, a dish the tags do not
+    describe). Every other kind names something the code assesses itself, so a planner
+    proposal carrying one of those is checked against the code's own finding rather than
+    believed."""
 
 
 class Gap(BaseModel):
@@ -105,6 +115,12 @@ class GapReport(BaseModel):
 
     gaps: tuple[Gap, ...] = ()
     candidates_considered: int = 0
+    evaluated: tuple[GapKind, ...] = Field(
+        default=(),
+        description="The kinds this run actually assessed, whether or not it found anything. "
+        "Recorded because 'checked and found nothing' and 'never checked' are different "
+        "claims, and only the first of them can overrule someone else's suspicion.",
+    )
 
     @property
     def should_escalate(self) -> bool:
@@ -113,6 +129,17 @@ class GapReport(BaseModel):
     @property
     def kinds(self) -> tuple[GapKind, ...]:
         return tuple(dict.fromkeys(g.kind for g in self.gaps))
+
+    @property
+    def resolved(self) -> frozenset[GapKind]:
+        """Kinds the code assessed and found no gap for - its positive findings.
+
+        This is what the retriever uses to decide whether a planner's suspicion adds anything.
+        Deliberately derived from `evaluated` rather than from the full enum: a check that did
+        not run this time resolves nothing, and treating "not applicable" as "verified fine"
+        is how a planner's one genuinely useful warning would get silently dropped.
+        """
+        return frozenset(self.evaluated) - frozenset(self.kinds)
 
     def because(self) -> str:
         """One sentence for the trace's `decision` event."""
@@ -297,6 +324,9 @@ async def search(
     rows_by_id = {row.id: row for row in filtered_rows}
 
     gaps: list[Gap] = []
+    # Built alongside the checks rather than listed once at the top, so a check that is added
+    # or skipped cannot drift from the claim about what was assessed.
+    evaluated: list[GapKind] = [GapKind.NO_CANDIDATES]
 
     if not filtered_ids:
         # No candidates at all. Reported as its own gap kind rather than as "too few", because
@@ -312,7 +342,9 @@ async def search(
             )
         )
         return RetrievalResult(
-            gap_report=GapReport(gaps=tuple(gaps), candidates_considered=0),
+            gap_report=GapReport(
+                gaps=tuple(gaps), candidates_considered=0, evaluated=tuple(evaluated)
+            ),
             filters_applied=tuple(describe_filters(filter_spec, spec.needs)),
         )
 
@@ -357,6 +389,7 @@ async def search(
 
     considered = [rows_by_id[c.restaurant_id] for c in ranked if c.restaurant_id in rows_by_id]
 
+    evaluated.append(GapKind.TOO_FEW_CANDIDATES)
     if len(filtered_ids) < MIN_CANDIDATES:
         gaps.append(
             Gap(
@@ -370,6 +403,7 @@ async def search(
             )
         )
 
+    evaluated.append(GapKind.THIN_COVERAGE)
     thin = [row.id for row in considered if row.coverage_tier == CoverageTier.THIN.value]
     if thin:
         gaps.append(
@@ -385,6 +419,7 @@ async def search(
 
     requested = {c.lower() for c in spec.cuisines}
     if requested:
+        evaluated.append(GapKind.CUISINE_NOT_IN_KB)
         present = {c.lower() for row in filtered_rows for c in row.cuisines}
         absent = sorted(requested - present)
         if absent:
@@ -396,12 +431,25 @@ async def search(
             )
 
     if spec.when is not None:
+        evaluated.extend(
+            (
+                GapKind.HOURS_UNKNOWN,
+                GapKind.HOURS_STALE,
+                GapKind.HOURS_NOT_AUTHORITATIVE,
+                GapKind.PUBLIC_HOLIDAY,
+            )
+        )
         gaps.extend(_hours_gaps(considered, spec.when, at))
+    evaluated.append(GapKind.ALLERGY_UNVERIFIED)
     gaps.extend(_dietary_gaps(considered, spec.needs))
 
     result = RetrievalResult(
         candidates=tuple(ranked),
-        gap_report=GapReport(gaps=tuple(gaps), candidates_considered=len(considered)),
+        gap_report=GapReport(
+            gaps=tuple(gaps),
+            candidates_considered=len(considered),
+            evaluated=tuple(evaluated),
+        ),
         filters_applied=tuple(describe_filters(filter_spec, spec.needs)),
         lexical_query=lexical_text,
         semantic_profile=semantic_text,

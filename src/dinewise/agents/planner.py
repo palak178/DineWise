@@ -189,7 +189,7 @@ def _request_brief(request: PlanRequest, config: NeighborhoodConfig, coverage: s
         f"- cuisines asked for: {list(request.cuisines) or ['no preference']}",
         f"- budget: band {int(request.budget_min)} to {int(request.budget_max)} (1=$ … 4=$$$$)",
         f"- styles: {[s.value for s in request.styles] or ['none']}",
-        f"- when: {request.when.isoformat()}",
+        f"- when: {request.when:%A %d %B %Y at %H:%M} ({request.when.isoformat()})",
         f"- dietary needs at the table (context only, NOT an output field): {needs}",
     ]
     if notes:

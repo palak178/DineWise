@@ -24,15 +24,54 @@ from dinewise.retrieval.search import search
 from dinewise.schemas import Degradation
 
 if TYPE_CHECKING:
-    from dinewise.agents.state import PlanState, RunDeps
+    from collections.abc import Sequence
+
+    from dinewise.agents.state import PlannerGap, PlanState, RunDeps
+    from dinewise.retrieval.search import GapReport
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["retrieve_node"]
+__all__ = ["partition_planner_gaps", "retrieve_node"]
 
 #: How many candidate explanations reach the trace. All of them would make the trace pane
 #: unreadable and the JSONL large; the top handful is what anyone actually inspects.
 TRACE_EXPLAIN_LIMIT = 10
+
+
+def partition_planner_gaps(
+    proposed: Sequence[PlannerGap], report: GapReport
+) -> tuple[tuple[PlannerGap, ...], tuple[PlannerGap, ...]]:
+    """Split the planner's proposals into the ones that count and the ones the code answered.
+
+    Returns `(admitted, overruled)`.
+
+    The rule, stated once so it can be argued with: **a positive finding beats a suspicion
+    about the same thing; a suspicion about something nobody checked wins by default.** So a
+    planner gap is admitted unless the code evaluated that kind this run and found nothing.
+
+    Why it is not simply "the union", which is what this was:
+
+    The union made the escalation decision model-driven in practice. The planner reads a date
+    and a party size and, being a careful language model, proposes gaps for things the SQL
+    filter and the hours check have already settled - "whether any Mission restaurant can seat
+    a party of two" was a real one, on a request where party size was a hard filter. Because
+    any proposal forced a web call, `no_web_search` and `over_escalates` could not be passed by
+    a correct system, and the brief's "when the knowledge base suffices, do not go live"
+    requirement was untestable.
+
+    Why it is not simply "code decides", which is the other obvious answer:
+
+    That makes the escalation decision an `if` statement over a fixed list of gap kinds, and
+    the list is a guess about what matters. `GapKind.OTHER` is never produced by `search`, so a
+    planner naming it always escalates - the model keeps a genuine veto over "the rules did not
+    anticipate this", which is the case the union existed for.
+
+    Being overruled is not a silent event: the caller records it in the trace.
+    """
+    resolved = report.resolved
+    admitted = tuple(gap for gap in proposed if gap.kind not in resolved)
+    overruled = tuple(gap for gap in proposed if gap.kind in resolved)
+    return admitted, overruled
 
 
 async def retrieve_node(state: PlanState, deps: RunDeps) -> PlanState:
@@ -89,21 +128,36 @@ async def retrieve_node(state: PlanState, deps: RunDeps) -> PlanState:
             node=NodeName.RETRIEVER.value,
         )
 
-    # The planner's suspected gaps are unioned in here rather than inside `search`, because
+    # The planner's suspected gaps are combined here rather than inside `search`, because
     # `search` is also used by the retrieval eval and by baseline B1, neither of which has a
     # planner. Keeping the model's contribution at the node boundary means the measured
     # retrieval behaviour is the code's behaviour.
-    planner_gaps = tuple(state.plan.suspected_gaps) if state.plan else ()
-    escalate = result.gap_report.should_escalate or bool(planner_gaps)
-    reason_parts = [result.gap_report.because()]
-    if planner_gaps:
-        reason_parts.append("planner also suspected: " + "; ".join(planner_gaps))
+    proposed = tuple(state.plan.suspected_gaps) if state.plan else ()
+    admitted, overruled = partition_planner_gaps(proposed, result.gap_report)
 
-    if planner_gaps and not result.gap_report.should_escalate:
+    escalate = result.gap_report.should_escalate or bool(admitted)
+    reason_parts = [result.gap_report.because()]
+    if admitted:
+        reason_parts.append("planner also suspected: " + "; ".join(str(g) for g in admitted))
+
+    if overruled:
+        # Recorded as its own decision because it is the one place the system tells a model
+        # it is wrong, and a reviewer asking "can the planner force a web call?" deserves to
+        # see the answer in the trace rather than infer it from an absence.
+        recorder.decision(
+            "planner gap overruled",
+            f"dropped {len(overruled)} of {len(proposed)} proposed gap(s)",
+            "the code checked these kinds itself and found nothing: "
+            + "; ".join(str(g) for g in overruled),
+            node=NodeName.RETRIEVER.value,
+        )
+
+    if admitted and not result.gap_report.should_escalate:
         recorder.decision(
             "escalate to live web",
             "yes",
-            "code found no gap, but the planner proposed one: " + "; ".join(planner_gaps),
+            "code found no gap, but the planner proposed one the code does not check: "
+            + "; ".join(str(g) for g in admitted),
             node=NodeName.RETRIEVER.value,
         )
 

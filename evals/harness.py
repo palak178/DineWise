@@ -349,6 +349,7 @@ async def case_deps(
     cassette_mode: CassetteMode = CassetteMode.OFF,
     cassette_dir: Path = CASSETTE_DIR,
     fixtures_dir: Path = FIXTURE_DIR,
+    register_run: bool = True,
 ) -> AsyncIterator[RunDeps]:
     """Everything one case needs, with its fixture and its fault already in place.
 
@@ -358,13 +359,22 @@ async def case_deps(
 
     Raises `UnsupportedFault` or `FixtureMissing` before yielding. Nothing is half-built: the
     caller either gets dependencies that honour the case or an exception naming what is wrong.
+
+    `register_run` inserts the parent `runs` row. `trace_events.run_id` is a foreign key to it,
+    so without the row every eval trace failed to persist with a `ForeignKeyViolationError` —
+    the recorder degraded exactly as designed (warned, kept the JSONL) which is why the suite
+    still produced results, and why the loss was a line in a log rather than an error. Error
+    analysis reads ~30 traces out of the database, so losing them quietly is the kind of gap
+    that is only noticed when the analysis is due. Off only for tests driving a fake session.
     """
     from dinewise.agents.state import RunDeps
+    from dinewise.api.runs import create_run
 
     settings = get_settings()
-    rid = run_id or f"eval_{uuid.uuid4().hex[:12]}"
-    recorder = TraceRecorder(run_id=rid, trace_id=f"trace_{uuid.uuid4().hex[:12]}")
 
+    # Everything that can refuse the case refuses it before anything is written or built. A
+    # `runs` row for a case that then turns out to be unrunnable would leave a `queued` row
+    # nothing will ever finish, which reads in the database exactly like a crashed run.
     fault = case.fault
     if fault is not None:
         _validate_fault(fault)
@@ -372,6 +382,15 @@ async def case_deps(
     fixture: tuple[str, str] | None = None
     if case.injection_fixture:
         fixture = _load_fixture(case.injection_fixture, fixtures_dir=fixtures_dir)
+
+    rid = run_id or f"eval_{uuid.uuid4().hex[:12]}"
+    tid = f"trace_{uuid.uuid4().hex[:12]}"
+    if register_run:
+        # The production writer, not a second insert path: a divergence between how an eval
+        # run and a real run are recorded would make the traces incomparable, which is the
+        # one thing error analysis needs them to be.
+        await create_run(case.inputs, session=session, run_id=rid, trace_id=tid)
+    recorder = TraceRecorder(run_id=rid, trace_id=tid)
 
     router = LLMRouter()
     if fault is not None and fault.target.startswith("llm:"):

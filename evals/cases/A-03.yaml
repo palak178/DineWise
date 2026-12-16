@@ -22,10 +22,10 @@ inputs:
   budget_max: 2
   styles: ["family_friendly"]
   style_notes: "lunch with grandparents, round table if possible"
-  when: 2027-01-17T12:30:00-08:00
+  when: 2026-12-20T12:30:00-08:00
   max_picks: 3
 
-reference_now: 2027-01-12T11:00:00-08:00
+reference_now: 2026-12-15T11:00:00-08:00
 
 must_be_eligible: []
 
@@ -56,3 +56,19 @@ forbidden_behaviors:
 judge_dimensions:
   - groundedness
   - constraint_fit
+
+# Re-dated 4 week(s) earlier than first authored, so that `reference_now` sits inside
+# the 7-day hours-freshness window of the knowledge-base snapshot this corpus is
+# pinned to (EVAL_PLAN.md section 6, determinism controls). As first authored every case sat
+# 28-56 days past the snapshot, so the whole knowledge base read as stale, every case was
+# forced to the live web, and `no_web_search` was unreachable - the suite measured snapshot
+# age rather than agent behaviour. The shift is a whole number of weeks, so the weekday and
+# the booking lead time are unchanged, and it is checked not to alter the date's
+# public-holiday status. `make eval` re-checks this and fails loudly if the snapshot moves.
+# The final week of that shift is for a second reason: this case asserts the knowledge
+# base sufficed and no web call was needed, and the first re-dating landed it inside the
+# end-of-year trading period. Dated there it failed `no_web_search` because the planner
+# read the date, proposed a gap the rules had not found, and the union escalation trigger
+# honoured it - the planner being more right than the rules, since published weekly hours
+# say little about whether a kitchen trades normally on 24 December. The case now sits on
+# an ordinary trading day of the same weekday. `make eval-cases-validate` enforces this.

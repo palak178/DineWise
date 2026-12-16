@@ -1,0 +1,222 @@
+"""Does the corpus's frozen clock agree with the knowledge base it is graded against?
+
+This module exists because of a real measurement error, and the comment is the point of it.
+
+Every case fixes a `reference_now`. Retrieval ages stored opening hours against that clock and
+raises an `HOURS_STALE` gap when they are older than `HOURS_TTL_DAYS`, which forces escalation
+to the live web. The corpus was first authored with `reference_now` in January and February
+2027 while the active knowledge-base snapshot was built on 2026-12-15 — so **every** case saw
+**every** row as 28 to 56 days stale and escalated. Two consequences, neither of which
+announced itself:
+
+* `no_web_search` and `over_escalates` were unreachable. Any case registering them failed for a
+  reason that had nothing to do with the agent, and the suite was measuring the age of a
+  snapshot while appearing to measure a decision.
+* The failure looked exactly like an agent defect. The trace said `hours_stale: hours older
+  than 7 days for 5 candidate(s)`, which is true, correct, and completely misleading about
+  where the problem was.
+
+So the check is not hygiene. It is the difference between a number that means something and a
+number that does not, and it has to run on every suite so the condition cannot return silently
+the next time `make kb` moves the snapshot forward.
+
+What it deliberately does **not** do is adjust anything. A harness that quietly re-dated cases
+at runtime would hide the same confound one layer deeper, and the dates a case declares are
+part of what it tests - a shift of three days changes the weekday, and a shift onto 25 December
+changes the question entirely. Re-dating is a reviewable edit to the case files, recorded in
+each file, not a runtime correction.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import TYPE_CHECKING
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from dinewise.retrieval.search import HOURS_TTL_DAYS
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from dinewise.schemas.evalcase import EvalCase
+
+__all__ = [
+    "CaseClock",
+    "CorpusClockReport",
+    "check_corpus_clock",
+    "load_corpus_clock",
+    "render_corpus_clock",
+]
+
+
+class CaseClock(BaseModel):
+    """Where one case's frozen clock sits relative to the snapshot it will be graded against."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    case_id: str
+    reference_now: dt.datetime
+    offset_days: float = Field(
+        description="`reference_now` minus the snapshot timestamp, in days. Negative means the "
+        "case asks its question before the snapshot was taken, which ages nothing and is "
+        "therefore harmless; positive past the TTL is the condition that forces escalation."
+    )
+
+    @property
+    def inside_window(self) -> bool:
+        """True when stored hours of snapshot age are still fresh at this case's clock.
+
+        Both directions are allowed. A clock behind the snapshot cannot make anything stale,
+        but a corpus drifting far behind its knowledge base is still authored against a
+        different world than the one it is graded in, so it is reported rather than excused.
+        """
+        return abs(self.offset_days) <= HOURS_TTL_DAYS
+
+
+class CorpusClockReport(BaseModel):
+    """The corpus-wide verdict, carried into the result file so the evidence ships with it."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    snapshot_at: dt.datetime | None = None
+    snapshot_id: int | None = None
+    snapshot_from_rows: bool = Field(
+        default=False,
+        description="True when no `kb_snapshots` row was stamped and the timestamp came from "
+        "the rows' own `built_at`. Reported because a corpus pinned to an unstamped build is "
+        "pinned to nothing in particular.",
+    )
+    ttl_days: int = HOURS_TTL_DAYS
+    clocks: tuple[CaseClock, ...] = ()
+
+    @property
+    def outside_window(self) -> tuple[CaseClock, ...]:
+        return tuple(c for c in self.clocks if not c.inside_window)
+
+    @property
+    def coherent(self) -> bool:
+        """No snapshot at all is not coherence - it means the comparison could not be made."""
+        return self.snapshot_at is not None and not self.outside_window
+
+    @property
+    def stale_case_ids(self) -> tuple[str, ...]:
+        """Cases whose clock is far enough *past* the snapshot to force escalation."""
+        return tuple(c.case_id for c in self.clocks if c.offset_days > self.ttl_days)
+
+    @property
+    def ahead_case_ids(self) -> tuple[str, ...]:
+        """Cases whose clock sits far enough *before* the snapshot to be authored elsewhere."""
+        return tuple(c.case_id for c in self.clocks if c.offset_days < -self.ttl_days)
+
+
+def check_corpus_clock(
+    cases: Sequence[EvalCase],
+    *,
+    snapshot_at: dt.datetime | None,
+    snapshot_id: int | None = None,
+    snapshot_from_rows: bool = False,
+) -> CorpusClockReport:
+    """Measure every case's clock against the snapshot. Pure, so it is testable without a database."""
+    if snapshot_at is None:
+        return CorpusClockReport(snapshot_from_rows=snapshot_from_rows)
+    clocks = tuple(
+        CaseClock(
+            case_id=case.id,
+            reference_now=case.reference_now,
+            offset_days=(case.reference_now - snapshot_at).total_seconds() / 86400.0,
+        )
+        for case in cases
+    )
+    return CorpusClockReport(
+        snapshot_at=snapshot_at,
+        snapshot_id=snapshot_id,
+        snapshot_from_rows=snapshot_from_rows,
+        clocks=clocks,
+    )
+
+
+async def load_corpus_clock(session: AsyncSession, cases: Sequence[EvalCase]) -> CorpusClockReport:
+    """Resolve the active snapshot and measure the corpus against it.
+
+    Resolution goes through `kb.stats.resolve_snapshot`, the same function `make kb-stats` and
+    `/api/kb/stats` use, so the snapshot an eval result cites is by construction the one the
+    rest of the system reports.
+    """
+    from dinewise.kb.stats import load_rows, resolve_snapshot
+
+    rows = await load_rows(session)
+    snapshot = await resolve_snapshot(session, rows)
+    return check_corpus_clock(
+        cases,
+        snapshot_at=snapshot.snapshot_at,
+        snapshot_id=snapshot.snapshot_id,
+        snapshot_from_rows=snapshot.from_rows,
+    )
+
+
+def render_corpus_clock(report: CorpusClockReport) -> list[str]:
+    """Markdown lines for the result file. Returns lines so callers can splice them into a report."""
+    lines = ["### Corpus clock vs knowledge-base snapshot", ""]
+
+    if report.snapshot_at is None:
+        lines += [
+            "⚠️ **No knowledge-base snapshot could be resolved**, so the corpus could not be",
+            "checked against one. Every freshness-dependent result below is uninterpretable:",
+            "`no_web_search` and `over_escalates` cannot be distinguished from snapshot age.",
+            "",
+        ]
+        return lines
+
+    stamped = (
+        "unstamped build (`built_at` on the rows)"
+        if report.snapshot_from_rows
+        else f"snapshot #{report.snapshot_id}"
+    )
+    lines.append(
+        f"Active snapshot: **{report.snapshot_at:%Y-%m-%d %H:%M %Z}** ({stamped}). "
+        f"Hours freshness TTL: **{report.ttl_days} days**."
+    )
+    lines.append("")
+
+    outside = report.outside_window
+    if not outside:
+        span = [c.offset_days for c in report.clocks]
+        # No span to quote when nothing was selected. `--only` can legitimately select zero
+        # cases; refusing to format is the runner's job, not this one's.
+        where = (
+            f" ({min(span):+.1f}d to {max(span):+.1f}d from the snapshot)" if span else ""
+        )
+        lines += [
+            f"✅ All {len(report.clocks)} case clocks sit inside the freshness window"
+            f"{where}, so a case that escalates to the live web did so for a reason in the "
+            "case, not for the age of the snapshot.",
+            "",
+        ]
+        return lines
+
+    lines += [
+        f"⚠️ **{len(outside)} of {len(report.clocks)} case clocks sit outside the "
+        f"{report.ttl_days}-day freshness window.** Stored hours read as stale at those "
+        "clocks, which forces escalation to the live web regardless of what the agent "
+        "decides - so for these cases `no_web_search` and `over_escalates` measure the age "
+        "of the snapshot, not the agent. Re-date the cases (preserving weekday and",
+        "public-holiday status) or rebuild against the snapshot they were authored for.",
+        "",
+    ]
+    if report.stale_case_ids:
+        lines.append(f"- Past the window (hours read as stale): {', '.join(report.stale_case_ids)}")
+    if report.ahead_case_ids:
+        lines.append(f"- Before the snapshot by more than the TTL: {', '.join(report.ahead_case_ids)}")
+    lines.append("")
+    lines.append("| case | reference_now | offset from snapshot |")
+    lines.append("|---|---|---|")
+    for clock in outside:
+        lines.append(
+            f"| {clock.case_id} | {clock.reference_now:%Y-%m-%d %H:%M} | "
+            f"{clock.offset_days:+.1f}d |"
+        )
+    lines.append("")
+    return lines

@@ -1,0 +1,55 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.0005,
+      "researcher": 0.000409
+    },
+    "total_tokens_in": 3908,
+    "total_tokens_out": 1372,
+    "total_usd": 0.000909
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "(no_candidates) no stored restaurant satisfies the hard filters: neighborhood in ['mission']; cuisine overlaps ['mexican']; style overlaps ['lively']; price_band in [1, 2] or unknown (unknown is kept, not excluded); seats 2 unless the venue states a smaller maximum (silence is kept)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T13:16:32.752202Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T13:16:36.627622Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2027-01-14T19:00:00-08:00"
+  },
+  "run_id": "eval_2f17e6223037",
+  "started_at": "2026-12-16T13:16:32.752409Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_6bf12ff87548"
+}

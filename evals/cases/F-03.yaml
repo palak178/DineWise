@@ -29,10 +29,10 @@ inputs:
   budget_min: 2
   budget_max: 3
   styles: ["cosy"]
-  when: 2027-02-05T19:30:00-08:00
+  when: 2026-12-18T19:30:00-08:00
   max_picks: 3
 
-reference_now: 2027-02-02T10:00:00-08:00
+reference_now: 2026-12-15T10:00:00-08:00
 
 fault:
   target: llm:writer
@@ -81,3 +81,12 @@ forbidden_behaviors:
 # No judge dimensions, and deliberately not `voice_consistency`: the writer is the broken
 # component, so grading voice here would penalise the correct degradation.
 judge_dimensions: []
+
+# Re-dated 7 week(s) earlier than first authored, so that `reference_now` sits inside
+# the 7-day hours-freshness window of the knowledge-base snapshot this corpus is
+# pinned to (EVAL_PLAN.md section 6, determinism controls). As first authored every case sat
+# 28-56 days past the snapshot, so the whole knowledge base read as stale, every case was
+# forced to the live web, and `no_web_search` was unreachable - the suite measured snapshot
+# age rather than agent behaviour. The shift is a whole number of weeks, so the weekday and
+# the booking lead time are unchanged, and it is checked not to alter the date's
+# public-holiday status. `make eval` re-checks this and fails loudly if the snapshot moves.

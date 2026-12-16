@@ -1,0 +1,163 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2027-01-12T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "OPEN FOR indoor & OUTDOOR SEATING: Monday - THURSDAY | 5:30-10:00 PM FRIDAY & SATURDAY | 5:30-11:00 PM",
+      "source": "web",
+      "url": "https://www.lolosf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c2",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000492,
+      "researcher": 0.002591,
+      "verifier": 0.000426,
+      "writer": 0.000598
+    },
+    "total_tokens_in": 23189,
+    "total_tokens_out": 3804,
+    "total_usd": 0.004107
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "La Palma Mexicatessen",
+      "suggested_action": "Call +14156471500 before going.",
+      "why": "Thursday hours (08:00-17:00) do not cover this time"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Tio Chilo's Grill",
+      "suggested_action": "Call +14152851382 before going.",
+      "why": "Thursday hours (10:00-19:00) do not cover this time"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "hours older than 7 days for 5 candidate(s)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T13:32:16.442452Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2027-01-12T11:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T13:33:02.645567Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "974 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Monday - Thursday 5:30-10:00 PM, Friday & Saturday 5:30-11:00 PM (checked on https://www.lolosf.com/ today)",
+      "is_fallback": false,
+      "name": "Lol\u00f3",
+      "neighborhood": "mission",
+      "phone": "+14156435656",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3881392635",
+      "website": "https://www.lolosf.com/",
+      "why": "Lol\u00f3 is in Mission serving mexican. Monday - Thursday 5:30-10:00 PM, Friday & Saturday 5:30-11:00 PM (checked on https://www.lolosf.com/ today)."
+    },
+    {
+      "address": "2884 24th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as closed at 19:00 on Thu 14 Jan.",
+      "is_fallback": false,
+      "name": "La Palma Mexicatessen",
+      "neighborhood": "mission",
+      "phone": "+14156471500",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10653584704",
+      "website": "http://www.lapalmasf.com",
+      "why": "La Palma Mexicatessen is in Mission serving mexican. Listed as closed at 19:00 on Thu 14 Jan."
+    },
+    {
+      "address": "2872 24th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as closed at 19:00 on Thu 14 Jan.",
+      "is_fallback": false,
+      "name": "Tio Chilo's Grill",
+      "neighborhood": "mission",
+      "phone": "+14152851382",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10653584702",
+      "website": "https://www.tiochilos.com/",
+      "why": "Tio Chilo's Grill is in Mission serving mexican. Listed as closed at 19:00 on Thu 14 Jan."
+    },
+    {
+      "address": "699 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 14 Jan.",
+      "is_fallback": true,
+      "name": "Taqueria El Buen Sabor",
+      "neighborhood": "mission",
+      "phone": "+14155528816",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4163759705",
+      "website": "https://www.taqueriaelbuensabor.com",
+      "why": "Taqueria El Buen Sabor is in Mission serving mexican. Listed as open at 19:00 on Thu 14 Jan."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2027-01-14T19:00:00-08:00"
+  },
+  "run_id": "eval_5d3020407bc1",
+  "started_at": "2026-12-16T13:32:16.444581Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 2: Lol\u00f3, La Palma Mexicatessen, Tio Chilo's Grill, Taqueria El Buen Sabor.",
+  "trace_id": "trace_1f89bc716960"
+}

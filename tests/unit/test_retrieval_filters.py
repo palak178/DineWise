@@ -64,9 +64,49 @@ class TestWhatIsFiltered:
         compiled = sql(FilterSpec(cuisines=["thai", "vietnamese"]))
         assert "&&" in compiled, "overlap, not containment: one matching cuisine is enough"
 
-    def test_style_tags_use_array_overlap_too(self) -> None:
+    def test_style_tags_are_not_filtered_at_all(self) -> None:
+        """A preference must never empty the candidate set.
+
+        This test asserted the opposite until eval case A-01 showed what that costs: five
+        Mexican restaurants exist in the Mission, none carries the `lively` tag (only 2 of 121
+        rows do), so the overlap filter returned nothing and the product said "no restaurants
+        match" about a request five rows satisfy. That is a false statement about the Mission
+        dressed as a true one about our tagging.
+
+        It also broke this module's own rule that silence is kept: `_price_conditions` and
+        `_party_conditions` both retain rows whose value is unknown, while an array overlap
+        drops every row with no style tags — 52 of 121. Style now ranks candidates through the
+        lexical and semantic halves, which were already given it.
+        """
         compiled = sql(FilterSpec(style_tags=["lively"]))
-        assert compiled.count("&&") == 1
+        assert "WHERE" not in compiled, "style is a preference and must not constrain the set"
+        # `style_tags` appears in the SELECT list because it is a column of the table; what
+        # must not appear is an overlap operator constraining it.
+        assert "&&" not in compiled
+
+    def test_style_still_reaches_the_ranking_halves(self) -> None:
+        """Not filtered is not the same as ignored.
+
+        The guard against over-correcting: dropping the filter would be wrong if style then
+        stopped influencing the answer at all, since a diner who asked for lively would get a
+        set ranked as though they had not.
+        """
+        from dinewise.retrieval.lexical import compose_query_text
+        from dinewise.retrieval.semantic import compose_semantic_profile
+
+        assert "lively" in compose_semantic_profile(style_tags=["lively"])
+        assert "lively" in compose_query_text(style_tags=["lively"])
+
+    def test_the_trace_says_style_was_seen_and_deliberately_not_filtered(self) -> None:
+        """Otherwise a reviewer cannot tell a decision from an omission.
+
+        Same contract the allergy note has: a request field with no WHERE clause behind it
+        must appear in the filter description with its reason, or the only honest reading is
+        that somebody forgot it.
+        """
+        described = " ".join(describe_filters(FilterSpec(style_tags=["lively"])))
+        assert "lively" in described
+        assert "NOT filtered" in described
 
     def test_excluded_ids_become_a_not_in_clause(self) -> None:
         compiled = sql(FilterSpec(exclude_ids=["osm:node:1"]))

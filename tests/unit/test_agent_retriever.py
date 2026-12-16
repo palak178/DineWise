@@ -5,9 +5,13 @@ over-escalates" - are only measurable because this node has no temperature. So t
 first job is to hold that line: a test asserts no model is called at all, and it is there to
 fail loudly if someone later decides the retriever would be smarter with an LLM in it.
 
-The second job is the escalation contract itself. The decision is a *union*: code-computed
-gaps or planner-proposed ones. Both halves are tested in both directions, because a union
-that silently became an intersection would still pass a test that only ever supplied both.
+The second job is the escalation contract itself, which is **not** a plain union and used to
+be. Code-computed gaps always escalate. A planner-proposed gap escalates unless the code
+assessed that same kind on this request and found nothing - a positive finding beats a
+suspicion about the same thing, while a suspicion about something nobody checked wins by
+default. The asymmetry has to be tested from both ends: a contract that quietly became "code
+only" would lose the model's veto, and one that went back to a plain union would make
+`no_web_search` unpassable, which is how the defect was found in the first place.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ import pytest
 
 from dinewise.agents.planner import spec_from_plan
 from dinewise.agents.retriever import retrieve_node
-from dinewise.agents.state import RetrievalPlan
+from dinewise.agents.state import PlannerGap, RetrievalPlan
 from dinewise.retrieval.fuse import FusedCandidate
 from dinewise.retrieval.search import Gap, GapKind, GapReport, RetrievalResult
 from tests.unit.agent_harness import (
@@ -100,7 +104,7 @@ class TestItIsNotAnAgent:
 
 
 @pytest.mark.asyncio
-class TestTheEscalationUnion:
+class TestTheEscalationContract:
     async def test_a_code_gap_escalates(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
         """Class C: a gap the rules found must always escalate, with no model involved."""
         _patch_search(monkeypatch, _result(gap_report=GapReport(gaps=(CODE_GAP,))))
@@ -108,22 +112,126 @@ class TestTheEscalationUnion:
         assert state.escalated is True
         assert "allergy" in state.escalation_reason
 
-    async def test_a_planner_gap_escalates_even_when_code_found_none(
+    async def test_a_planner_gap_the_code_does_not_check_escalates_on_its_own(
         self, tmp_path, monkeypatch
-    ) -> None:  # type: ignore[no-untyped-def]
+    ) -> None:
         """The half that keeps this from being an if-statement: the model may escalate for a
-        reason the rules did not anticipate. A union that had quietly become "code only" would
-        still pass every test where both halves agree, so this case supplies only one."""
+        reason the rules never look for. `other` is the only kind `search` never produces, so
+        the code has no finding to weigh against it and the planner's judgment carries."""
         _patch_search(monkeypatch, _result())
         plan = RetrievalPlan(
             neighborhoods=("bayview",),
-            suspected_gaps=("the website may list separate holiday hours",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.OTHER, detail="a street festival may close the block"),
+            ),
         )
         d = deps(tmp_path, ScriptedModel())
         state = await retrieve_node(_state(plan=plan), d)
         assert state.escalated is True
-        assert "holiday hours" in state.escalation_reason
+        assert "street festival" in state.escalation_reason
         assert decisions(d.recorder)["escalate to live web"] == "yes"
+
+    async def test_a_planner_gap_the_code_checked_and_resolved_is_overruled(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """The defect this contract was written for.
+
+        A-01 asked for an ordinary Thursday dinner in the Mission. The code filtered on party
+        size and found hours in date, so it raised nothing; the planner proposed "whether any
+        Mission restaurant can seat a party of two" anyway, and under the old plain union that
+        forced six web searches and failed `no_web_search` on a run with no defect in it.
+        """
+        _patch_search(
+            monkeypatch,
+            _result(
+                gap_report=GapReport(
+                    candidates_considered=2,
+                    evaluated=(GapKind.HOURS_STALE, GapKind.TOO_FEW_CANDIDATES),
+                )
+            ),
+        )
+        plan = RetrievalPlan(
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.HOURS_STALE, detail="the stored hours may be old"),
+            ),
+        )
+        d = deps(tmp_path, ScriptedModel())
+        state = await retrieve_node(_state(plan=plan), d)
+        assert state.escalated is False
+        assert decisions(d.recorder)["escalate to live web"] == "no"
+
+    async def test_being_overruled_is_recorded_rather_than_silent(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """This is the one place the system tells a model it is wrong. A reviewer asking
+        whether the planner can force a web call should read the answer in the trace, not
+        infer it from an absence."""
+        _patch_search(
+            monkeypatch,
+            _result(gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))),
+        )
+        plan = RetrievalPlan(
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.HOURS_STALE, detail="the stored hours may be old"),
+            ),
+        )
+        d = deps(tmp_path, ScriptedModel())
+        await retrieve_node(_state(plan=plan), d)
+        overrules = [
+            e for e in events_of(d.recorder, "decision") if e.decision == "planner gap overruled"
+        ]
+        assert len(overrules) == 1
+        assert "dropped 1 of 1" in overrules[0].chosen
+        assert "hours_stale" in overrules[0].because
+
+    async def test_a_kind_the_code_never_assessed_is_not_treated_as_resolved(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """"Checked and found nothing" and "never checked" are different claims.
+
+        If `resolved` were derived from the full enum rather than from what actually ran, a
+        request with no datetime - where the hours checks are skipped entirely - would silently
+        overrule a planner warning about hours that nothing had looked at.
+        """
+        _patch_search(
+            monkeypatch,
+            _result(
+                gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.THIN_COVERAGE,))
+            ),
+        )
+        plan = RetrievalPlan(
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.HOURS_UNKNOWN, detail="no hours are on file for these"),
+            ),
+        )
+        d = deps(tmp_path, ScriptedModel())
+        state = await retrieve_node(_state(plan=plan), d)
+        assert state.escalated is True, "an unevaluated kind resolves nothing"
+
+    async def test_a_mixed_proposal_keeps_what_survives_and_drops_what_does_not(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Partial overrule is the common case and the easiest to get wrong in either
+        direction - dropping the whole list, or admitting it because one member survived."""
+        _patch_search(
+            monkeypatch,
+            _result(gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))),
+        )
+        plan = RetrievalPlan(
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.HOURS_STALE, detail="hours may be old"),
+                PlannerGap(kind=GapKind.OTHER, detail="the block may be closed for a parade"),
+            ),
+        )
+        d = deps(tmp_path, ScriptedModel())
+        state = await retrieve_node(_state(plan=plan), d)
+        assert state.escalated is True
+        assert "parade" in state.escalation_reason
+        assert "hours may be old" not in state.escalation_reason
 
     async def test_no_gap_anywhere_does_not_escalate(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
         """Class A: searching the live web when the knowledge base already answered is a cost
@@ -141,7 +249,10 @@ class TestTheEscalationUnion:
         either half would narrow the search for no reason anyone could see in the trace."""
         _patch_search(monkeypatch, _result(gap_report=GapReport(gaps=(CODE_GAP,))))
         plan = RetrievalPlan(
-            neighborhoods=("bayview",), suspected_gaps=("holiday hours are not published",)
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.OTHER, detail="holiday hours are not published"),
+            ),
         )
         state = await retrieve_node(_state(plan=plan), deps(tmp_path, ScriptedModel()))
         assert "gluten-free" in state.escalation_reason
@@ -151,7 +262,12 @@ class TestTheEscalationUnion:
         """ "The model asked for this" and "the rules required it" are graded differently, and
         the trace is where that difference has to be visible."""
         _patch_search(monkeypatch, _result())
-        plan = RetrievalPlan(neighborhoods=("bayview",), suspected_gaps=("menu may have changed",))
+        plan = RetrievalPlan(
+            neighborhoods=("bayview",),
+            suspected_gaps=(
+                PlannerGap(kind=GapKind.OTHER, detail="the menu may have changed"),
+            ),
+        )
         d = deps(tmp_path, ScriptedModel())
         await retrieve_node(_state(plan=plan), d)
         escalation_events = [
@@ -160,7 +276,7 @@ class TestTheEscalationUnion:
         assert len(escalation_events) == 2, "the code 'no' and the planner's 'yes' are both facts"
         assert escalation_events[0].chosen == "no"
         assert escalation_events[1].chosen == "yes"
-        assert "planner proposed" in escalation_events[1].because
+        assert "planner proposed one the code does not check" in escalation_events[1].because
 
 
 @pytest.mark.asyncio

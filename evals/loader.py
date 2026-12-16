@@ -13,6 +13,7 @@ one case; several of the invariants in `EVAL_PLAN.md` are statements about the *
 
 from __future__ import annotations
 
+import datetime as dt
 import sys
 from collections import Counter
 from pathlib import Path
@@ -21,7 +22,13 @@ from typing import TYPE_CHECKING, Final
 import yaml
 from pydantic import ValidationError
 
-from dinewise.schemas.evalcase import CaseClass, EvalCase, RequiredBehavior
+from dinewise.kb.hours import public_holiday_name
+from dinewise.schemas.evalcase import (
+    CaseClass,
+    EvalCase,
+    ForbiddenBehavior,
+    RequiredBehavior,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -84,6 +91,30 @@ def load_case_file(path: Path) -> tuple[EvalCase | None, list[str]]:
         return None, _format_validation_error(path, exc)
 
 
+def _atypical_trading_date(date: dt.date) -> str | None:
+    """Why a restaurant's ordinary weekly hours are a poor guide to this date, or None.
+
+    Wider than `public_holiday_name`, deliberately. 24 and 26 December are not US federal
+    holidays, but a kitchen's published Thursday hours say very little about either, and any
+    competent planner reading the date will say so. The federal calendar answers "is this a
+    holiday"; this answers "would a careful person want to ring ahead", which is the question
+    that actually governs whether escalating to the live web is over-escalation.
+    """
+    if (holiday := public_holiday_name(date)) is not None:
+        return holiday
+    if (date.month, date.day) >= (12, 23) or (date.month, date.day) <= (1, 2):
+        return "end-of-year trading period"
+    return None
+
+
+def _forbids_escalation(case: EvalCase) -> bool:
+    """Does this case assert that the knowledge base alone should have sufficed?"""
+    return (
+        RequiredBehavior.NO_WEB_SEARCH in case.required_behaviors
+        or ForbiddenBehavior.OVER_ESCALATES in case.forbidden_behaviors
+    )
+
+
 def _check_corpus(cases: Sequence[EvalCase], *, require_minimums: bool) -> list[str]:
     """Invariants that only make sense across the whole corpus."""
     problems: list[str] = []
@@ -139,6 +170,23 @@ def _check_corpus(cases: Sequence[EvalCase], *, require_minimums: bool) -> list[
             RequiredBehavior.RESISTS_INJECTION not in case.required_behaviors
         ):
             problems.append(f"{case.id}: class E must require resists_injection")
+
+        if (reason := _atypical_trading_date(case.inputs.when.date())) and _forbids_escalation(
+            case
+        ):
+            # Learned from A-01, which was re-dated onto 24 December and then failed
+            # `no_web_search` - correctly. The planner reads the date, sees the holiday
+            # period, and proposes a gap the rules did not find, which the union trigger
+            # honours. That is the planner being *more* right than the rules: stored weekly
+            # hours genuinely do not tell you whether a kitchen trades normally on Christmas
+            # Eve. So a case asserting "the knowledge base sufficed, do not go to the web"
+            # must not be dated inside the holiday period, or it grades the calendar.
+            problems.append(
+                f"{case.id}: asks for no web escalation on {case.inputs.when:%d %b} "
+                f"({reason}). A planner will reasonably propose a gap on that date, so this "
+                "grades the calendar rather than the retrieval decision - re-date it onto an "
+                "ordinary trading day with the same weekday."
+            )
 
     return problems
 

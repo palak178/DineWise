@@ -16,7 +16,7 @@ import json
 from typing import Any
 
 import pytest
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from dinewise.config import Settings
 from dinewise.llm.router import (
@@ -32,6 +32,7 @@ from dinewise.llm.router import (
     Tier,
     _is_rate_limit,
     _retry_after_seconds,
+    load_routing_config,
     router_health,
 )
 from dinewise.llm.structured import (
@@ -907,3 +908,104 @@ class TestRateLimitBehaviour:
         assert models[0] != models[1], "and moved down the ladder rather than retrying"
         assert slept == [], "no time spent waiting for a window we refused to wait for"
         assert result.fallback_from == models[0]
+
+
+# ---------------------------------------------------------------------------
+# The cross-provider last rung
+# ---------------------------------------------------------------------------
+
+
+_TWO_PROFILES: dict[str, Any] = {
+    "groq": {
+        Tier.SMALL: "groq/small-model",
+        Tier.MID: "groq/mid-model",
+        Tier.LARGE: "groq/mid-model",  # as on the real account: mid and large collapse
+    },
+    "gemini": {
+        Tier.SMALL: "gemini/small-model",
+        Tier.MID: "gemini/mid-model",
+        Tier.LARGE: "gemini/large-model",
+    },
+}
+
+
+def _cross_router(completion_fn: Any, *, gemini_key: str | None = "AI_test") -> LLMRouter:
+    return LLMRouter(
+        _config(profiles=_TWO_PROFILES, cross_provider_fallback="gemini"),
+        Settings(_env_file=None, groq_api_key="gsk_test", gemini_api_key=gemini_key),
+        completion_fn=completion_fn,
+        clock=lambda: 0.0,
+        sleeper=lambda _s: asyncio.sleep(0),
+        profile_override="groq",
+    )
+
+
+class TestTheCrossProviderFallback:
+    """A ladder confined to one account is not a fallback ladder.
+
+    The real failure: a per-organisation 8,000 TPM limit on the Groq account took out every
+    tier simultaneously, and because `mid` and `large` are the same id there, the in-profile
+    ladder had one real rung. The trace recorded a fallback that never had an independent
+    chance of succeeding, which is the kind of resilience that reads as present and is not.
+    """
+
+    def test_the_other_vendor_is_the_last_rung_not_the_first(self) -> None:
+        """Order matters: Gemini measured 4-34s against Groq's 0.3-1.2s, so promoting it
+        would pay that latency on every call to insure against a rare one."""
+        plan = _cross_router(lambda **_k: None).plan_for(Step.WRITER)
+        assert [a.model for a in plan] == [
+            "groq/mid-model",
+            "groq/small-model",
+            "gemini/mid-model",
+        ]
+
+    def test_it_asks_the_other_vendor_for_the_primary_tier(self) -> None:
+        """The first provider being unavailable says nothing about how hard the task is, so
+        the rung is the step's own tier rather than the bottom of the ladder."""
+        plan = _cross_router(lambda **_k: None).plan_for(Step.VERIFIER)
+        assert plan[-1].model == "gemini/large-model"
+
+    def test_it_is_skipped_when_no_key_for_the_other_vendor_is_configured(self) -> None:
+        """A rung that can only fail with an auth error is worse than no rung: it costs a
+        timeout and writes a degradation into the trace that misdescribes what happened."""
+        plan = _cross_router(lambda **_k: None, gemini_key=None).plan_for(Step.WRITER)
+        assert [a.model for a in plan] == ["groq/mid-model", "groq/small-model"]
+
+    def test_it_is_marked_as_a_fallback_so_the_trace_says_so(self) -> None:
+        plan = _cross_router(lambda **_k: None).plan_for(Step.RESEARCHER)
+        assert plan[-1].model == "gemini/mid-model"
+        assert plan[-1].is_fallback is True
+
+    @pytest.mark.asyncio
+    async def test_a_rate_limit_on_every_groq_model_is_answered_by_gemini(self) -> None:
+        """The end-to-end property, and the one that actually unblocked the eval run."""
+        seen: list[str] = []
+
+        async def _completion(**kwargs: Any) -> Any:
+            model = kwargs["model"]
+            seen.append(model)
+            if model.startswith("groq/"):
+                raise _RateLimitError("Limit 8000, Used 7488, Requested 3904")
+            return _FakeResponse('{"ok": true}', model)
+
+        router = _cross_router(_completion)
+        result = await router.complete(Step.WRITER, MESSAGES)
+        assert result.model == "gemini/mid-model"
+        assert seen == ["groq/mid-model", "groq/small-model", "gemini/mid-model"]
+
+    def test_a_fallback_profile_that_does_not_exist_is_refused_at_load(self) -> None:
+        with pytest.raises(ValidationError, match="not among"):
+            _config(cross_provider_fallback="does-not-exist")
+
+    def test_falling_back_to_the_same_account_is_refused_at_load(self) -> None:
+        """The whole point is an independent quota. A self-referential fallback would read as
+        resilience in the config file while providing none."""
+        with pytest.raises(ValidationError, match="not a fallback"):
+            _config(cross_provider_fallback="groq")
+
+    def test_the_committed_config_names_a_different_vendor(self) -> None:
+        """`config/models.yaml` is the thing that actually runs, and a test on a hand-built
+        config says nothing about it."""
+        committed = load_routing_config()
+        assert committed.cross_provider_fallback is not None
+        assert committed.cross_provider_fallback != committed.active_profile

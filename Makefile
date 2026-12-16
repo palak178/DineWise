@@ -114,10 +114,10 @@ eval-retrieval:  ## Retrieval metrics only: recall@10 and constraint-violation r
 	@exit 1
 
 eval-deterministic:  ## Hard rules only. Must be green before spending anything on a judge.
-	$(PY) -m evals.run_eval --deterministic-only
+	$(PY) -m evals.run_eval --deterministic-only --strict
 
 eval:  ## Full suite -> EVAL_RESULTS.md
-	$(PY) -m evals.run_eval
+	$(PY) -m evals.run_eval --strict
 
 eval-regression:  ## Re-run only the cases derived from previously-found failures
 	$(PY) -m evals.run_eval --regression-only
