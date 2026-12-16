@@ -32,6 +32,7 @@ from dinewise.schemas import (
     Severity,
     UnverifiedItem,
 )
+from ui.components.questionnaire import neighborhood_label
 
 STATUS_GLYPH: dict[ConstraintStatus, str] = {
     ConstraintStatus.VERIFIED: "✓",
@@ -132,7 +133,10 @@ def render_pick(pick: Pick, response: PlanResponse) -> None:
         heading = f"Fallback · {pick.name}" if pick.is_fallback else f"#{pick.rank} · {pick.name}"
         st.markdown(f"### {heading}")
 
-        facts = [pick.neighborhood]
+        # The API returns the stored slug, which is right for an API and wrong for a person:
+        # "bayview" and "hayes-valley" are internal keys. Mapped here rather than in the
+        # response, so the contract keeps carrying the key the KB is indexed by.
+        facts = [neighborhood_label(pick.neighborhood)]
         if pick.cuisines:
             facts.append(", ".join(c.replace("_", " ") for c in pick.cuisines))
         if pick.price_band is not None:

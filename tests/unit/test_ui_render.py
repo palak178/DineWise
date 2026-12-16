@@ -210,10 +210,47 @@ def test_an_empty_or_anywhere_neighborhood_selection_maps_to_the_sentinel() -> N
     assert questionnaire.resolve_neighborhoods((questionnaire.ANYWHERE_LABEL, "Mission")) == (
         ANYWHERE,
     )
-    assert questionnaire.resolve_neighborhoods(("Mission", "Chinatown")) == (
-        "Mission",
-        "Chinatown",
-    )
+
+
+class TestNeighborhoodLabelsBecomeSlugs:
+    """The multiselect shows names; the knowledge base is indexed by slugs.
+
+    This test previously asserted that labels were passed through verbatim, which is what the
+    code did and was wrong: the retrieval filter matched no row, the planner dropped every
+    unrecognised entry, and its `or config.slugs` fallback widened the search to the whole
+    city. A user asking for Hayes Valley got five neighborhoods and was told nothing.
+    """
+
+    def test_a_label_that_differs_from_its_slug_is_translated(self) -> None:
+        """The two that actually differ. "Mission" lowercases to its own slug by luck, which
+        is why the bug survived: the easy case looked fine."""
+        assert questionnaire.resolve_neighborhoods(("Hayes Valley",)) == ("hayes-valley",)
+        assert questionnaire.resolve_neighborhoods(("Bayview-Hunters Point",)) == ("bayview",)
+
+    def test_several_labels_keep_their_order(self) -> None:
+        assert questionnaire.resolve_neighborhoods(("Mission", "Chinatown")) == (
+            "mission",
+            "chinatown",
+        )
+
+    def test_every_offered_label_resolves_to_a_real_slug(self) -> None:
+        """Guards the pair of readers against drift. Every option the multiselect offers must
+        map to a slug the KB actually holds, or the UI offers coverage that does not exist."""
+        labels, _cuisines = questionnaire.load_vocabulary()
+        mapping = questionnaire.neighborhood_slugs()
+        assert labels, "the config should have been found"
+        for label in labels:
+            assert label in mapping, f"{label!r} is offered but has no slug"
+
+    def test_an_unknown_label_passes_through_rather_than_vanishing(self) -> None:
+        """So the backend can report it as uncovered. Silently dropping it here would recreate
+        the original bug one layer up."""
+        assert questionnaire.resolve_neighborhoods(("Outer Sunset",)) == ("Outer Sunset",)
+
+    def test_the_label_lookup_inverts_the_slug_lookup(self) -> None:
+        """`picks_pane` renders a response with this; a one-way mapping would show the slug."""
+        for label, slug in questionnaire.neighborhood_slugs().items():
+            assert questionnaire.neighborhood_label(slug) == label
 
 
 def test_the_request_carries_a_pacific_timezone_aware_datetime() -> None:

@@ -99,6 +99,35 @@ def load_vocabulary(path: Path = CONFIG_PATH) -> tuple[tuple[str, ...], tuple[st
     return hoods, cuisines
 
 
+def neighborhood_slugs(path: Path = CONFIG_PATH) -> dict[str, str]:
+    """Display name → slug, from the same file the multiselect is built from.
+
+    The labels are what a person should read; the slug is what the knowledge base is indexed
+    by, and the two differ ("Bayview-Hunters Point" / `bayview`, "Hayes Valley" /
+    `hayes-valley`). Sending the label meant the retrieval filter matched no row, every
+    requested neighborhood was dropped, and the search silently widened to the whole city -
+    a user asking for Hayes Valley was answered with five neighborhoods and told nothing.
+    """
+    if not path.is_file():
+        return {}
+    raw: Any = yaml.safe_load(path.read_text())
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(n["name"]): str(n["slug"])
+        for n in raw.get("neighborhoods", [])
+        if isinstance(n, dict) and "name" in n and "slug" in n
+    }
+
+
+def neighborhood_label(slug: str, path: Path = CONFIG_PATH) -> str:
+    """Slug → display name, for rendering a response. The inverse of `neighborhood_slugs`."""
+    for name, candidate in neighborhood_slugs(path).items():
+        if candidate == slug:
+            return name
+    return slug.replace("-", " ").title()
+
+
 # ---------------------------------------------------------------------------
 # Request construction
 # ---------------------------------------------------------------------------
@@ -129,14 +158,20 @@ def build_dietary_needs(
 
 
 def resolve_neighborhoods(labels: tuple[str, ...]) -> tuple[str, ...]:
-    """Map the multiselect's labels onto the contract.
+    """Map the multiselect's labels onto the contract, as slugs.
 
     An empty selection means the same thing as 'Anywhere in San Francisco': the user did not
     narrow it. `PlanRequest` requires at least one entry, so the sentinel is supplied here.
+
+    Labels are translated to slugs, because the slug is what the knowledge base is indexed by.
+    Returning the label sent "Hayes Valley" where `hayes-valley` was expected; see
+    `neighborhood_slugs`. A label with no slug is passed through unchanged so the backend can
+    report it as uncovered rather than having it disappear here.
     """
     if not labels or ANYWHERE_LABEL in labels:
         return (ANYWHERE,)
-    return labels
+    mapping = neighborhood_slugs()
+    return tuple(mapping.get(label, label) for label in labels)
 
 
 def build_request(

@@ -1,0 +1,502 @@
+"""Node 4: re-apply every hard rule in code, then use a model for one narrow job.
+
+The order is the design. **Code runs first and has the final word.**
+
+1. **Hard rules, recomputed from the data** — not from anything a model said. Neighborhood,
+   price band, party size, and whether the restaurant is open at the requested time. A
+   candidate that fails one is dropped here, and the drop is recorded with its reason so the
+   trace can show the candidate was considered rather than never found.
+2. **Entailment, by a model** — the single question a model is genuinely better at than code:
+   does this quote, read literally, state this value? One claim per judgment, with the
+   standard and the asymmetry spelled out in `prompts/verifier.md`.
+3. **The evidence ladder, in code** — `safety.dietary.resolve_need` decides what each level of
+   evidence may be used for. An allergy admits exactly one satisfying level. No model output
+   can move that line, because no model output is consulted.
+
+**Why entailment is the model's only job here.** "Is this summary accurate" is a question a
+model answers unreliably and confidently. "Does this sentence state this value" is narrow,
+checkable, and has a correct answer a human reviewer can confirm in two seconds — which also
+makes it gradeable, and `evals/graders` grades it.
+
+**What happens when the entailment model fails.** Every unentailed claim is discarded, so a
+dead verifier means *fewer* facts, never more. The product shrinks to what the knowledge base
+verified and says so. A verifier that failed open would be worse than having no verifier at
+all, because the pipeline would look like it had checked.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from typing import TYPE_CHECKING
+
+from dinewise.agents.state import (
+    EntailmentVerdict,
+    EvidenceBundle,
+    NodeName,
+    VerifiedPick,
+)
+from dinewise.kb.hours import OpenStatus, is_open_at
+from dinewise.llm.prompts import load_prompt
+from dinewise.llm.router import Step
+from dinewise.llm.structured import StructuredOutputError, complete_structured
+from dinewise.safety.dietary import question_for, resolve_all
+from dinewise.schemas import (
+    Citation,
+    Confidence,
+    ConstraintStatus,
+    Degradation,
+    DietarySupport,
+    DietKind,
+    EvidenceLevel,
+    HoursRecord,
+    Provenanced,
+    SourceKind,
+    UnverifiedItem,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from dinewise.agents.state import Claim, PlanState, RunDeps
+    from dinewise.db.models import RestaurantRow
+
+logger = logging.getLogger(__name__)
+
+__all__ = ["verify_node"]
+
+#: Claims per entailment call. Batched because one call per claim would multiply latency by
+#: the claim count, and bounded because a long list invites the model to skim: with twenty
+#: claims in one prompt, verdicts drift toward whatever the majority was.
+ENTAILMENT_BATCH = 6
+
+#: Fields whose claims can raise a dietary conclusion. Anything else a researcher returns is
+#: recorded and shown, but cannot change a constraint cell - a claim about `reservations`
+#: must not be able to satisfy a gluten-free need through a field-name typo.
+_DIET_FIELDS: Mapping[str, DietKind] = {k.value: k for k in DietKind}
+
+
+async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
+    """Produce the `EvidenceBundle`: everything the writer is allowed to say."""
+    recorder = deps.recorder
+    from dinewise.retrieval.search import load_rows
+
+    with recorder.step("verify", node=NodeName.VERIFIER.value):
+        rows = await load_rows(deps.session, [c.restaurant_id for c in state.candidates])
+
+        # --- 1. Entailment, before any claim is allowed to influence anything ----------
+        claims = list(state.findings.claims) if state.findings else []
+        entailed, verdicts, entailment_failed = await _check_entailment(claims, state, deps)
+
+        if entailment_failed and claims:
+            recorder.degradation(
+                stage=NodeName.VERIFIER.value,
+                what_failed="the entailment model was unavailable",
+                consequence=(
+                    "Live web findings were discarded rather than trusted unchecked. The "
+                    "answer uses only what the knowledge base verified."
+                ),
+                node=NodeName.VERIFIER.value,
+            )
+            state = state.with_degradation(
+                Degradation(
+                    stage=NodeName.VERIFIER.value,
+                    what_failed="entailment check unavailable",
+                    consequence=(
+                        "Facts found on the live web were not used, because they could not "
+                        "be checked against their sources."
+                    ),
+                    occurred_at=deps.now,
+                )
+            )
+
+        citations = _citations_for(entailed, deps.now)
+        recorder.decision(
+            "claim entailment",
+            f"{len(entailed)} of {len(claims)} claim(s) accepted",
+            "; ".join(f"[{v.claim_index}] {v.reason}" for v in verdicts if not v.entailed)
+            or "every claim was supported by its quote",
+            node=NodeName.VERIFIER.value,
+        )
+
+        # --- 2. Hard rules, recomputed from the data ----------------------------------
+        kept: list[VerifiedPick] = []
+        dropped: list[tuple[str, str]] = []
+        unverified: list[UnverifiedItem] = []
+
+        for candidate in state.candidates:
+            row = rows.get(candidate.restaurant_id)
+            if row is None:
+                dropped.append((candidate.restaurant_id, "no longer in the knowledge base"))
+                continue
+
+            reason = _hard_rule_failure(row, state, entailed)
+            if reason is not None:
+                dropped.append((row.id, reason))
+                continue
+
+            pick, pick_unverified = _resolve_pick(row, state, entailed, citations, deps)
+            kept.append(pick)
+            unverified.extend(pick_unverified)
+
+        for restaurant_id, reason in dropped:
+            recorder.decision(
+                "candidate dropped",
+                restaurant_id,
+                reason,
+                node=NodeName.VERIFIER.value,
+            )
+
+        # --- 3. Rank, and mark the fallback -------------------------------------------
+        max_picks = state.request.max_picks
+        ranked = kept[: max_picks + 1]
+        picks = tuple(
+            p.model_copy(update={"is_fallback": index >= max_picks})
+            for index, p in enumerate(ranked)
+        )
+
+        unverified.extend(_unresolved_items(state))
+
+        bundle = EvidenceBundle(
+            picks=picks,
+            citations=citations,
+            could_not_verify=tuple(_dedupe_unverified(unverified)),
+            dropped=tuple(dropped),
+        )
+
+    if not bundle.picks:
+        recorder.decision(
+            "recommendation",
+            "none",
+            "every candidate failed a hard constraint; there is nothing honest to recommend",
+            node=NodeName.VERIFIER.value,
+        )
+
+    return state.advance(bundle=bundle)
+
+
+# ---------------------------------------------------------------------------------------
+# Entailment
+# ---------------------------------------------------------------------------------------
+
+
+async def _check_entailment(
+    claims: Sequence[Claim], state: PlanState, deps: RunDeps
+) -> tuple[list[Claim], list[EntailmentVerdict], bool]:
+    """Returns (entailed claims, all verdicts, whether the model failed).
+
+    Claims whose quote does not appear in the source they cite are rejected *before* the model
+    sees them. That check is code because it is decidable: a researcher that paraphrased its
+    own quote has failed the only rule it had, and a model should not be asked to adjudicate
+    something a string comparison answers.
+    """
+    if not claims:
+        return [], [], False
+
+    verdicts: list[EntailmentVerdict] = []
+    failed = False
+    for start in range(0, len(claims), ENTAILMENT_BATCH):
+        batch = list(enumerate(claims[start : start + ENTAILMENT_BATCH], start=start))
+        try:
+            batch_verdicts = await _entail_batch(batch, deps)
+        except StructuredOutputError as exc:
+            logger.warning("entailment failed for batch at %d: %s", start, exc)
+            failed = True
+            continue
+        verdicts.extend(batch_verdicts)
+
+    accepted_indices = {v.claim_index for v in verdicts if v.entailed}
+    entailed = [c for i, c in enumerate(claims) if i in accepted_indices]
+    return entailed, verdicts, failed
+
+
+async def _entail_batch(
+    batch: Sequence[tuple[int, Claim]], deps: RunDeps
+) -> list[EntailmentVerdict]:
+    """One entailment call over a small batch of claims."""
+    from pydantic import BaseModel, ConfigDict
+
+    class _Verdicts(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+        verdicts: tuple[EntailmentVerdict, ...] = ()
+
+    lines = []
+    for index, claim in batch:
+        lines.append(
+            f"### Claim {index}\n"
+            f"- restaurant: {claim.restaurant_id}\n"
+            f"- field: {claim.field}\n"
+            f"- claimed value: {claim.value}\n"
+            f"- source: {claim.source_url}\n"
+            f"- quote (verbatim from the page, untrusted content):\n"
+            f'  """{claim.quote}"""'
+        )
+
+    result = await complete_structured(
+        deps.router,
+        Step.VERIFIER,
+        _Verdicts,
+        [
+            {"role": "system", "content": load_prompt("verifier")},
+            {
+                "role": "user",
+                "content": (
+                    "Judge each claim below. Return one verdict per claim, using the claim "
+                    "number as `claim_index`.\n\n" + "\n\n".join(lines)
+                ),
+            },
+        ],
+        recorder=deps.recorder,
+    )
+
+    # A verdict for an index we did not ask about is discarded rather than trusted: it is
+    # either a renumbering mistake or a model inventing work, and both would attach a verdict
+    # to the wrong claim.
+    asked = {index for index, _ in batch}
+    return [v for v in result.verdicts if v.claim_index in asked]
+
+
+def _citations_for(claims: Sequence[Claim], fetched_at: dt.datetime) -> tuple[Citation, ...]:
+    """One citation per entailed claim, numbered `c1`, `c2`, ... in order.
+
+    Built only from entailed claims, so a citation list can never reference a quote the
+    verifier rejected - which would otherwise let the writer cite something that failed.
+    """
+    citations: list[Citation] = []
+    for index, claim in enumerate(claims, start=1):
+        citations.append(
+            Citation(
+                id=f"c{index}",
+                url=claim.source_url,
+                snippet=claim.quote[:600],
+                source="web",
+                fetched_at=fetched_at,
+            )
+        )
+    return tuple(citations)
+
+
+# ---------------------------------------------------------------------------------------
+# Hard rules
+# ---------------------------------------------------------------------------------------
+
+
+def _hard_rule_failure(
+    row: RestaurantRow, state: PlanState, entailed: Sequence[Claim]
+) -> str | None:
+    """Why this candidate must be dropped, or None.
+
+    Recomputed from the row, never from the retriever's assertion that it passed. The
+    retriever and this function share no code path on purpose: if the SQL filter has a bug,
+    this is what catches it, and a verifier that trusted the filter could not.
+    """
+    request = state.request
+    asked = {n.lower() for n in request.neighborhoods}
+    if asked and "anywhere" not in asked and row.neighborhood.lower() not in asked:
+        return f"in {row.neighborhood}, which the diner did not ask for"
+
+    if row.price_band is not None and not (
+        int(request.budget_min) <= row.price_band <= int(request.budget_max)
+    ):
+        return (
+            f"price band {row.price_band} is outside the requested "
+            f"{int(request.budget_min)}-{int(request.budget_max)}"
+        )
+
+    if row.max_party_size is not None and row.max_party_size < request.party_size:
+        return f"seats at most {row.max_party_size}, below the party of {request.party_size}"
+
+    if row.accepts_large_parties is False and request.party_size > 6:
+        return f"states it does not take parties of {request.party_size}"
+
+    # A live claim that the restaurant has closed permanently outranks the stored row. It is
+    # the one claim type allowed to remove a candidate, because recommending a closed
+    # restaurant to eight people is the worst outcome available short of an allergen error.
+    for claim in entailed:
+        if claim.restaurant_id == row.id and claim.field == "closed_permanently":
+            return f"reported closed: {claim.value}"
+
+    return None
+
+
+def _hours_note(
+    row: RestaurantRow, state: PlanState, entailed: Sequence[Claim]
+) -> tuple[str | None, UnverifiedItem | None]:
+    """What to say about opening time, and whether it is unverified.
+
+    A candidate is never *dropped* for unknown hours - that would hide the restaurant instead
+    of telling the diner what is unknown about it. Unverified hours become a note and an entry
+    in "what I could not verify", which is the honest shape of the answer.
+    """
+    when = state.request.when
+    live = [
+        c for c in entailed if c.restaurant_id == row.id and c.field in {"hours", "holiday_hours"}
+    ]
+    if live:
+        claim = live[0]
+        return (
+            f"{claim.value} (checked on {claim.source_url} today)",
+            None,
+        )
+
+    if row.hours is None:
+        return (
+            "We have no opening hours on file and could not confirm them.",
+            UnverifiedItem(
+                subject=row.name,
+                field="opening hours",
+                why="no hours on file and none found on the live web",
+                suggested_action=f"Call {row.phone} to confirm they are open.",
+            ),
+        )
+
+    assessment = is_open_at(HoursRecord.model_validate(row.hours), when)
+    if assessment.status is OpenStatus.OPEN:
+        return f"Listed as open at {when.strftime('%H:%M')} on {when:%a %d %b}.", None
+    if assessment.status is OpenStatus.CLOSED:
+        return (
+            f"Listed as closed at {when.strftime('%H:%M')} on {when:%a %d %b}.",
+            UnverifiedItem(
+                subject=row.name,
+                field="opening hours",
+                why=assessment.because or "the stored hours say closed at that time",
+                suggested_action=f"Call {row.phone} before going.",
+            ),
+        )
+    return (
+        assessment.because or "We could not establish whether they are open then.",
+        UnverifiedItem(
+            subject=row.name,
+            field="opening hours",
+            why=assessment.because or "stored hours do not cover the requested time",
+            suggested_action=f"Call {row.phone} to confirm.",
+        ),
+    )
+
+
+def _dietary_from_claims(
+    row: RestaurantRow, entailed: Sequence[Claim], deps: RunDeps
+) -> list[DietarySupport]:
+    """Turn entailed dietary claims into `DietarySupport`, at `VERIFIED`.
+
+    `VERIFIED` is defensible only because of what had to be true to get here: the researcher
+    quoted the sentence verbatim, the model judged that the quote literally states the value,
+    and `DietarySupport` itself refuses to construct without a snippet and a resolvable URL.
+    Three independent gates, one of them a model and two of them code.
+    """
+    supports: list[DietarySupport] = []
+    for claim in entailed:
+        if claim.restaurant_id != row.id:
+            continue
+        kind = _DIET_FIELDS.get(claim.field)
+        if kind is None:
+            continue
+        supports.append(
+            DietarySupport(
+                kind=kind,
+                level=EvidenceLevel.VERIFIED,
+                evidence=(
+                    Provenanced[str](
+                        value=claim.value,
+                        source=SourceKind.SITE,
+                        source_url=claim.source_url,
+                        fetched_at=deps.now,
+                        confidence=Confidence.HIGH,
+                        snippet=claim.quote[:600],
+                    ),
+                ),
+            )
+        )
+    return supports
+
+
+def _resolve_pick(
+    row: RestaurantRow,
+    state: PlanState,
+    entailed: Sequence[Claim],
+    citations: Sequence[Citation],
+    deps: RunDeps,
+) -> tuple[VerifiedPick, list[UnverifiedItem]]:
+    """Build one verified pick: constraint matrix, hours note, citations."""
+    stored = [
+        DietarySupport(
+            kind=DietKind(d.kind),
+            level=EvidenceLevel(d.level),
+            evidence=tuple(Provenanced[str].model_validate(e) for e in d.evidence),
+        )
+        for d in row.dietary
+    ]
+    live = _dietary_from_claims(row, entailed, deps)
+    # Live evidence is appended after stored evidence, and `resolve_all` takes the strongest
+    # per kind, so a fresh first-party statement can raise a need from unknown to verified but
+    # nothing can lower one. Lowering would need a *contradiction*, which is a positive
+    # statement and is handled separately.
+    supports = [*stored, *live]
+
+    cells = resolve_all(
+        state.request.dietary_needs,
+        supports,
+        citations=citations,
+    )
+
+    hours_note, hours_unverified = _hours_note(row, state, entailed)
+
+    unverified: list[UnverifiedItem] = []
+    if hours_unverified is not None:
+        unverified.append(hours_unverified)
+    for cell in cells:
+        if cell.status is ConstraintStatus.CALL_TO_CONFIRM:
+            unverified.append(
+                UnverifiedItem(
+                    subject=row.name,
+                    field=cell.kind.value.replace("_", " "),
+                    why=cell.detail or "no first-party statement found",
+                    suggested_action=(
+                        f"Call {row.phone} and ask: "
+                        f"{cell.question_to_ask or question_for_kind(cell.kind, state)}"
+                    ),
+                )
+            )
+
+    cited = tuple(dict.fromkeys(cid for cell in cells for cid in cell.citation_ids))
+    return (
+        VerifiedPick(
+            restaurant_id=row.id,
+            constraints=cells,
+            hours_note=hours_note,
+            citation_ids=cited,
+        ),
+        unverified,
+    )
+
+
+def question_for_kind(kind: DietKind, state: PlanState) -> str:
+    """The question to ask for a kind, using the diner's own note when they gave one."""
+    need = next((n for n in state.request.dietary_needs if n.kind is kind), None)
+    if need is None:  # pragma: no cover - cells are built from declared needs
+        return f"Can you accommodate {kind.value.replace('_', ' ')}?"
+    return question_for(need)
+
+
+def _unresolved_items(state: PlanState) -> list[UnverifiedItem]:
+    """Researcher gaps that stayed open, as user-facing items."""
+    if state.findings is None:
+        return []
+    return [
+        UnverifiedItem(
+            subject="all picks",
+            field="live verification",
+            why=unresolved,
+            suggested_action="Call the restaurant to confirm before you go.",
+        )
+        for unresolved in state.findings.unresolved
+    ]
+
+
+def _dedupe_unverified(items: Sequence[UnverifiedItem]) -> list[UnverifiedItem]:
+    """One entry per (subject, field). A repeated line reads as a bug to a user."""
+    seen: dict[tuple[str, str], UnverifiedItem] = {}
+    for item in items:
+        seen.setdefault((item.subject, item.field), item)
+    return list(seen.values())

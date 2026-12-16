@@ -136,3 +136,39 @@ def test_a_point_between_two_centroids_goes_to_the_nearer_one() -> None:
 
 def test_an_empty_neighborhood_list_assigns_nothing() -> None:
     assert assign_neighborhood(37.76, -122.42, ()) is None
+
+
+class TestDisplayName:
+    """Slugs are an internal key and read badly in prose.
+
+    The first live run produced "Subway is in bayview" in a diner's recommendation.
+    "hayes-valley" would have been worse.
+    """
+
+    def test_a_known_slug_resolves_to_the_name_a_human_wrote(self) -> None:
+        assert load_neighborhood_config(DEFAULT_CONFIG_PATH).display_name("bayview") == (
+            "Bayview-Hunters Point"
+        )
+
+    def test_a_hyphenated_slug_is_not_shown_to_a_user(self) -> None:
+        name = load_neighborhood_config(DEFAULT_CONFIG_PATH).display_name("hayes-valley")
+        assert name == "Hayes Valley"
+        assert "-" not in name
+
+    def test_every_configured_slug_has_a_display_name(self) -> None:
+        config = load_neighborhood_config(DEFAULT_CONFIG_PATH)
+        for slug in config.slugs:
+            assert config.display_name(slug) == config.by_slug(slug).name  # type: ignore[union-attr]
+
+    def test_an_unknown_slug_degrades_rather_than_raising(self) -> None:
+        """A recommendation is not worth failing over a label."""
+        assert load_neighborhood_config(DEFAULT_CONFIG_PATH).display_name("outer-sunset") == (
+            "Outer Sunset"
+        )
+
+    def test_the_config_is_parsed_once_per_path(self) -> None:
+        """The writer calls this once per pick. Four YAML parses per request, for a file that
+        is identical every time, is not a cost worth paying."""
+        first = load_neighborhood_config(DEFAULT_CONFIG_PATH)
+        second = load_neighborhood_config(DEFAULT_CONFIG_PATH)
+        assert first is second

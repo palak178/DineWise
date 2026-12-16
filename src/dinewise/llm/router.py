@@ -29,8 +29,10 @@ import os
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import asyncio
+import json
 import logging
 import pathlib
+import re
 import time
 
 # Imported at runtime, not under TYPE_CHECKING: Pydantic resolves field annotations when the
@@ -111,6 +113,13 @@ class Defaults(BaseModel):
     timeout_s: float = Field(default=60, gt=0)
     max_retries: int = Field(default=2, ge=0, le=5)
     retry_backoff_s: float = Field(default=1.5, ge=0)
+    rate_limit_max_wait_s: float = Field(
+        default=20.0,
+        ge=0,
+        description="Longest we will sit waiting out a 429 before trying the next model on "
+        "the ladder instead. A provider that says 'try again in 60s' is slower than a "
+        "fallback on a different provider, and the user is waiting for dinner.",
+    )
 
 
 class BreakerConfig(BaseModel):
@@ -241,7 +250,46 @@ class ModelResult(BaseModel):
         description="The model originally routed to, when a fallback answered instead. "
         "Surfaced in the UI, because a silent substitution changes the answer.",
     )
-    raw_tool_calls: tuple[dict[str, Any], ...] = ()
+    raw_tool_calls: tuple[dict[str, Any], ...] = Field(
+        default=(),
+        description="Tool calls flattened to {id, name, arguments} for our own code to read. "
+        "This is NOT the wire shape - use `assistant_turn()` to echo them back.",
+    )
+
+    def assistant_turn(self) -> dict[str, Any]:
+        """This result as the assistant message to append before the tool results.
+
+        A tool loop has to replay the assistant's own turn back to the provider, and the wire
+        format for that is not the flattened shape above: each entry needs `type: "function"`
+        and its name and arguments nested under `function`. Appending `raw_tool_calls`
+        directly produced a message every OpenAI-compatible provider should reject - Groq was
+        simply the one strict enough to say so, with
+
+            'messages.2' : for 'role:assistant' ... ('messages.2.tool_calls.0.type' :
+            property 'type' is missing)
+
+        which killed the researcher node after 103 seconds of real work. Rendering the message
+        here rather than at the call site keeps wire shape in the one module whose job is wire
+        shape; a caller that hand-builds this dict is a caller that can get it wrong again.
+        """
+        message: dict[str, Any] = {"role": "assistant", "content": self.text or ""}
+        if self.raw_tool_calls:
+            message["tool_calls"] = [_to_wire_tool_call(c) for c in self.raw_tool_calls]
+        return message
+
+
+def _to_wire_tool_call(call: Mapping[str, Any]) -> dict[str, Any]:
+    """One flattened tool call, rendered back into the OpenAI wire shape."""
+    arguments = call.get("arguments")
+    if not isinstance(arguments, str):
+        # Providers normally send a JSON string. A dict means either a provider that nests
+        # differently or a fake in a test; either way it has to go out as a string.
+        arguments = json.dumps(arguments if arguments is not None else {})
+    return {
+        "id": str(call.get("id") or ""),
+        "type": "function",
+        "function": {"name": str(call.get("name") or ""), "arguments": arguments},
+    }
 
 
 @dataclass
@@ -428,6 +476,28 @@ class LLMRouter:
             kwargs["max_tokens"] = cfg.max_tokens
         return kwargs
 
+    def _wait_before_retry(
+        self, exc: BaseException, retry: int, *, rate_limited: bool
+    ) -> float | None:
+        """Seconds to wait before retrying this model, or None to abandon it for the next one.
+
+        A plain failure gets linear backoff. A 429 gets whatever the provider asked for, which
+        is the only number that actually works: the fixed 1.5s/3.0s ladder retried three times
+        inside a window that needed tens of seconds and burned the whole writer budget without
+        ever being allowed through. Where the provider asks for longer than the cap, waiting is
+        worse than falling to the next model, so we do that instead.
+        """
+        backoff = self._config.defaults.retry_backoff_s * (retry + 1)
+        if not rate_limited:
+            return backoff
+        asked = _retry_after_seconds(exc)
+        if asked is None:
+            return backoff
+        if asked > self._config.defaults.rate_limit_max_wait_s:
+            return None
+        # A hair more than asked: landing exactly on the boundary gets refused again.
+        return max(backoff, asked + 0.25)
+
     async def complete(
         self,
         step: Step,
@@ -465,7 +535,15 @@ class LLMRouter:
                     )
                 except Exception as exc:
                     elapsed_ms = int((self._clock() - started) * 1000)
-                    self.breaker.record_failure(attempt.model)
+                    rate_limited = _is_rate_limit(exc)
+                    if not rate_limited:
+                        # A 429 is "slow down", not "down". Counting it as a breaker failure
+                        # blacklists a perfectly healthy model for the rest of the run: on the
+                        # first live canonical run three rate limits on the writer opened the
+                        # breaker and every later step lost that model. The breaker exists to
+                        # stop a *dead* provider adding its timeout to every subsequent call,
+                        # which a throttled provider is not doing.
+                        self.breaker.record_failure(attempt.model)
                     failures.append(
                         AttemptFailure(
                             model=attempt.model,
@@ -493,7 +571,19 @@ class LLMRouter:
                             node=step.value,
                         )
                     if retry < self._config.defaults.max_retries:
-                        await self._sleep(self._config.defaults.retry_backoff_s * (retry + 1))
+                        wait_s = self._wait_before_retry(exc, retry, rate_limited=rate_limited)
+                        if wait_s is None:
+                            # The provider asked for longer than we are prepared to wait.
+                            # Abandon this model and let the ladder try the next one, which is
+                            # usually a different provider and therefore not throttled.
+                            logger.info(
+                                "step=%s model=%s rate limited beyond the wait cap; "
+                                "moving to the next model on the ladder",
+                                step.value,
+                                attempt.model,
+                            )
+                            break
+                        await self._sleep(wait_s)
                     continue
 
                 elapsed_ms = int((self._clock() - started) * 1000)
@@ -607,6 +697,59 @@ def _get(obj: Any, key: str) -> Any:
     return getattr(obj, key, None)
 
 
+def _is_rate_limit(exc: BaseException) -> bool:
+    """Is this a 429 rather than a failure?
+
+    Matched on type name and status code rather than on an imported exception class, because
+    the whole point of the LiteLLM gateway is that we do not name a provider's SDK. Every
+    provider's throttle error either carries `status_code == 429` or has "RateLimit" in its
+    class name.
+    """
+    if "ratelimit" in type(exc).__name__.lower():
+        return True
+    status = _get(exc, "status_code") or _get(_get(exc, "response"), "status_code")
+    return bool(status == 429)
+
+
+#: "Please try again in 7.216s", "try again in 1m2.5s" - the shapes providers put in the
+#: message body when they do not send a `retry-after` header. Groq sends the first.
+_RETRY_AFTER_TEXT_RE: Final = re.compile(
+    r"try again in\s+(?:(\d+)m)?\s*([\d.]+)\s*(ms|s)\b", re.IGNORECASE
+)
+
+
+def _retry_after_seconds(exc: BaseException) -> float | None:
+    """How long the provider asked us to wait, if it said.
+
+    Three sources in order of trust: an explicit attribute, the `retry-after` header, then the
+    message text. The last is parsing prose and is a last resort, but it is the only one Groq
+    populates for a TPM limit, and the alternative is guessing with a fixed backoff that was
+    measurably too short - 1.5s and 3.0s against a limit that needed tens of seconds.
+    """
+    explicit = _get(exc, "retry_after")
+    if isinstance(explicit, (int, float)) and explicit >= 0:
+        return float(explicit)
+
+    headers = _get(_get(exc, "response"), "headers") or _get(exc, "headers")
+    if headers is not None:
+        for key in ("retry-after", "Retry-After", "x-ratelimit-reset-tokens"):
+            raw = headers.get(key) if hasattr(headers, "get") else None
+            if raw is None:
+                continue
+            try:
+                return max(0.0, float(str(raw).rstrip("s")))
+            except ValueError:
+                continue  # an HTTP-date rather than a delta; fall through to the text
+
+    match = _RETRY_AFTER_TEXT_RE.search(str(exc))
+    if match is not None:
+        minutes = float(match.group(1) or 0)
+        value = float(match.group(2))
+        seconds = value / 1000 if match.group(3).lower() == "ms" else value
+        return minutes * 60 + seconds
+    return None
+
+
 def _extract_message(raw: Any) -> tuple[str, list[dict[str, Any]]]:
     choices = _get(raw, "choices") or []
     if not choices:
@@ -615,11 +758,16 @@ def _extract_message(raw: Any) -> tuple[str, list[dict[str, Any]]]:
     content = _get(message, "content") or ""
 
     tool_calls: list[dict[str, Any]] = []
-    for call in _get(message, "tool_calls") or []:
+    for index, call in enumerate(_get(message, "tool_calls") or []):
         fn = _get(call, "function")
         tool_calls.append(
             {
-                "id": _get(call, "id"),
+                # Synthesised when the provider omits one. The id is what ties a `tool` result
+                # message back to the call it answers, so an empty one breaks the loop at the
+                # *next* turn rather than this one. Assigned here, at ingestion, so that the
+                # id the caller reads and the id that goes back on the wire are the same
+                # string by construction.
+                "id": str(_get(call, "id") or f"call_{index}"),
                 "name": _get(fn, "name"),
                 "arguments": _get(fn, "arguments"),
             }

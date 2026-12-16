@@ -19,6 +19,7 @@ environment" rule in `docs/conventions/engineering.md` is intact.
 
 from __future__ import annotations
 
+import functools
 import math
 import pathlib
 
@@ -82,13 +83,33 @@ class NeighborhoodConfig(BaseModel):
     def by_slug(self, slug: str) -> Neighborhood | None:
         return next((n for n in self.neighborhoods if n.slug == slug), None)
 
+    def display_name(self, slug: str) -> str:
+        """The name a human wrote, for a slug the database stores.
+
+        Slugs are an internal key and read badly in prose - the first live run produced
+        "Subway is in bayview", and "hayes-valley" would have been worse. Falls back to a
+        title-cased slug rather than raising, because a recommendation is not worth failing
+        over a label.
+        """
+        found = self.by_slug(slug)
+        if found is not None:
+            return found.name
+        return slug.replace("-", " ").title()
+
     @property
     def slugs(self) -> tuple[str, ...]:
         return tuple(n.slug for n in self.neighborhoods)
 
 
+@functools.lru_cache(maxsize=4)
 def load_neighborhood_config(path: pathlib.Path | str = DEFAULT_CONFIG_PATH) -> NeighborhoodConfig:
-    """Load and validate `config/neighborhoods.yaml`."""
+    """Load and validate `config/neighborhoods.yaml`.
+
+    Cached on the path: the file does not change within a process, and the writer now calls
+    this once per pick to turn a slug into a display name - four YAML parses per request for a
+    file that is identical every time. Keyed on the path so a test can still load a different
+    one. The returned model is frozen, so sharing the instance is safe.
+    """
     raw = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a YAML mapping at the top level")

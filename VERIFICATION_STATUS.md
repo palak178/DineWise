@@ -7,7 +7,8 @@ apart.
 Nothing here is marked verified on the strength of code having been written. Where something
 could not be executed, the reason is named and the blocker is recorded.
 
-**Last updated:** 2026-12-15, after WS-8 (safety), WS-9 (LLM gateway), WS-10a (trace),
+**Last updated:** 2026-12-16, after WS-10b (agent nodes) and the six defects the first
+live canonical run exposed. Earlier: WS-8 (safety), WS-9 (LLM gateway), WS-10a (trace),
 WS-11 (tools and cassettes) and WS-3b (eval case volume). **The first real model calls have
 now been made** — see WS-9 below for measured per-step latencies.
 
@@ -357,13 +358,40 @@ so the tests are written to try to break it rather than to confirm it.
 
 ---
 
+## WS-10b · Agent nodes and orchestrator
+
+The five nodes, the LangGraph wiring and the prompts are implemented and have been run
+end-to-end against real PostgreSQL and live Groq models. **The node unit suites are not
+written yet** — only the planner has one. Everything below marked ✅ was verified by running
+the canonical scenario and reading the trace, which is weaker than a test and is why the next
+task is the tests.
+
+| Item | Status | Evidence |
+|---|---|---|
+| **The canonical scenario runs end-to-end on real PostgreSQL and live models** | ✅ verified | `python -m dinewise.smoke` — party of 8, Bayview (thin), halal preference + gluten-free allergy with a coeliac note, Christmas Day 19:00. Five nodes, 4 picks (3 + fallback), ~$0.004 per run, trace written to `data/traces/` |
+| The public-holiday gap fires and forces escalation | ✅ verified | `escalate=True (['thin_coverage', 'hours_unknown', 'public_holiday', 'allergy_unverified'])` in the live run |
+| An unverified allergy becomes a phone number and a question | ✅ verified | Every pick reports `[ASK] gluten_free (allergy)` with the number and *"Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items?"*, carrying the diner's own coeliac note |
+| The allergy disclaimer is attached by code | ✅ verified | Present on the live output; not dependent on the model remembering |
+| Degradations reach the user rather than the log | ✅ verified | The DuckDuckGo fallback and each model fallback appear in the answer's own `degradations` block |
+| **The researcher could not read its own candidates' websites** | ✅ fixed, verified | `refusing https://www.mcdonalds.com/...: not_allowlisted` — the fetch allowlist starts empty and is widened only by search results, so the node built to resolve an allergen question was refused the one authoritative source for it. Candidate websites now seed the allowlist: they come from the KB, never from model output or fetched content, so they are not attacker-chosen in any sense the guard defends against. The live trace now records `fetch allowlist = allowed 4 candidate website(s)` and the fetches are attempted — McDonald's answers 403 and Starbucks is JavaScript-only, which are honest real-world failures rather than ours |
+| **The tool loop was malformed for every OpenAI-compatible provider** | ✅ fixed, 🧪 regression | The assistant turn was replayed with `raw_tool_calls` verbatim — a flattened `{id, name, arguments}` shape with no `type: "function"` and no `function` nesting. Groq was strict enough to reject it and the researcher degraded out after 103 s of real work. Rendering moved to `ModelResult.assistant_turn()`, where wire shape belongs; 9 tests, mutation-checked |
+| **A 429 was treated as a dead provider** | ✅ fixed, 🧪 regression | Each rate limit called `breaker.record_failure`, so three of them opened the circuit breaker and excluded a *healthy* model from every later step in the run. Throttles no longer count against the breaker, and the retry now waits the interval the provider asked for (parsed from the attribute, the header, or the message) instead of a fixed 1.5 s that was an order of magnitude short. Beyond a 20 s cap it abandons the model for the next rung, because a fallback on another provider is faster than waiting. 17 tests, mutation-checked |
+| **The writer invented twelve citations** | ✅ fixed, verified | With an empty citation list the bundle brief said nothing at all about citations, and the writer — having read the prompt's instructions on how to cite — emitted `[c1]`–`[c12]` pointing at nothing. The validator caught them, but both retries were spent. The empty case is now stated explicitly in the brief and in the prompt. No dangling citation in any run since |
+| **The uncertainty validator rejected correct answers** | ✅ fixed, verified | `_UNCERTAINTY_MARKERS` was a 23-entry keyword whitelist. Two drafts that *did* state the allergy uncertainty matched none of them and were both rejected, so the answer fell back to the template and the model's prose was discarded for nothing. A safety gate that fires on correct output is a bug with good intentions. Widened to ~70 markers grouped by intent, the prompt now states the requirement exactly, and **a rejected draft's summary is recorded in the trace** — previously the trace said which rule fired and never what it fired on, which made "was the validator right?" unanswerable. It was not |
+| **Schema field names leaked into a diner's recommendation** | ✅ fixed, verified | The brief rendered absent fields as `cuisines: ['not tagged']`, and the writer duly produced *"Subway is a casual restaurant in Bayview. It has no cuisine tag."* Absent fields are now omitted: a field that is not in the brief cannot be quoted from it |
+| **Neighborhood slugs were shown to users, and sent as labels to the backend** | ✅ fixed, 🧪 regression | Two halves of one mismatch. The answer read *"Subway is in bayview"*; worse, the UI built its multiselect from `name` and sent the label, which matched no slug, so the planner dropped every entry and its `or config.slugs` fallback **silently widened the search to all five neighborhoods** — a diner asking for Hayes Valley was answered with the whole knowledge base and told nothing. `_requested_slugs` now accepts either form and *returns* what it did not recognise; an uncovered neighborhood is a reported degradation. "Mission" lowercases to its own slug by luck, which is how the bug survived: the easy case looked fine. 19 tests, mutation-checked |
+| LangGraph and the hand-rolled loop produce the same result | ⬜ not tested | `build_graph` renders the 5-node topology and `graph_mermaid()` works, but nothing asserts the two paths agree. Until it does, the graph is a diagram rather than a verified second implementation |
+| Per-node unit suites with fault injection | ⬜ not started | Only `tests/unit/test_agent_planner.py` exists. The failure matrix in `plan.md` is written, implemented and **not** tested |
+| `tests/unit/test_prompts.py` | ⬜ not started | Referenced in `llm/prompts.py`'s docstring and does not exist |
+
+---
+
 ## Workstreams not yet started
 
-WS-10b (agent nodes and orchestrator) · WS-12 (graders) · WS-13 (baselines) · WS-14 (API) ·
-WS-15 (eval run) · WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) ·
-WS-19 (docs)
+WS-12 (graders) · WS-13 (baselines) · WS-14 (API) · WS-15 (eval run) ·
+WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) · WS-19 (docs)
 
-**Current test total:** 1,037 passing, 0 failing, 49 deselected. The deselected ones are the
+**Current test total:** 1,090 passing, 0 failing, 49 deselected. The deselected ones are the
 `needs_db` / `needs_llm` / `needs_network` suites; of those, the 17 migration and 31 retrieval
 contract tests **have** been run against a real server and are marked ✅ above with their
 numbers. Everything still marked 🧪 is a statement about fakes — and this workstream is the

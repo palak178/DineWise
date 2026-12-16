@@ -12,6 +12,7 @@ then look like a routing bug.
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 
 import pytest
@@ -24,10 +25,13 @@ from dinewise.llm.router import (
     CircuitBreaker,
     Defaults,
     LLMRouter,
+    ModelResult,
     RoutingConfig,
     Step,
     StepConfig,
     Tier,
+    _is_rate_limit,
+    _retry_after_seconds,
     router_health,
 )
 from dinewise.llm.structured import (
@@ -567,3 +571,339 @@ async def test_a_dead_ladder_surfaces_as_structured_output_error_not_all_models_
 
     with pytest.raises(StructuredOutputError):
         await complete_structured(_router(fn), Step.PLANNER, _Plan, MESSAGES)
+
+
+# ---------------------------------------------------------------------------
+# Tool-call wire shape
+#
+# Regression suite. The researcher's tool loop appended `raw_tool_calls` straight into the
+# assistant message it replayed to the provider. That shape is flattened for our own code and
+# is not the wire format, so the message went out with no `type` on each call and no `function`
+# nesting. Groq rejected it:
+#
+#   'messages.2' : for 'role:assistant' ... ('messages.2.tool_calls.0.type' : property 'type'
+#   is missing)
+#
+# and the researcher node degraded out after 103 seconds of real tool work. Every
+# OpenAI-compatible provider should reject that message; Groq was the one strict enough to.
+# ---------------------------------------------------------------------------
+
+
+def _tool_response(calls: list[dict[str, Any]], *, text: str = "") -> Any:
+    """A litellm-shaped response carrying tool calls, as objects rather than dicts."""
+    wrapped = [
+        type(
+            "Call",
+            (),
+            {
+                "id": c.get("id"),
+                "type": "function",
+                "function": type("Fn", (), {"name": c["name"], "arguments": c["arguments"]})(),
+            },
+        )()
+        for c in calls
+    ]
+    response = _FakeResponse(text, "groq/llama-3.3-70b-versatile")
+    response.choices[0].message.tool_calls = wrapped  # type: ignore[attr-defined]
+    return response
+
+
+def _result_with(calls: tuple[dict[str, Any], ...], text: str = "") -> ModelResult:
+    return ModelResult(
+        text=text, model="groq/x", step=Step.RESEARCHER, tier=Tier.MID, raw_tool_calls=calls
+    )
+
+
+class TestAssistantTurnWireShape:
+    def test_every_tool_call_carries_type_function(self) -> None:
+        """The exact field Groq named. Without it the next turn is rejected outright."""
+        turn = _result_with(
+            ({"id": "call_abc", "name": "web_search", "arguments": '{"query": "halal bayview"}'},)
+        ).assistant_turn()
+        assert [c["type"] for c in turn["tool_calls"]] == ["function"]
+
+    def test_name_and_arguments_are_nested_under_function(self) -> None:
+        turn = _result_with(
+            ({"id": "call_abc", "name": "web_search", "arguments": '{"query": "x"}'},)
+        ).assistant_turn()
+        call = turn["tool_calls"][0]
+        assert call["function"] == {"name": "web_search", "arguments": '{"query": "x"}'}
+        assert "name" not in call, "the flattened key must not leak onto the wire object"
+
+    def test_arguments_are_a_json_string_even_when_given_a_dict(self) -> None:
+        """A provider sends a JSON string; a fake often sends a dict. The wire needs a string
+        either way, and `json.loads` on the far side must get back what we meant."""
+        turn = _result_with(
+            ({"id": "c1", "name": "web_fetch", "arguments": {"url": "https://example.invalid"}},)
+        ).assistant_turn()
+        arguments = turn["tool_calls"][0]["function"]["arguments"]
+        assert isinstance(arguments, str)
+        assert json.loads(arguments) == {"url": "https://example.invalid"}
+
+    def test_missing_arguments_become_an_empty_object_not_the_string_none(self) -> None:
+        turn = _result_with(
+            ({"id": "c1", "name": "web_search", "arguments": None},)
+        ).assistant_turn()
+        assert json.loads(turn["tool_calls"][0]["function"]["arguments"]) == {}
+
+    def test_a_result_with_no_tool_calls_has_no_tool_calls_key(self) -> None:
+        """An assistant message carrying `tool_calls: []` is not the same as one carrying none;
+        some providers reject the empty array."""
+        turn = _result_with((), text="here are the findings").assistant_turn()
+        assert "tool_calls" not in turn
+        assert turn == {"role": "assistant", "content": "here are the findings"}
+
+    def test_content_is_a_string_even_when_the_model_sent_nothing(self) -> None:
+        assert (
+            _result_with(({"id": "c1", "name": "web_search", "arguments": "{}"},)).assistant_turn()[
+                "content"
+            ]
+            == ""
+        )
+
+    def test_the_turn_round_trips_through_json(self) -> None:
+        """What actually goes over the wire. A non-serialisable value here fails at the HTTP
+        layer, which is far from the code that caused it."""
+        turn = _result_with(
+            ({"id": "c1", "name": "web_search", "arguments": '{"query": "x"}'},)
+        ).assistant_turn()
+        assert json.loads(json.dumps(turn)) == turn
+
+
+class TestToolCallIngestion:
+    @pytest.mark.asyncio
+    async def test_a_providers_tool_call_survives_the_round_trip_to_the_wire(self) -> None:
+        """End to end through the router: provider response in, wire-shaped message out."""
+
+        async def fn(**kwargs: Any) -> Any:
+            return _tool_response(
+                [{"id": "call_xyz", "name": "web_search", "arguments": '{"query": "halal"}'}]
+            )
+
+        result = await _router(fn).complete(Step.RESEARCHER, MESSAGES)
+        assert result.raw_tool_calls == (
+            {"id": "call_xyz", "name": "web_search", "arguments": '{"query": "halal"}'},
+        )
+        assert result.assistant_turn()["tool_calls"] == [
+            {
+                "id": "call_xyz",
+                "type": "function",
+                "function": {"name": "web_search", "arguments": '{"query": "halal"}'},
+            }
+        ]
+
+    @pytest.mark.asyncio
+    async def test_an_omitted_id_is_synthesised_so_the_tool_result_can_reference_it(self) -> None:
+        """The id ties a `tool` message back to the call it answers. An empty one breaks the
+        loop one turn later, which is a much harder failure to read. Assigning it at ingestion
+        makes the id the caller reads and the id on the wire the same string by construction."""
+
+        async def fn(**kwargs: Any) -> Any:
+            return _tool_response(
+                [
+                    {"id": None, "name": "web_search", "arguments": "{}"},
+                    {"id": None, "name": "web_fetch", "arguments": "{}"},
+                ]
+            )
+
+        result = await _router(fn).complete(Step.RESEARCHER, MESSAGES)
+        ids = [c["id"] for c in result.raw_tool_calls]
+        assert ids == ["call_0", "call_1"], "distinct, so two results cannot collide"
+        assert [c["id"] for c in result.assistant_turn()["tool_calls"]] == ids
+
+
+# ---------------------------------------------------------------------------
+# Rate limits
+#
+# A 429 is "slow down", not "down". Both halves of that were wrong on the first live run: the
+# fixed 1.5s/3.0s backoff retried three times inside a Groq TPM window that needed tens of
+# seconds, and each 429 was recorded as a breaker failure, so three of them opened the breaker
+# and excluded a perfectly healthy model from every later step in the run.
+# ---------------------------------------------------------------------------
+
+
+class _ProviderError(Exception):
+    """Shaped like a provider error. Named so that the *name* carries no signal - detection
+    must come from the status code here, not from the class."""
+
+    def __init__(self, message: str, *, status_code: int = 429, retry_after: Any = None):
+        super().__init__(message)
+        self.status_code = status_code
+        if retry_after is not None:
+            self.retry_after = retry_after
+
+
+class _RateLimitError(_ProviderError):
+    """Name carries "RateLimit", which is the other half of the detection."""
+
+
+# The verbatim shape Groq returns for a tokens-per-minute limit.
+GROQ_TPM_MESSAGE = (
+    "litellm.RateLimitError: RateLimitError: GroqException - {'error': {'message': "
+    "'Rate limit reached for model `llama-3.3-70b-versatile` in organization `org_x` on "
+    "tokens per minute (TPM): Limit 8000, Used 7891, Requested 3855. "
+    "Please try again in 7.216s.', 'type': 'tokens', 'code': 'rate_limit_exceeded'}}"
+)
+
+
+class TestRateLimitDetection:
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            _RateLimitError("throttled"),
+            _ProviderError("throttled", status_code=429),
+            _ProviderError(GROQ_TPM_MESSAGE),
+        ],
+    )
+    def test_a_throttle_is_recognised(self, exc: Exception) -> None:
+        assert _is_rate_limit(exc)
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            RuntimeError("connection reset"),
+            _ProviderError("server error", status_code=500),
+            TimeoutError("timed out"),
+        ],
+    )
+    def test_an_ordinary_failure_is_not_mistaken_for_one(self, exc: Exception) -> None:
+        assert not _is_rate_limit(exc)
+
+    def test_the_groq_message_is_parsed_for_the_wait(self) -> None:
+        """The only source Groq populates for a TPM limit. Parsing prose is a last resort, and
+        the alternative was a fixed backoff that was measurably too short."""
+        assert _retry_after_seconds(_ProviderError(GROQ_TPM_MESSAGE)) == pytest.approx(7.216)
+
+    @pytest.mark.parametrize(
+        ("message", "expected"),
+        [
+            ("Please try again in 1m2.5s", 62.5),
+            ("please try again in 500ms", 0.5),
+            ("Try again in 30s.", 30.0),
+        ],
+    )
+    def test_other_wait_shapes_parse(self, message: str, expected: float) -> None:
+        assert _retry_after_seconds(_ProviderError(message)) == pytest.approx(expected)
+
+    def test_an_explicit_attribute_wins_over_the_message(self) -> None:
+        exc = _ProviderError("Please try again in 7.216s", retry_after=2.0)
+        assert _retry_after_seconds(exc) == 2.0
+
+    def test_a_header_is_read_when_there_is_no_attribute(self) -> None:
+        exc = _ProviderError("throttled")
+        exc.response = type("R", (), {"headers": {"retry-after": "12"}})()  # type: ignore[attr-defined]
+        assert _retry_after_seconds(exc) == 12.0
+
+    def test_an_http_date_header_falls_through_rather_than_crashing(self) -> None:
+        """`Retry-After` is allowed to be a date. We do not parse those; we must not raise."""
+        exc = _ProviderError("throttled")
+        exc.response = type(  # type: ignore[attr-defined]
+            "R", (), {"headers": {"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"}}
+        )()
+        assert _retry_after_seconds(exc) is None
+
+    def test_a_silent_throttle_reports_nothing_rather_than_zero(self) -> None:
+        """None means "it did not say" and gets the normal backoff. Zero would mean "retry
+        immediately", which against a throttle is the one thing guaranteed to fail again."""
+        assert _retry_after_seconds(_RateLimitError("slow down")) is None
+
+
+class TestRateLimitBehaviour:
+    @pytest.mark.asyncio
+    async def test_a_throttle_does_not_open_the_breaker(self) -> None:
+        """The bug that cost the live run: three 429s on the writer opened the breaker and
+        every later step lost the model, although nothing was actually down.
+
+        Every attempt throttles and the call is allowed to fail, so the breaker state is read
+        while it is still at its worst. The first version of this test let a later attempt
+        succeed, and `record_success` reset the counter - so the assertion held whether or not
+        429s were being counted. A mutation check caught that, and it is why the test is
+        shaped this way.
+        """
+
+        async def fn(**kwargs: Any) -> Any:
+            raise _RateLimitError(GROQ_TPM_MESSAGE)
+
+        router = _router(fn, defaults=Defaults(timeout_s=10, max_retries=3, retry_backoff_s=0.0))
+        with pytest.raises(AllModelsFailed):
+            await router.complete(Step.WRITER, MESSAGES)
+        assert router.breaker.snapshot() == {}, "a throttled model is not a failing model"
+
+    @pytest.mark.asyncio
+    async def test_a_throttled_model_is_still_available_to_the_next_step(self) -> None:
+        """What the breaker bug actually cost: the model was excluded from every *later* step
+        in the run, so one throttle on the writer degraded everything after it."""
+        throttle = [True]
+
+        async def fn(**kwargs: Any) -> Any:
+            if throttle[0]:
+                raise _RateLimitError(GROQ_TPM_MESSAGE)
+            return _FakeResponse("ok", kwargs["model"])
+
+        router = _router(fn, defaults=Defaults(timeout_s=10, max_retries=3, retry_backoff_s=0.0))
+        with pytest.raises(AllModelsFailed):
+            await router.complete(Step.WRITER, MESSAGES)
+
+        throttle[0] = False
+        result = await router.complete(Step.WRITER, MESSAGES)
+        assert result.fallback_from is None, "the primary model was still reachable"
+
+    @pytest.mark.asyncio
+    async def test_an_ordinary_failure_still_opens_the_breaker(self) -> None:
+        """Mutation guard. If every exception stopped counting, the breaker would never trip
+        and a dead provider would add its timeout to every call for the rest of the run."""
+
+        async def fn(**kwargs: Any) -> Any:
+            raise RuntimeError("down")
+
+        router = _router(fn)
+        with pytest.raises(AllModelsFailed):
+            await router.complete(Step.WRITER, MESSAGES)
+        assert router.breaker.snapshot(), "a real failure must still be counted"
+
+    @pytest.mark.asyncio
+    async def test_the_providers_own_wait_is_honoured_not_the_fixed_backoff(self) -> None:
+        slept: list[float] = []
+
+        async def fn(**kwargs: Any) -> Any:
+            if not slept:
+                raise _RateLimitError(GROQ_TPM_MESSAGE)
+            return _FakeResponse("ok", kwargs["model"])
+
+        router = LLMRouter(
+            _config(defaults=Defaults(timeout_s=10, max_retries=1, retry_backoff_s=1.5)),
+            _settings(),
+            completion_fn=fn,
+            sleeper=lambda s: slept.append(s) or asyncio.sleep(0),  # type: ignore[func-returns-value]
+            profile_override="groq",
+        )
+        await router.complete(Step.WRITER, MESSAGES)
+        assert slept == [pytest.approx(7.466)], (
+            "7.216s as the provider asked, plus the boundary margin - not the 1.5s backoff"
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_wait_longer_than_the_cap_falls_to_the_next_model_instead(self) -> None:
+        """Waiting 60s is slower than a fallback on a different provider, and the user is
+        waiting for dinner. The ladder is the faster answer."""
+        models: list[str] = []
+        slept: list[float] = []
+
+        async def fn(**kwargs: Any) -> Any:
+            models.append(kwargs["model"])
+            if len(models) == 1:
+                raise _RateLimitError("Rate limit reached. Please try again in 60s.")
+            return _FakeResponse("ok", kwargs["model"])
+
+        router = LLMRouter(
+            _config(defaults=Defaults(timeout_s=10, max_retries=2, retry_backoff_s=0.0)),
+            _settings(),
+            completion_fn=fn,
+            sleeper=lambda s: slept.append(s) or asyncio.sleep(0),  # type: ignore[func-returns-value]
+            profile_override="groq",
+        )
+        result = await router.complete(Step.WRITER, MESSAGES)
+        assert len(models) == 2, "abandoned the throttled model after one attempt"
+        assert models[0] != models[1], "and moved down the ladder rather than retrying"
+        assert slept == [], "no time spent waiting for a window we refused to wait for"
+        assert result.fallback_from == models[0]
