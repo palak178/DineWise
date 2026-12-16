@@ -1,0 +1,145 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c1",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.001319
+    },
+    "total_tokens_in": 3272,
+    "total_tokens_out": 135,
+    "total_usd": 0.001319
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:05:13.139584Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:05:26.138148Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is in Hayes Valley serving thai. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is in Hayes Valley serving italian. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is in Hayes Valley serving latin_american. Listed as open at 19:00 on Fri 18 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 18,
+    "style_notes": "eighteen for a retirement dinner; a private room would be ideal",
+    "styles": [
+      "celebratory"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_1062ab175cc6",
+  "started_at": "2026-12-16T18:05:13.139893Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Hayes Valley that fit a party of 18: Lers Ros, Rich Table, Starbucks, Pacifico.",
+  "trace_id": "trace_2db31a2a20bc"
+}

@@ -1,0 +1,199 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001123
+    },
+    "total_tokens_in": 2977,
+    "total_tokens_out": 92,
+    "total_usd": 0.001123
+  },
+  "could_not_verify": [
+    {
+      "field": "peanut free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14152852851 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Ritual Coffee Roasters",
+      "suggested_action": "Call +14156411011 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "peanut_free is declared as an allergy and 20 of 20 candidates have no verified first-party statement; inference is not acceptable for an allergy"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T16:59:03.305109Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T16:59:19.634488Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14155522649 and ask."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14152852851 and ask."
+    },
+    {
+      "address": "302 Potrero Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14158613295",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:256462436",
+      "website": "https://www.mcdonalds.com/us/en-us/location/16932.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14158613295 and ask."
+    },
+    {
+      "address": "1026 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Ritual Coffee Roasters",
+      "neighborhood": "mission",
+      "phone": "+14156411011",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:443372068",
+      "website": "https://ritualroasters.com/",
+      "why": "Ritual Coffee Roasters is in Mission serving cafe. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14156411011 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "thai"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "peanut_free",
+        "note": "severe peanut allergy",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 3,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_ef64d66d7ddb",
+  "started_at": "2026-12-16T16:59:03.305837Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm peanut free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 4 place(s) in Mission that fit a party of 3: Starbucks, McDonald's, McDonald's, Ritual Coffee Roasters.",
+  "trace_id": "trace_a5f4561ac720"
+}

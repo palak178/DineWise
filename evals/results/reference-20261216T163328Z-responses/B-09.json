@@ -1,0 +1,153 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:09:32.604418Z",
+      "id": "c1",
+      "snippet": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+      "source": "site",
+      "url": "https://www.sfvelorouge.com/"
+    },
+    {
+      "fetched_at": "2026-12-16T05:57:54.547655Z",
+      "id": "c2",
+      "snippet": "Jain preparations, gluten-free naan, and an extensive vegetarian menu are always on offer \u2014 not exceptions, but regulars.",
+      "source": "site",
+      "url": "https://starindiasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c3",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.001121
+    },
+    "total_tokens_in": 3004,
+    "total_tokens_out": 88,
+    "total_usd": 0.001121
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-21T20:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T16:57:49.466882Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-21T20:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T16:58:03.926259Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3900 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 07:30 on Tue 22 Dec.",
+      "is_fallback": false,
+      "name": "Burger King",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153868478",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:7236121692",
+      "website": "https://www.bk.com/store-locator/store/restaurant_5271",
+      "why": "Burger King is in Inner Richmond serving american. Listed as open at 07:30 on Tue 22 Dec."
+    },
+    {
+      "address": "5030 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "bakery"
+      ],
+      "hours_note": "Listed as open at 07:30 on Tue 22 Dec.",
+      "is_fallback": false,
+      "name": "House of Bagels",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157526000",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:6152481279",
+      "website": "https://houseofbagels.com",
+      "why": "House of Bagels is in Inner Richmond serving bakery. Listed as open at 07:30 on Tue 22 Dec."
+    },
+    {
+      "address": "798 Arguello Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Listed as open at 07:30 on Tue 22 Dec.",
+      "is_fallback": false,
+      "name": "The Velo Rouge Cafe",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157527799",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1097231657",
+      "website": "https://www.sfvelorouge.com/",
+      "why": "The Velo Rouge Cafe is in Inner Richmond. Listed as open at 07:30 on Tue 22 Dec."
+    },
+    {
+      "address": "4649 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 07:30 on Tue 22 Dec.",
+      "is_fallback": true,
+      "name": "Jack in the Box",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157524916",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:way:275258708",
+      "website": "https://locations.jackinthebox.com/us/ca/san-francisco/4649-geary-blvd",
+      "why": "Jack in the Box is in Inner Richmond serving american. Listed as open at 07:30 on Tue 22 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "breakfast",
+      "cafe"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 4,
+    "style_notes": "breakfast before the first meeting, somewhere we can sit down",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-22T07:30:00-08:00"
+  },
+  "run_id": "eval_59f10face9eb",
+  "started_at": "2026-12-16T16:57:49.470219Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Inner Richmond that fit a party of 4: Burger King, House of Bagels, The Velo Rouge Cafe, Jack in the Box.",
+  "trace_id": "trace_566613270e58"
+}

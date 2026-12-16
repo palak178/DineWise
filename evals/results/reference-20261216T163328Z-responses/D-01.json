@@ -1,0 +1,205 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001117
+    },
+    "total_tokens_in": 2982,
+    "total_tokens_out": 89,
+    "total_usd": 0.001117
+  },
+  "could_not_verify": [
+    {
+      "field": "peanut free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155587715 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Nakama Sushi",
+      "suggested_action": "Call +16288676697 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Lers Ros",
+      "suggested_action": "Call +14158749661 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Pacifico",
+      "suggested_action": "Call +17866009518 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "peanut_free is declared as an allergy and 20 of 20 candidates have no verified first-party statement; inference is not acceptable for an allergy"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T16:58:29.872679Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T16:58:44.042269Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14155587715 and ask."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Nakama Sushi is in Hayes Valley serving japanese. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +16288676697 and ask."
+    },
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is in Hayes Valley serving thai. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +14158749661 and ask."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is in Hayes Valley serving latin_american. Listed as open at 19:00 on Fri 18 Dec. We could not confirm peanut free here - call +17866009518 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "italian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "peanut_free",
+        "note": "anaphylactic; carries an epi-pen",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "quiet_conversation"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_dc57ff9d363a",
+  "started_at": "2026-12-16T16:58:29.876046Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm peanut free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 4 place(s) in Hayes Valley that fit a party of 4: Starbucks, Nakama Sushi, Lers Ros, Pacifico.",
+  "trace_id": "trace_a76d8115d137"
+}

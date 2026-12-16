@@ -1,0 +1,145 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00127
+    },
+    "total_tokens_in": 3274,
+    "total_tokens_out": 115,
+    "total_usd": 0.00127
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "SPRO",
+      "suggested_action": "Call +14158440650 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:03:01.612662Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:03:15.216088Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:30 on Sat 19 Dec."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is in Hayes Valley serving french, american. Listed as open at 19:30 on Sat 19 Dec."
+    },
+    {
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158440650",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:11752501602",
+      "website": "https://www.sprocoffeelab.com/",
+      "why": "SPRO is in Hayes Valley serving cafe. no hours on file for Saturday."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is in Hayes Valley serving italian. Listed as open at 19:30 on Sat 19 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "end-of-quarter dinner, we are happy to spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_ee1b3177aa9b",
+  "started_at": "2026-12-16T18:03:01.613048Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Hayes Valley that fit a party of 4: Starbucks, Absinthe Brasserie & Bar, SPRO, Rich Table.",
+  "trace_id": "trace_921261be5995"
+}

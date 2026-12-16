@@ -1,0 +1,204 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000936
+    },
+    "total_tokens_in": 3270,
+    "total_tokens_out": 149,
+    "total_usd": 0.000936
+  },
+  "could_not_verify": [
+    {
+      "field": "vegan",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 and ask: Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegan",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14152852851 and ask: Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegan",
+      "subject": "Valencia Pizza & Pasta",
+      "suggested_action": "Call +14156421882 and ask: Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegan",
+      "subject": "Delfina",
+      "suggested_action": "Call +14155524055 and ask: Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:07:49.819296Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:08:05.480066Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegan",
+          "question_to_ask": "Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:30 on Thu 17 Dec. We could not confirm vegan here - call +14155522649 and ask."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegan",
+          "question_to_ask": "Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:30 on Thu 17 Dec. We could not confirm vegan here - call +14152852851 and ask."
+    },
+    {
+      "address": "801 Valencia Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegan",
+          "question_to_ask": "Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Valencia Pizza & Pasta",
+      "neighborhood": "mission",
+      "phone": "+14156421882",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:12810345420",
+      "website": "https://www.valenciapizzapasta.com/",
+      "why": "Valencia Pizza & Pasta is in Mission serving italian. Listed as open at 19:30 on Thu 17 Dec. We could not confirm vegan here - call +14156421882 and ask."
+    },
+    {
+      "address": "3621 18th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegan",
+          "question_to_ask": "Are your vegetable dishes cooked with butter, ghee, or animal stock? (Diner's note: one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Delfina",
+      "neighborhood": "mission",
+      "phone": "+14155524055",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:540452285",
+      "website": "https://www.delfinasf.com/",
+      "why": "Delfina is in Mission serving italian. Listed as open at 19:30 on Thu 17 Dec. We could not confirm vegan here - call +14155524055 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "vegan",
+        "note": "one of us is vegan; we do not want a vegan restaurant, we want somewhere she eats well",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 6,
+    "style_notes": "monthly dinner, nobody should be eating a side salad",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-17T19:30:00-08:00"
+  },
+  "run_id": "eval_d4d2597d7693",
+  "started_at": "2026-12-16T18:07:49.819547Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 6: Starbucks, McDonald's, Valencia Pizza & Pasta, Delfina.",
+  "trace_id": "trace_ce15173f0898"
+}

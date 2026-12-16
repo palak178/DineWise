@@ -1,0 +1,185 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001215
+    },
+    "total_tokens_in": 3241,
+    "total_tokens_out": 97,
+    "total_usd": 0.001215
+  },
+  "could_not_verify": [
+    {
+      "field": "vegetarian",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 and ask: Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14152852851 and ask: Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Ritual Coffee Roasters",
+      "suggested_action": "Call +14156411011 and ask: Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Valencia Pizza & Pasta",
+      "suggested_action": "Call +14156421882 and ask: Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+      "why": "No information either way on the restaurant's own pages."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:03:25.740778Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:00 on Fri 18 Dec. We could not confirm vegetarian here - call +14155522649 and ask."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:00 on Fri 18 Dec. We could not confirm vegetarian here - call +14152852851 and ask."
+    },
+    {
+      "address": "1026 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Ritual Coffee Roasters",
+      "neighborhood": "mission",
+      "phone": "+14156411011",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:443372068",
+      "website": "https://ritualroasters.com/",
+      "why": "Ritual Coffee Roasters is in Mission serving cafe. Listed as open at 19:00 on Fri 18 Dec. We could not confirm vegetarian here - call +14156411011 and ask."
+    },
+    {
+      "address": "801 Valencia Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet? (Diner's note: two of us are vegetarian; eggs and dairy are fine)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Valencia Pizza & Pasta",
+      "neighborhood": "mission",
+      "phone": "+14156421882",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12810345420",
+      "website": "https://www.valenciapizzapasta.com/",
+      "why": "Valencia Pizza & Pasta is in Mission serving italian. Listed as open at 19:00 on Fri 18 Dec. We could not confirm vegetarian here - call +14156421882 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "vegetarian",
+        "note": "two of us are vegetarian; eggs and dairy are fine",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_4cf53633d2db",
+  "started_at": "2026-12-16T18:03:18.643962Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 5: Starbucks, McDonald's, Ritual Coffee Roasters, Valencia Pizza & Pasta.",
+  "trace_id": "trace_35a5e676fae3"
+}

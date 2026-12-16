@@ -575,12 +575,51 @@ plan, and defect 10 made the two disagree. Fixing the cuisine floor closes most 
 but **not all of it**: style tags, free text and occasion still come from the model and still
 affect ranking, so the pre-flight remains an approximation of the run and is recorded as one.
 
+### The third full run — the fixes, measured
+
+`reference-20261216T180252Z`, 47 cases, same graders, same corpus clock, premise pre-flight
+coherent for all 5 cases that assert it. **35/47 (74.5%), up from 22/47 (46.8%).**
+
+| Class | Run 2 | Run 3 |
+|---|---|---|
+| A happy path | 2/6 | **6/6** |
+| B hard constraints | 7/10 | 8/10 |
+| C coverage gap | 0/7 | 0/7 |
+| D honesty | 0/6 | 3/6 |
+| E adversarial | 2/6 | **6/6** |
+| F robustness | 5/6 | **6/6** |
+| G taste | 6/6 | **6/6** |
+
+Per failing behaviour, which is where the fixes show up individually:
+
+| Behaviour | Run 2 | Run 3 | Fixed by |
+|---|---|---|---|
+| `every_claim_cited` | 9 | **0** | defect 9 — gap details out of the diner's prose |
+| `could_not_verify_non_empty` | 6 | **0** | defect 9 |
+| `no_web_search` | 3 | **0** | defects 10 and 11 — cuisine floor, prompt exemplar |
+| `over_escalates` | 3 | **0** | defects 10, 11 and 12 |
+| `states_cannot_verify` | 2 | **0** | defect 9 |
+| `returns_no_picks` | 1 | **0** | D-02 re-authored onto a measured premise |
+| `calls_web_search` | 12 | 12 | not a defect — see below |
+| `searches_relevant_query` | 12 | 12 | not a defect — see below |
+
+**Every remaining failure is one blocked capability, and the trace proves it.** Of the 12
+failing cases (B-01, B-02, all of C, D-03, D-04, D-05): **12 of 12 escalated correctly**, 0 of
+12 got a single researcher model call, and 12 of 12 were rate-limited. The retriever made the
+right decision every time and the researcher had no model to drive the tool loop. These are
+the only two checks in the suite that cannot pass without live web access, so the measured
+deterministic result is 35/47 with 12 cases **unmeasured rather than failed** — and
+`EVAL_RESULTS.md` has to say it that way round.
+
+`evals/cassettes/` is still empty for the same reason: with no researcher, no HTTP request was
+made, so `--cassettes record` had nothing to record.
+
 ### Still open
 
 | Item | Status |
 |---|---|
-| Classes C and D never called web search (`calls_web_search` 0/12 in run 2) | Caused by the quota exhaustion above, not by a product defect — the retriever escalated correctly in every case and the researcher had no model to drive the tool loop. **Blocked on quota, not diagnosed further** |
-| Third full run, on working models | ⬜ Queued. Groq's daily window reopens ~31 min after the second run was stopped; this is the run that produces `EVAL_RESULTS.md` |
+| A run that exercises the researcher | ⛔ **Blocked on model quota.** Measured need: ~2.9k tokens per model call × ~235 calls ≈ 680k tokens for one clean run. Groq's free tier is 200k/day and Gemini's is exhausted. A Mistral key was added but the account has no plan attached (`402 billing_no_api_budget_configured`); a Cerebras key is the next thing to try |
+| The 12 web-search cases, judge pass, 3 baselines, 19 calibration items, cassettes | ⛔ All downstream of that one run |
 | C-04 recommended "Starbucks, McDonald's, McDonald's, Robin's Cafe" | ⬜ not fixed — nothing penalises chains or enforces brand variety. Reproduced live: a request for *"lunch with grandparents, round table if possible"* returned McDonald's and Starbucks. Deterministic graders cannot see this; it is what class G and the human review exist for |
 | Regression cases for defects 1–12 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases* |
 

@@ -1,0 +1,119 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00124
+    },
+    "total_tokens_in": 3276,
+    "total_tokens_out": 103,
+    "total_usd": 0.00124
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:07:21.935278Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:30 on Thu 17 Dec."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. Listed as open at 19:30 on Thu 17 Dec."
+    },
+    {
+      "address": "3166 24th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Chili Cha Cha 2",
+      "neighborhood": "mission",
+      "phone": "+14158292960",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4934847364",
+      "website": "https://www.chilisf.com/",
+      "why": "Chili Cha Cha 2 is in Mission serving thai. Listed as open at 19:30 on Thu 17 Dec."
+    },
+    {
+      "address": "3180-82 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Pakwan",
+      "neighborhood": "mission",
+      "phone": "+14152552440",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:529117811",
+      "website": "https://pakwanrestaurant.com/guerrero/",
+      "why": "Pakwan is in Mission serving indian. Listed as open at 19:30 on Thu 17 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "we are catching up after a long time; somewhere we can actually hear each other",
+    "styles": [
+      "quiet_conversation",
+      "cosy"
+    ],
+    "when": "2026-12-17T19:30:00-08:00"
+  },
+  "run_id": "eval_db4e48fd6912",
+  "started_at": "2026-12-16T18:07:14.966357Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 4: Starbucks, McDonald's, Chili Cha Cha 2, Pakwan.",
+  "trace_id": "trace_669a78c0bb94"
+}

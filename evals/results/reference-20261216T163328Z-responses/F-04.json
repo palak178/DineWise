@@ -1,0 +1,130 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.001077,
+      "writer": 0.0
+    },
+    "total_tokens_in": 2975,
+    "total_tokens_out": 74,
+    "total_usd": 0.001077
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T16:59:49.456682Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:30 on Sat 26 Dec."
+    },
+    {
+      "address": "390 Stockton Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159891637",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3393420459",
+      "website": "https://www.starbucks.com/store-locator/store/12349/390-stockton-at-sutter-union-390-stockton-street-san-francisco-ca-941084670-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:30 on Sat 26 Dec."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is in Chinatown serving american. Listed as open at 18:30 on Sat 26 Dec."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sat 26 Dec.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is in Chinatown serving japanese, mexican. Listed as open at 18:30 on Sat 26 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-26T18:30:00-08:00"
+  },
+  "run_id": "eval_05acf015f761",
+  "started_at": "2026-12-16T16:59:46.298983Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Chinatown that fit a party of 5: Starbucks, Starbucks, McDonald's, Sushirrito.",
+  "trace_id": "trace_dc8592b6f291"
+}

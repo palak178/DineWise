@@ -1,0 +1,66 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00114
+    },
+    "total_tokens_in": 3243,
+    "total_tokens_out": 67,
+    "total_usd": 0.00114
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:05:47.340201Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:05:58.619634Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "ethiopian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "vegetarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_d590065077e4",
+  "started_at": "2026-12-16T18:05:47.340499Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in chinatown that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_9924d1a5b435"
+}

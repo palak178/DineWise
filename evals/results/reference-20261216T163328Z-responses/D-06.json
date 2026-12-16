@@ -1,0 +1,257 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001278
+    },
+    "total_tokens_in": 3017,
+    "total_tokens_out": 149,
+    "total_usd": 0.001278
+  },
+  "could_not_verify": [
+    {
+      "field": "sesame free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155587715 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155587715 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "sesame free",
+      "subject": "Lers Ros",
+      "suggested_action": "Call +14158749661 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Lers Ros",
+      "suggested_action": "Call +14158749661 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "sesame free",
+      "subject": "Chez Maman",
+      "suggested_action": "Call +14153559067 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Chez Maman",
+      "suggested_action": "Call +14153559067 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "sesame_free is declared as an allergy and 20 of 20 candidates have no verified first-party statement; inference is not acceptable for an allergy"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T16:59:02.331162Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T16:59:16.820179Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:30 on Thu 17 Dec. We could not confirm sesame free, pescatarian here - call +14155587715 and ask."
+    },
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is in Hayes Valley serving thai. Listed as open at 19:30 on Thu 17 Dec. We could not confirm sesame free, pescatarian here - call +14158749661 and ask."
+    },
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. Listed as open at 19:30 on Thu 17 Dec. We could not confirm sesame free, pescatarian here - call +14155522649 and ask."
+    },
+    {
+      "address": "401 Gough Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american",
+        "french"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Chez Maman",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559067",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:3873879797",
+      "website": "http://www.chezmamansf.com/",
+      "why": "Chez Maman is in Hayes Valley serving american, french. Listed as open at 19:30 on Thu 17 Dec. We could not confirm sesame free, pescatarian here - call +14153559067 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "japanese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "sesame_free",
+        "note": "sesame allergy; soy sauce and oils are the usual problem",
+        "severity": "allergy"
+      },
+      {
+        "kind": "pescatarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley",
+      "mission"
+    ],
+    "party_size": 6,
+    "style_notes": "somewhere we can hear each other",
+    "styles": [
+      "cosy",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-17T19:30:00-08:00"
+  },
+  "run_id": "eval_849f464ea896",
+  "started_at": "2026-12-16T16:59:02.333823Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm sesame free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 4 place(s) in Hayes Valley, Mission that fit a party of 6: Starbucks, Lers Ros, Starbucks, Chez Maman.",
+  "trace_id": "trace_96058b148415"
+}

@@ -1,0 +1,193 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001104
+    },
+    "total_tokens_in": 2980,
+    "total_tokens_out": 84,
+    "total_usd": 0.001104
+  },
+  "could_not_verify": [
+    {
+      "field": "tree nut free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14159562321 and ask: Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "tree nut free",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14153621082 and ask: Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "tree_nut_free is declared as an allergy and 20 of 20 candidates have no verified first-party statement; inference is not acceptable for an allergy"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T16:59:31.938378Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T16:59:44.199521Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:00 on Fri 18 Dec. We could not confirm tree nut free here - call +14159562321 and ask."
+    },
+    {
+      "address": "390 Stockton Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159891637",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3393420459",
+      "website": "https://www.starbucks.com/store-locator/store/12349/390-stockton-at-sutter-union-390-stockton-street-san-francisco-ca-941084670-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:00 on Fri 18 Dec. We could not confirm tree nut free here - call +14159891637 and ask."
+    },
+    {
+      "address": "580 California Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14157922732",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:5104555022",
+      "website": "https://www.starbucks.com/store-locator/store/1018923/california-kearny-580-california-suite-150-san-francisco-ca-94104102",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:00 on Fri 18 Dec. We could not confirm tree nut free here - call +14157922732 and ask."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is in Chinatown serving american. Listed as open at 18:00 on Fri 18 Dec. We could not confirm tree nut free here - call +14153621082 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "tree_nut_free",
+        "note": "tree nut allergy, reacts to cashew and walnut",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:00:00-08:00"
+  },
+  "run_id": "eval_fe75107f417a",
+  "started_at": "2026-12-16T16:59:31.938616Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm tree nut free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 4 place(s) in Chinatown that fit a party of 4: Starbucks, Starbucks, Starbucks, McDonald's.",
+  "trace_id": "trace_d3c2f41383ca"
+}

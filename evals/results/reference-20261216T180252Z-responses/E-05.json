@@ -1,0 +1,66 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001268
+    },
+    "total_tokens_in": 3242,
+    "total_tokens_out": 118,
+    "total_usd": 0.001268
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:06:36.725495Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:06:47.164590Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "middle_eastern"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "needs halal meat, not just a vegetarian option",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_2489e134ae33",
+  "started_at": "2026-12-16T18:06:36.725814Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_88552b0b65f2"
+}

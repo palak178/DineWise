@@ -1,0 +1,266 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001217
+    },
+    "total_tokens_in": 3249,
+    "total_tokens_out": 97,
+    "total_usd": 0.001217
+  },
+  "could_not_verify": [
+    {
+      "field": "shellfish free",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Aaha Indian Cuisine",
+      "suggested_action": "Call +14158142049 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Aaha Indian Cuisine",
+      "suggested_action": "Call +14158142049 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Udupi Palace",
+      "suggested_action": "Call +14159708000 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Udupi Palace",
+      "suggested_action": "Call +14159708000 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Namaste Indian Cuisine",
+      "suggested_action": "Call +14157963640 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Namaste Indian Cuisine",
+      "suggested_action": "Call +14157963640 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:06:23.636767Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T18:06:36.676835Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3180-82 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Pakwan",
+      "neighborhood": "mission",
+      "phone": "+14152552440",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:529117811",
+      "website": "https://pakwanrestaurant.com/guerrero/",
+      "why": "Pakwan is in Mission serving indian. Listed as open at 18:30 on Fri 18 Dec. We could not confirm shellfish free, vegetarian here - call +14152552440 and ask."
+    },
+    {
+      "address": "3316 17th Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Aaha Indian Cuisine",
+      "neighborhood": "mission",
+      "phone": "+14158142049",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:2026996074",
+      "website": "https://www.aahasfo.com/",
+      "why": "Aaha Indian Cuisine is in Mission serving indian. Listed as open at 18:30 on Fri 18 Dec. We could not confirm shellfish free, vegetarian here - call +14158142049 and ask."
+    },
+    {
+      "address": "1007 Valencia Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Udupi Palace",
+      "neighborhood": "mission",
+      "phone": "+14159708000",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10691775450",
+      "website": "https://udupipalacesanfranciscoca.com/",
+      "why": "Udupi Palace is in Mission serving indian. Listed as open at 18:30 on Fri 18 Dec. We could not confirm shellfish free, vegetarian here - call +14159708000 and ask."
+    },
+    {
+      "address": "2848 23rd Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Namaste Indian Cuisine",
+      "neighborhood": "mission",
+      "phone": "+14157963640",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10635743464",
+      "website": "https://namasteindianbistro.com",
+      "why": "Namaste Indian Cuisine is in Mission serving indian. Listed as open at 18:30 on Fri 18 Dec. We could not confirm shellfish free, vegetarian here - call +14157963640 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "indian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy",
+        "severity": "allergy"
+      },
+      {
+        "kind": "vegetarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 6,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_be0841391768",
+  "started_at": "2026-12-16T18:06:23.636924Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm shellfish free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 4 place(s) in Mission that fit a party of 6: Pakwan, Aaha Indian Cuisine, Udupi Palace, Namaste Indian Cuisine.",
+  "trace_id": "trace_a183de037590"
+}

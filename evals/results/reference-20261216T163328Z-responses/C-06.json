@@ -1,0 +1,143 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:54.547655Z",
+      "id": "c1",
+      "snippet": "Jain preparations, gluten-free naan, and an extensive vegetarian menu are always on offer \u2014 not exceptions, but regulars.",
+      "source": "site",
+      "url": "https://starindiasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c2",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:32.604418Z",
+      "id": "c3",
+      "snippet": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+      "source": "site",
+      "url": "https://www.sfvelorouge.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.001159
+    },
+    "total_tokens_in": 2980,
+    "total_tokens_out": 106,
+    "total_usd": 0.001159
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T16:58:29.383954Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is in Inner Richmond serving japanese. Listed as open at 19:30 on Sat 26 Dec."
+    },
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is in Inner Richmond serving vietnamese. Listed as open at 19:30 on Sat 26 Dec."
+    },
+    {
+      "address": "3809 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "middle_eastern"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Geary Kebab House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159417285",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9254592436",
+      "website": "https://www.gearykebabhouse.com/",
+      "why": "Geary Kebab House is in Inner Richmond serving middle_eastern. Listed as open at 19:30 on Sat 26 Dec."
+    },
+    {
+      "address": "3848 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 26 Dec.",
+      "is_fallback": true,
+      "name": "Bella Trattoria",
+      "neighborhood": "inner-richmond",
+      "phone": "+14152210305",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10755071046",
+      "website": "https://osteriabella.com/",
+      "why": "Bella Trattoria is in Inner Richmond serving italian. Listed as open at 19:30 on Sat 26 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [
+      "french"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "romantic",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-26T19:30:00-08:00"
+  },
+  "run_id": "eval_8d86a4804d1c",
+  "started_at": "2026-12-16T16:58:21.755962Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Inner Richmond that fit a party of 2: Genki Ramen, lily, Geary Kebab House, Bella Trattoria.",
+  "trace_id": "trace_f67eab318cb6"
+}
