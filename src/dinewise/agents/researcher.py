@@ -527,6 +527,7 @@ async def _dispatch(name: str, args: Mapping[str, Any], deps: RunDeps, *, nonce:
             result_digest=outcome.result_digest,
             result_preview=outcome.preview(),
             latency_ms=outcome.elapsed_ms,
+            waited_ms=outcome.waited_ms,
             ok=outcome.ok,
             error=None if outcome.ok else str(outcome.refusal_reason),
             from_cassette=outcome.from_cassette,

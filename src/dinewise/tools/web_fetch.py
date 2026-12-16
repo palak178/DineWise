@@ -39,6 +39,7 @@ import datetime as dt
 import hashlib
 import ipaddress
 import logging
+import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, Final, Literal
@@ -338,6 +339,17 @@ class _GuardedTransport(httpx.AsyncBaseTransport):
         await self._inner.aclose()
 
 
+def _waited_ms(started: float, elapsed_ms: int) -> int:
+    """Everything a fetch cost that was not the HTTP request for the page itself.
+
+    Measured as the whole call minus what `SiteFetcher` timed around the request, so it picks
+    up the politeness delay, a declared `Crawl-delay` and a first-time robots.txt lookup
+    without any of those three needing to know they are being measured. Floored at zero: the
+    two clocks are different measurements and a tiny negative is noise, not a finding.
+    """
+    return max(0, int((time.monotonic() - started) * 1000) - elapsed_ms)
+
+
 class FetchOutcome(BaseModel):
     """One fetch: content or a refusal, never silence."""
 
@@ -349,7 +361,17 @@ class FetchOutcome(BaseModel):
     content: UntrustedContent | None = None
     refusal: Refusal | None = None
     status: int | None = None
-    elapsed_ms: int = Field(default=0, ge=0)
+    elapsed_ms: int = Field(default=0, ge=0, description="The HTTP request itself.")
+    waited_ms: int = Field(
+        default=0,
+        ge=0,
+        description="Everything else this fetch cost: the per-host politeness delay, a "
+        "host's declared Crawl-delay, and the robots.txt lookup for a host not seen before. "
+        "None of that is an HTTP request for *this* URL, so none of it was in `elapsed_ms`, "
+        "and the per-host sleep is logged at debug - which is how 211 seconds of eval run 8's "
+        "slowest case came to sit between two trace events with nothing naming them. Being "
+        "polite to a webserver is a cost the trace has to show, not hide.",
+    )
     from_cassette: bool = False
     requested: bool = Field(
         default=False,
@@ -563,6 +585,7 @@ class WebFetchTool:
 
         self._calls_used += 1
         replayed_before = self._cassette.replayed_count if self._cassette else 0
+        started = time.monotonic()
         try:
             result = await self._fetcher.fetch(url, max_age=max_age)
         except FetchRefused as exc:
@@ -585,12 +608,24 @@ class WebFetchTool:
             )
 
         from_cassette = bool(self._cassette and self._cassette.replayed_count > replayed_before)
-        return self._to_outcome(url, result, from_cassette=from_cassette)
+        return self._to_outcome(
+            url,
+            result,
+            from_cassette=from_cassette,
+            waited_ms=_waited_ms(started, result.elapsed_ms),
+        )
 
     def _refuse(self, refusal: Refusal) -> FetchOutcome:
         return FetchOutcome(url=refusal.url, at=self._now(), refusal=refusal, requested=False)
 
-    def _to_outcome(self, url: str, result: FetchResult, *, from_cassette: bool) -> FetchOutcome:
+    def _to_outcome(
+        self,
+        url: str,
+        result: FetchResult,
+        *,
+        from_cassette: bool,
+        waited_ms: int = 0,
+    ) -> FetchOutcome:
         if result.html is None:
             reason = _SKIP_TO_REFUSAL.get(result.skipped_reason or "", "network_error")
             return FetchOutcome(
@@ -605,6 +640,7 @@ class WebFetchTool:
                 ),
                 status=result.status,
                 elapsed_ms=result.elapsed_ms,
+                waited_ms=waited_ms,
                 from_cassette=from_cassette or result.from_cache,
                 requested=reason != "robots_disallowed",
             )
@@ -619,6 +655,7 @@ class WebFetchTool:
             content=content,
             status=result.status,
             elapsed_ms=result.elapsed_ms,
+            waited_ms=waited_ms,
             from_cassette=from_cassette or result.from_cache,
             requested=not result.from_cache,
         )

@@ -534,3 +534,64 @@ async def test_a_refused_url_does_not_spend_the_fetch_budget(
     before = tool.calls_remaining
     await tool.fetch("https://" + "ä" * 200 + ".com/menu")
     assert tool.calls_remaining == before
+
+
+# ---- time the trace used to lose ------------------------------------------------------
+
+
+async def test_the_politeness_delay_is_reported_rather_than_hidden(
+    tmp_path: Path, router: respx.MockRouter
+) -> None:
+    """Being polite to a webserver costs wall clock, and the trace has to show it.
+
+    `elapsed_ms` is the HTTP request for the page. The per-host floor, a host's declared
+    `Crawl-delay` and the first-time robots.txt lookup are not that request, so none of them
+    were ever in it - and the per-host sleep is logged at `debug`, which is to say nowhere a
+    reader looks. Eval run 8's slowest case spent 211 of its 369 seconds between two
+    consecutive trace events with nothing naming them, and this is one of the two places that
+    time can go.
+
+    A 300 ms floor rather than production's 2 s: the property under test is that the wait is
+    measured and reported separately, not how long the floor is.
+    """
+    allow_robots(router, ALLOWED)
+    router.get(f"{ALLOWED}/menu").mock(return_value=httpx.Response(200, html=PAGE_HTML))
+    router.get(f"{ALLOWED}/menu", params={"v": "2"}).mock(
+        return_value=httpx.Response(200, html=PAGE_HTML)
+    )
+    tool = WebFetchTool.create(
+        settings(),
+        hosts=["example.test"],
+        transport=httpx.AsyncHTTPTransport(),
+        cache_dir=tmp_path / "html_cache",
+        policy=FetchPolicy(min_delay_s=0.3, max_attempts=1, timeout_s=5.0),
+        now=lambda: FIXED_NOW,
+    )
+
+    first = await tool.fetch(f"{ALLOWED}/menu")
+    assert first.content is not None
+
+    # The floor is paid by the *next* request to the same host, which is where it disappeared.
+    second = await tool.fetch(f"{ALLOWED}/menu?v=2")
+    assert second.waited_ms >= 250, (
+        "the per-host delay before this request cost a third of a second and the outcome "
+        f"reported {second.waited_ms}ms of it"
+    )
+    assert second.elapsed_ms < 250, (
+        "the wait must not be folded into the request time - a slow server and our own "
+        "politeness are different findings with different fixes"
+    )
+
+
+async def test_a_fetch_with_nothing_to_wait_for_reports_no_wait(
+    tmp_path: Path, router: respx.MockRouter
+) -> None:
+    """The other direction, so the field cannot quietly become a second copy of `elapsed_ms`."""
+    allow_robots(router, ALLOWED)
+    router.get(f"{ALLOWED}/menu").mock(return_value=httpx.Response(200, html=PAGE_HTML))
+    tool = build_tool(tmp_path, hosts=["example.test"])
+    outcome = await tool.fetch(f"{ALLOWED}/menu")
+    assert outcome.content is not None
+    assert outcome.waited_ms < 1000, (
+        "with min_delay_s=0 and no declared Crawl-delay there is nothing to wait for"
+    )

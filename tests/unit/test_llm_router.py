@@ -44,6 +44,8 @@ from dinewise.llm.structured import (
     extract_json,
     response_format_for,
 )
+from dinewise.schemas.trace import EventKind
+from tests.unit.agent_harness import recorder
 
 # ---------------------------------------------------------------------------
 # Fixtures: a two-model profile so the ladder has somewhere to fall to
@@ -1460,3 +1462,78 @@ class TestTheRoutingTableIsReadOncePerProcess:
         load_routing_config.cache_clear()
         committed = load_routing_config()
         assert load_routing_config() is committed
+
+
+def _scripted_clock(*values: float) -> Any:
+    """A clock that returns `values` in order and then repeats the last one.
+
+    Repeating rather than raising on exhaustion is deliberate: the assertions below are about
+    two specific intervals, not about how many times the router happens to read its clock, and
+    a `StopIteration` would turn an internal refactor into a failing timing test.
+    """
+    remaining = list(values)
+
+    def _clock() -> float:
+        return remaining.pop(0) if len(remaining) > 1 else remaining[0]
+
+    return _clock
+
+
+class TestTheTraceAccountsForTimeSpentWaiting:
+    """Eval run 8's slowest case reported 369 s, of which 158 s was inside recorded steps.
+    211 s sat between two consecutive events with no event and no log line naming it, so the
+    trace - which the brief asks to record every step, tool call and model call - could not
+    explain the number the latency target is graded against.
+
+    `latency_ms` was only ever the provider call. Everything before it - ladder construction,
+    linear backoff, a 429's Retry-After - was invisible. `queued_ms` is that interval, kept
+    separate because the two have different causes and different fixes: a slow provider is
+    someone else's problem, and a long wait is ours.
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_first_attempt_that_succeeds_reports_no_queue(self, tmp_path: Any) -> None:
+        async def _completion(**kwargs: Any) -> Any:
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        router = _router(_completion, clock=_scripted_clock(0.0, 0.0, 1.5))
+        rec = recorder(tmp_path)
+        await router.complete(Step.PLANNER, MESSAGES, recorder=rec)
+
+        calls = [e for e in rec.events if e.kind is EventKind.MODEL_CALL]
+        assert len(calls) == 1
+        assert calls[0].latency_ms == 1500
+        assert calls[0].queued_ms == 0, "nothing was waited for; the trace must not invent one"
+
+    @pytest.mark.asyncio
+    async def test_a_retry_puts_its_backoff_in_the_queue_not_the_latency(
+        self, tmp_path: Any
+    ) -> None:
+        """The number that explains a slow request. Before this, a call that failed, slept and
+        then succeeded reported only the successful attempt's duration, so the failed attempt
+        and the sleep between them vanished from a trace that claims to record every step."""
+        attempts: list[int] = []
+
+        async def _completion(**kwargs: Any) -> Any:
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise RuntimeError("provider is unwell")
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        # asked_at=0.0, attempt 1 starts 0.0 and fails at 0.5, backoff, attempt 2 starts at
+        # 9.5 and returns at 10.0.
+        router = _router(
+            _completion,
+            clock=_scripted_clock(0.0, 0.0, 0.5, 9.5, 10.0),
+            defaults=Defaults(timeout_s=10, max_retries=1, retry_backoff_s=1.5),
+        )
+        rec = recorder(tmp_path)
+        await router.complete(Step.PLANNER, MESSAGES, recorder=rec)
+
+        calls = [e for e in rec.events if e.kind is EventKind.MODEL_CALL]
+        assert calls, "the successful retry must still be recorded"
+        assert calls[-1].latency_ms == 500, "the successful attempt alone"
+        assert calls[-1].queued_ms == 9500, (
+            "the failed attempt and the backoff before the retry are what made this request "
+            f"slow, and the trace reported {calls[-1].queued_ms}ms of it"
+        )

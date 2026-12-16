@@ -90,7 +90,16 @@ class ModelCallEvent(_BaseEvent):
     tokens_in: int = 0
     tokens_out: int = 0
     cost_usd: float = 0.0
-    latency_ms: int = 0
+    latency_ms: int = Field(default=0, description="The provider call itself.")
+    queued_ms: int = Field(
+        default=0,
+        description="Time between the router being asked for this call and the provider call "
+        "starting: ladder construction, and any backoff or rate-limit wait before the attempt "
+        "that succeeded. Separate from `latency_ms` because they have different causes and "
+        "different fixes, and because a trace that reports only the second cannot explain a "
+        "slow request. Run 8 is why it exists - 211 of B-07's 369 seconds fell between two "
+        "consecutive events, with no event and no log line to name it.",
+    )
     temperature: float | None = None
     attempt: int = Field(default=1, description="1 = first try; >1 means a retry or repair.")
     fallback_from: str | None = Field(
@@ -118,7 +127,14 @@ class ToolCallEvent(_BaseEvent):
     result_count: int | None = Field(
         default=None, description="For search/retrieval tools, how many results came back."
     )
-    latency_ms: int = 0
+    latency_ms: int = Field(default=0, description="The call itself.")
+    waited_ms: int = Field(
+        default=0,
+        description="Time this call cost before it could be made - for a fetch, the per-host "
+        "politeness delay, a declared Crawl-delay and a first-time robots.txt lookup. Being "
+        "polite to a webserver is a real cost of a request, and a trace that reports only the "
+        "request makes it look free.",
+    )
     ok: bool = True
     error: str | None = None
     from_cassette: bool = Field(

@@ -712,6 +712,10 @@ class LLMRouter:
         planner gets a deterministic plan from the form, a dead writer gets a template render
         of the evidence bundle, and both are better than an error page.
         """
+        # Wall clock from the moment the caller asked, so the gap between "we were asked" and
+        # "the provider call started" is reported rather than disappearing. Backoff and
+        # rate-limit waits live in that gap, and in run 8 so did 211 unexplained seconds.
+        asked_at = self._clock()
         failures: list[AttemptFailure] = []
         attempts = self.plan_for(step)
         # Honours the override, so a judge fallback reports what it actually fell back FROM.
@@ -792,6 +796,7 @@ class LLMRouter:
                     continue
 
                 elapsed_ms = int((self._clock() - started) * 1000)
+                queued_ms = max(0, int((started - asked_at) * 1000))
                 self.breaker.record_success(attempt.model)
                 result = _to_result(
                     raw,
@@ -811,6 +816,7 @@ class LLMRouter:
                         tokens_out=result.tokens_out,
                         cost_usd=result.cost_usd,
                         latency_ms=result.latency_ms,
+                        queued_ms=queued_ms,
                         fallback_from=result.fallback_from,
                         purpose=prompt_label or step.value,
                     )

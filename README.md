@@ -56,7 +56,7 @@ make check             # ruff + mypy --strict + the full offline test suite. Eve
 make kb-stats          # honest coverage: per-neighborhood counts, per-field fill rates
 make kb-staleness      # which stored fields have aged past their TTL. Makes no requests
 make eval-deterministic  # hard rules only. Must be green before any judge spend
-make eval              # full suite -> EVAL_RESULTS.md
+make eval              # full suite -> evals/results/latest.md, which EVAL_RESULTS.md cites
 make judge-calibration # Cohen's kappa against human labels + the known-bad control set
 make smoke             # one end-to-end run, trace printed for inspection
 make diagram           # the agent graph as Mermaid, generated from the code
