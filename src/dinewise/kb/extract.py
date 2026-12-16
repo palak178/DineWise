@@ -6,17 +6,30 @@ verifier node, the constraint matrix in the UI, the deterministic graders - trus
 decision, so the bias here is deliberate and one-directional: **when in doubt, extract
 nothing.**
 
-Three rules, each of which rejects data a looser reader would accept:
+Four rules, each of which rejects data a looser reader would accept:
 
 1. **A claim needs an explicit statement, not a mention.** "gluten" appearing on a page is not
    a gluten-free claim. "We offer a dedicated gluten-free menu" is. The matcher requires a
    claim pattern, and a bare keyword never qualifies.
+
+1b. **A question is never a statement.** FAQ pages are built out of headings like "Does
+   Subway offer gluten-free options?" - which contains a claim verb and a diet term and so
+   matches every lexical test a claim does, while asserting nothing at all. Interrogatives are
+   rejected outright, at every level, before classification. This rule was added after a live
+   run reported that heading as a *verified* gluten-free statement for a coeliac diner.
 
 2. **A negation or a disclaimer outranks a claim in the same breath.** Restaurants very
    commonly write "we offer gluten-free options but cannot guarantee against
    cross-contamination". A reader that captured the first half and dropped the second would
    manufacture exactly the false assurance this product exists to avoid. Such a sentence
    yields `LIKELY` at best, never `VERIFIED`, and the caveat travels with the snippet.
+
+2b. **A hedge, a deferral or a dish description is not an assurance.** "SAJJ may offer
+   vegetarian-friendly options depending on the current menu", "check the current menu or ask
+   the team before ordering", and "Served with a side of spicy vegan nacho cheese sauce" all
+   matched the claim patterns and all reached `VERIFIED` in the first live knowledge base.
+   None of them is a statement about what the kitchen will do. They now downgrade to `LIKELY`,
+   which is good enough for a preference and worthless for an allergy - the honest reading.
 
 3. **Every extracted claim carries the sentence it came from, verbatim.** Not a summary, not
    a paraphrase - the quoted text plus the URL and fetch time. A claim whose snippet does not
@@ -59,12 +72,15 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "CLAIM_PATTERNS",
     "DISCLAIMER_MARKERS",
+    "HEDGE_MARKERS",
+    "MENU_ITEM_MARKERS",
     "NEGATION_MARKERS",
     "ExtractedPage",
     "extract_dietary",
     "extract_menu_text",
     "extract_page",
     "find_contradictions",
+    "is_question",
     "merge_pages",
     "sentences",
     "visible_text",
@@ -109,9 +125,79 @@ _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
 def sentences(text: str) -> list[str]:
-    """Split into sentences, keeping them short enough to quote in a recommendation."""
+    """Split into sentences, keeping them short enough to quote in a recommendation.
+
+    The lookbehind keeps the terminating punctuation attached to the sentence it ends, which
+    is what makes `is_question` possible: a trailing "?" survives the split.
+    """
     parts = (s.strip() for s in _SENTENCE_SPLIT_RE.split(text))
     return [s for s in parts if len(s) > 2]
+
+
+#: Words that open an English question. A declarative sentence essentially never begins with
+#: one of these, so a leading match is strong evidence of an interrogative even when the
+#: question mark was lost in markup - which happens: `<h3>Do you have gluten-free bread</h3>`
+#: and accordion widgets that put the "?" in a sibling element are both real.
+_INTERROGATIVE_OPENERS: frozenset[str] = frozenset(
+    {
+        "am",
+        "are",
+        "can",
+        "could",
+        "did",
+        "do",
+        "does",
+        "had",
+        "has",
+        "have",
+        "how",
+        "is",
+        "may",
+        "might",
+        "shall",
+        "should",
+        "was",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "whom",
+        "whose",
+        "why",
+        "will",
+        "would",
+    }
+)
+
+_FIRST_WORD_RE = re.compile(r"[a-z']+")
+
+
+def is_question(sentence: str) -> bool:
+    """Is this sentence asking something rather than stating it?
+
+    A question is a *request* for information and is never, at any evidence level, support for
+    a dietary need. "Does Subway offer gluten-free options?" contains a claim verb and a diet
+    term, so every lexical test in this module matches it, and a live run duly reported it as
+    a verified gluten-free statement. Hence this gate, applied before classification.
+
+    Two signals, either sufficient:
+
+    * a trailing "?" (the reliable one, preserved by `sentences`);
+    * an interrogative opener, for the case where markup swallowed the punctuation.
+
+    The second signal costs some recall - "Can be made gluten-free on request" is a genuine
+    claim that opens with "can" - and that trade is taken deliberately. Losing a true claim
+    costs one "call to confirm", which is honest and safe. Keeping a false one tells a coeliac
+    diner a kitchen is verified when nobody said so. The errors are not symmetric, so the gate
+    is not either.
+    """
+    stripped = sentence.strip().strip("\"'“”‘’ \t").rstrip()
+    if stripped.endswith("?"):
+        return True
+    first = _FIRST_WORD_RE.match(stripped.lower())
+    return first is not None and first.group() in _INTERROGATIVE_OPENERS
 
 
 # ---------------------------------------------------------------------------
@@ -203,31 +289,129 @@ DISCLAIMER_MARKERS: tuple[str, ...] = (
     "not certified",
 )
 
+#: Hedges and deferrals: the restaurant is describing a *possibility*, or telling the reader to
+#: go and confirm, rather than stating a fact. Folded into the disclaimer mechanism because the
+#: semantics are identical - the claim is real but the restaurant itself declined to stand
+#: behind it - so these downgrade to LIKELY and can never satisfy an allergy.
+#:
+#: Every entry below was taken from a sentence that the first version of this module scored as
+#: VERIFIED in the live knowledge base. The worst of them: "If halal options are important for
+#: your family, check the current menu details or ask the SAJJ team before ordering" was
+#: recorded as a *verified* halal statement - a sentence whose entire content is "go and ask".
+HEDGE_MARKERS: tuple[str, ...] = (
+    "may offer",
+    "might offer",
+    "may be able",
+    "may have",
+    "depending on",
+    "depends on",
+    "subject to",
+    "varies by",
+    "where possible",
+    "we try to",
+    "we aim to",
+    "typically",
+    "usually",
+    "generally",
+    "check the current",
+    "check with",
+    "ask the",
+    "ask your server",
+    "ask our",
+    "please confirm",
+    "please inquire",
+    "we recommend",
+    "before ordering",
+    "if in doubt",
+)
+
+#: Ingredient-list phrasings that mark a sentence as a *menu item description* rather than a
+#: statement about what the kitchen can do. Rule 1 says a dish name is not a claim, but the
+#: claim verbs are deliberately subject-optional - `(?:we\s+)?serve` - so "Served with a side of
+#: spicy vegan nacho cheese sauce" matched and was scored VERIFIED for vegan.
+#:
+#: These downgrade rather than drop, which is the honest reading: a vegan item on the menu is
+#: genuine evidence that vegan food exists here, and no evidence at all about the kitchen's
+#: handling. LIKELY means exactly that - good enough for a preference, never for an allergy.
+MENU_ITEM_MARKERS: tuple[str, ...] = (
+    "served with",
+    "topped with",
+    "comes with",
+    "come with",
+    "made with",
+    "side of",
+    "choice of",
+    "your choice",
+    "add ",
+)
+
 #: Negations that flip the meaning outright. Separate from disclaimers because these mean
 #: "no, we do not", whereas a disclaimer means "yes, but with a caveat".
+#:
+#: Third-person forms ("does not offer") are listed alongside the first-person ones because
+#: FAQ answers are written in the third person - "Subway does not offer gluten-free bread" -
+#: and a negation the list misses is worse than no list at all: the sentence still matches
+#: `CLAIM_PATTERNS` on its verb and diet term, so a missing marker promotes an explicit
+#: refusal straight to VERIFIED.
 NEGATION_MARKERS: tuple[str, ...] = (
     "do not offer",
     "don't offer",
+    "does not offer",
+    "doesn't offer",
     "do not serve",
     "don't serve",
+    "does not serve",
+    "doesn't serve",
     "do not have",
     "don't have",
+    "does not have",
+    "doesn't have",
+    "do not provide",
+    "don't provide",
+    "does not provide",
+    "doesn't provide",
+    "do not carry",
+    "does not carry",
     "unable to accommodate",
     "cannot accommodate",
     "can't accommodate",
+    "cannot be made",
     "no longer offer",
     "no longer serve",
     "we do not provide",
 )
 
 
+#: Checked in order; the first hit decides. Disclaimers, hedges and menu-item phrasings all
+#: land on LIKELY, but they are kept as separate lists because they are separate arguments -
+#: "shared fryer" is a safety caveat, "may offer" is an epistemic hedge, "served with" is a
+#: statement about a dish rather than a kitchen - and a reviewer auditing a downgrade needs to
+#: know which one fired.
+_DOWNGRADE_MARKERS: tuple[tuple[str, ...], ...] = (
+    DISCLAIMER_MARKERS,
+    HEDGE_MARKERS,
+    MENU_ITEM_MARKERS,
+)
+
+
 def _classify(sentence: str) -> EvidenceLevel | None:
-    """VERIFIED, LIKELY, or None (meaning: this sentence says no, drop it)."""
+    """VERIFIED, LIKELY, or None (meaning: this sentence is not support, drop it).
+
+    The order is load-bearing. Questions and negations must be tested before the downgrade
+    markers, because "Do you offer gluten-free bread?" carries no marker at all and would
+    otherwise fall through to VERIFIED - which is precisely how this module shipped a verified
+    gluten-free claim built from an FAQ heading.
+    """
+    if is_question(sentence):
+        # Rule 1b. A question states nothing, so it cannot be support at any level - not even
+        # LIKELY.
+        return None
     lowered = sentence.lower()
     if any(marker in lowered for marker in NEGATION_MARKERS):
         return None
-    if any(marker in lowered for marker in DISCLAIMER_MARKERS):
-        # The claim is real but caveated by the restaurant itself. LIKELY satisfies a
+    if any(marker in lowered for group in _DOWNGRADE_MARKERS for marker in group):
+        # The claim is real but the restaurant declined to stand behind it - a safety caveat,
+        # a hedge, or a dish description rather than a kitchen practice. LIKELY satisfies a
         # preference and can never satisfy an allergy, which is exactly the right outcome for
         # "gluten-free options, but shared fryer".
         return EvidenceLevel.LIKELY
@@ -267,6 +451,11 @@ def extract_dietary(
     # and so suppresses nothing, while "may contain trace amounts of gluten" suppresses
     # exactly gluten. Without that distinction, VERIFIED would be unreachable for every
     # restaurant with a boilerplate footer.
+    #
+    # `is_question` is deliberately *not* applied in this pass. A caveat phrased as a question
+    # ("Is there a cross-contamination risk with gluten?") still only ever downgrades, and
+    # downgrading is the safe direction. The gate exists to stop questions manufacturing
+    # assurance, not to stop them withholding it.
     caveated: dict[DietKind, list[str]] = {}
     for sentence in usable:
         lowered = sentence.lower()
@@ -283,10 +472,11 @@ def extract_dietary(
                 continue
             level = _classify(sentence)
             if level is None:
-                # An outright negation: "we do not offer gluten-free options". Recorded in
-                # `contradictions` by `find_contradictions` rather than here, and deliberately
-                # not turned into a DietarySupport - support at any level would misrepresent a
-                # refusal as a weak yes.
+                # Either an outright negation ("we do not offer gluten-free options") or a
+                # question ("do you offer gluten-free options?"). Neither becomes a
+                # DietarySupport: support at any level would misrepresent a refusal as a weak
+                # yes, or an enquiry as an answer. Negations are recorded separately by
+                # `find_contradictions`; questions are recorded nowhere, which is correct.
                 continue
             if kind in caveated:
                 level = EvidenceLevel.LIKELY
@@ -360,6 +550,11 @@ def find_contradictions(
     found: dict[DietKind, Provenanced[str]] = {}
     for sentence in sentences(page_text):
         if len(sentence) > 600:
+            continue
+        if is_question(sentence):
+            # "Don't have gluten-free bread? Ask us about substitutions." is a prompt, not a
+            # refusal. Recording it as a contradiction would resolve the need to FAILS and
+            # tell a diner the kitchen had said no when it had said the opposite.
             continue
         lowered = sentence.lower()
         if not any(marker in lowered for marker in NEGATION_MARKERS):

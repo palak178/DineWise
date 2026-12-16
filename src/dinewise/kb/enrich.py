@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "DEFAULT_ENRICHMENT_PATH",
     "EnrichReport",
+    "PageTally",
     "enrich_one",
     "enrich_restaurants",
     "load_enrichment",
@@ -109,6 +110,11 @@ class EnrichReport(BaseModel):
     reachable: int = 0
     unreachable: int = 0
     robots_disallowed: int = 0
+    #: Pages, not restaurants. Both of these were wrong until a re-extraction run: `pages_fetched`
+    #: was incremented once per reachable restaurant, so it silently equalled `reachable`, and
+    #: `pages_from_cache` was never incremented at all and so always read zero. A reported zero
+    #: is a claim - it says the cache served nothing - and I drew that wrong conclusion from it
+    #: once before checking the code. A metric nobody computes is worse than a metric nobody has.
     pages_fetched: int = 0
     pages_from_cache: int = 0
     with_dietary: int = 0
@@ -122,14 +128,33 @@ class EnrichReport(BaseModel):
         return round(self.with_dietary / self.attempted, 4) if self.attempted else 0.0
 
 
+class PageTally(BaseModel):
+    """How many pages one restaurant cost, split by where they came from.
+
+    Separate from `EnrichReport` because this is per-restaurant and that is per-run, and
+    because the distinction between a network fetch and a cache hit is the thing that tells you
+    whether a re-extraction actually re-crawled 121 restaurant websites or merely re-read what
+    was already on disk. That question has a politeness answer attached, not only a speed one.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    fetched: int = 0
+    from_cache: int = 0
+
+    @property
+    def total(self) -> int:
+        return self.fetched + self.from_cache
+
+
 async def enrich_one(
     restaurant: Restaurant,
     fetcher: SiteFetcher,
     *,
     max_pages: int = 5,
     max_age: dt.timedelta | None = None,
-) -> tuple[ExtractedPage | None, list[str]]:
-    """Fetch and extract one restaurant. Returns (merged extraction, skip reasons).
+) -> tuple[ExtractedPage | None, list[str], PageTally]:
+    """Fetch and extract one restaurant. Returns (merged extraction, skip reasons, page tally).
 
     The landing page is fetched first and its links are used to find candidate sub-pages, so
     page discovery is driven by what the site actually publishes rather than by guessing at
@@ -147,9 +172,9 @@ async def enrich_one(
 
     first = await fetcher.fetch(home, max_age=window)
     if first.skipped_reason is not None:
-        return None, [first.skipped_reason]
+        return None, [first.skipped_reason], PageTally()
     if first.html is None or first.status != 200:
-        return None, [f"status_{first.status}"]
+        return None, [f"status_{first.status}"], PageTally()
 
     pages = [first]
     base = first.final_url or home
@@ -161,8 +186,10 @@ async def enrich_one(
         if result.html is not None and result.status == 200:
             pages.append(result)
 
+    cached = sum(1 for p in pages if p.from_cache)
+    tally = PageTally(fetched=len(pages) - cached, from_cache=cached)
     extracted = [p for p in (extract_page(r) for r in pages) if p is not None]
-    return merge_pages(extracted), skips
+    return merge_pages(extracted), skips, tally
 
 
 async def enrich_restaurants(
@@ -188,12 +215,12 @@ async def enrich_restaurants(
     with_dietary = with_menu = with_hours = 0
     levels: dict[str, int] = {}
     reasons: dict[str, int] = {}
-    pages_fetched = 0
+    pages_fetched = pages_cached = 0
 
     try:
         for index, restaurant in enumerate(restaurants, start=1):
             try:
-                extracted, skips = await enrich_one(
+                extracted, skips, tally = await enrich_one(
                     restaurant, fetcher, max_pages=max_pages, max_age=max_age
                 )
             except Exception as exc:
@@ -224,11 +251,13 @@ async def enrich_restaurants(
                 if "robots" in reason:
                     robots_blocked += 1
 
+            pages_fetched += tally.fetched
+            pages_cached += tally.from_cache
+
             if extracted is None:
                 unreachable += 1
             else:
                 reachable += 1
-                pages_fetched += 1
                 results[restaurant.id] = extracted
                 if extracted.dietary:
                     with_dietary += 1
@@ -256,6 +285,7 @@ async def enrich_restaurants(
         unreachable=unreachable,
         robots_disallowed=robots_blocked,
         pages_fetched=pages_fetched,
+        pages_from_cache=pages_cached,
         with_dietary=with_dietary,
         with_menu_text=with_menu,
         with_hours_lines=with_hours,

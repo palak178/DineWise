@@ -8,10 +8,16 @@ thirty-six unit tests compiled the schema's DDL happily while `alembic upgrade h
 run at all.
 
 These tests read the KB rather than writing fixtures into it, because the thing worth checking
-is that retrieval works on *this* data: 121 restaurants, 20 verified dietary statements, menu
-text for 69% of rows, price band for none of them. A synthetic fixture would be uniformly
-populated and would quietly stop exercising the null-handling that the real distribution makes
-unavoidable.
+is that retrieval works on *this* data: 121 restaurants, 13 verified and 5 likely dietary
+statements, menu text for 69% of rows, price band for none of them. A synthetic fixture would
+be uniformly populated and would quietly stop exercising the null-handling that the real
+distribution makes unavoidable.
+
+Counts here are descriptive, not assertions - they moved once already when the extractor was
+tightened, and a test that hard-codes them breaks on every honest KB rebuild. Where a test
+needs a row of a particular shape it queries for that shape; see
+`test_a_verified_dietary_statement_is_read_from_the_database` for what happens when it does
+not.
 
 Run with `make db-up && pytest -m needs_db`.
 """
@@ -35,7 +41,7 @@ from dinewise.retrieval.semantic import (
     compose_semantic_profile,
     embed_query,
 )
-from dinewise.schemas import DietaryNeed, DietKind, Severity
+from dinewise.schemas import PREFERENCE_ONLY_KINDS, DietaryNeed, DietKind, Severity
 
 pytestmark = [pytest.mark.needs_db, pytest.mark.asyncio]
 
@@ -335,16 +341,31 @@ class TestFusionOnRealRankings:
     async def test_a_verified_dietary_statement_is_read_from_the_database(
         self, session, kb_is_populated
     ) -> None:
-        """Proves the rerank's dietary branch reads the relationship correctly. The KB has 20
-        verified statements across 13 restaurants, so this exercises real evidence rather than
-        a constructed row - and it fails if `DietaryRow` ever stops being populated by the
-        build, which it was for several commits."""
+        """Proves the rerank's dietary branch reads the relationship correctly against real
+        evidence rather than a constructed row - and it fails if `DietaryRow` ever stops being
+        populated by the build, which it was for several commits.
+
+        The kind is filtered to one that can actually *be* an allergy. The first version took
+        whatever row the database returned first and forced `severity=ALLERGY` onto it, which
+        passed only because that row happened to be `gluten_free`. Tightening the extractor
+        changed the row ordering, the first row became `vegan`, and `DietaryNeed` correctly
+        refused to call a dietary practice an allergen. The schema was right; the test was
+        asserting against an accident of ordering.
+        """
+        # Derived from the schema's own constant, not a second hand-maintained list: a kind
+        # added to `PREFERENCE_ONLY_KINDS` later must not be able to reintroduce this failure.
+        allergen_kinds = [k.value for k in DietKind if k not in PREFERENCE_ONLY_KINDS]
         row = (
             (
                 await session.execute(
                     sa.select(RestaurantRow)
                     .join(RestaurantRow.dietary)
                     .where(sa.text("restaurant_dietary.level = 'verified'"))
+                    .where(
+                        sa.text("restaurant_dietary.kind = any(:kinds)").bindparams(
+                            kinds=allergen_kinds
+                        )
+                    )
                     .limit(1)
                 )
             )
@@ -352,8 +373,10 @@ class TestFusionOnRealRankings:
             .first()
         )
         if row is None:
-            pytest.skip("no verified dietary statement in this snapshot")
-        kind = next(d.kind for d in row.dietary if d.level == "verified")
+            pytest.skip("no verified allergen statement in this snapshot")
+        kind = next(
+            d.kind for d in row.dietary if d.level == "verified" and d.kind in allergen_kinds
+        )
         need = DietaryNeed(kind=DietKind(kind), severity=Severity.ALLERGY)
         out = rerank(fuse_ranks([row.id], []), {row.id: row}, needs=[need])
         assert out[0].rank_adjustment > 0

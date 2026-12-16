@@ -16,6 +16,37 @@ NEON_DIRECT = "postgresql://u:p@ep-cool-bird-12345678.us-east-2.aws.neon.tech/di
 LOCAL = "postgresql+asyncpg://dinewise:dinewise@localhost:5433/dinewise"
 
 
+#: Every credential `Settings` reads. Cleared from the environment for the whole module by the
+#: fixture below.
+_CREDENTIAL_ENV_VARS = (
+    "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "AZURE_API_KEY",
+    "TAVILY_API_KEY",
+    "GOOGLE_PLACES_API_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every assertion about an *absent* provider independent of who is running the suite.
+
+    `_env_file=None` stops `Settings` reading `.env`, which is what the tests below were
+    written to rely on - but it does not stop pydantic-settings reading the real environment,
+    and that is by design. So a developer with `GROQ_API_KEY` exported in their shell, a
+    `make check` invoked after sourcing `.env`, or a CI job with provider secrets set, all see
+    `configured_providers` come back non-empty and three tests fail for a reason that has
+    nothing to do with the code. Found exactly that way.
+
+    Clearing the variables is strictly stronger than `_env_file=None`: the tests now assert
+    what they always meant to assert, rather than what the ambient shell happened to allow.
+    """
+    for name in _CREDENTIAL_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 def settings(**kw: object) -> Settings:
     return Settings(_env_file=None, **kw)  # type: ignore[arg-type]
 
@@ -217,7 +248,9 @@ def test_settings_can_be_constructed_without_reading_the_developers_dotenv() -> 
     """Guards the escape hatch the test above depends on.
 
     If `_env_file=None` ever stops being honoured, every test asserting the *absence* of a
-    provider silently starts depending on whoever is running it.
+    provider silently starts depending on whoever is running it. The `_no_ambient_credentials`
+    fixture closes the other half of that hole - the real environment, which `_env_file=None`
+    never covered.
     """
     s = Settings(database_url="postgresql://u:p@host/db", _env_file=None)
     assert s.configured_providers == ()

@@ -15,9 +15,10 @@ is unanswerable if only the 384 floats survive.
 from __future__ import annotations
 
 import logging
+import pathlib
 from typing import TYPE_CHECKING, Any
 
-from dinewise.config import EMBEDDING_DIM, EMBEDDING_MODEL
+from dinewise.config import EMBEDDING_CACHE_DIR, EMBEDDING_DIM, EMBEDDING_MODEL
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -32,18 +33,23 @@ _model: Any | None = None
 
 
 def _get_model() -> Any:
-    """Load the model once per process.
+    """Load the model once per process, from a pinned cache directory.
 
     Lazy on purpose: importing FastEmbed pulls in onnxruntime and, on a cold machine,
     downloads ~130MB of weights. Neither belongs on the import path of the API server or the
     unit test suite, which never embed anything.
+
+    `cache_dir` is passed explicitly rather than left to FastEmbed's default - see
+    `EMBEDDING_CACHE_DIR` for why a temp-dir default made the second KB rebuild fail.
     """
     global _model
     if _model is None:
         from fastembed import TextEmbedding
 
-        logger.info("loading embedding model %s", EMBEDDING_MODEL)
-        _model = TextEmbedding(model_name=EMBEDDING_MODEL)
+        cache_dir = pathlib.Path(EMBEDDING_CACHE_DIR).expanduser()
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        logger.info("loading embedding model %s from %s", EMBEDDING_MODEL, cache_dir)
+        _model = TextEmbedding(model_name=EMBEDDING_MODEL, cache_dir=str(cache_dir))
     return _model
 
 

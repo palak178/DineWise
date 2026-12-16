@@ -20,7 +20,10 @@ build/
 .pgdata/
 .pgsock/
 
-# Embedding model cache (FastEmbed downloads ~130MB on first use)
+# Embedding model cache (FastEmbed downloads ~130MB on first use). Pinned here by
+# config.EMBEDDING_CACHE_DIR rather than left in a per-session temp dir, so a rebuild reuses
+# the weights instead of re-downloading them.
+.models/
 .fastembed_cache/
 
 # Raw crawl artifacts: large, regenerable, and some pages' terms discourage

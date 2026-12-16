@@ -22,6 +22,16 @@ EMBEDDING_DIM = 384
 this constant, and `tests/unit/test_config.py` asserts they do — a mismatch here surfaces as
 a confusing runtime error deep inside pgvector."""
 
+EMBEDDING_CACHE_DIR = ".models/fastembed"
+"""Where the ~130MB of ONNX weights live, pinned rather than left to FastEmbed's default.
+
+FastEmbed defaults to a directory under the system temp dir, which on macOS is per-session.
+The consequence showed up on the second KB rebuild: the weights downloaded during the first
+build had evaporated with the temp dir, so the rebuild tried to re-download them and failed
+when the network was unavailable. A build whose reproducibility depends on a temp directory
+surviving is not reproducible, and on a deployment target it is a cold-start download on
+every boot. Gitignored — it is a cache, not an artifact."""
+
 
 class Environment(StrEnum):
     LOCAL = "local"

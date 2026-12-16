@@ -13,10 +13,14 @@ import pytest
 
 from dinewise.kb.extract import (
     DISCLAIMER_MARKERS,
+    HEDGE_MARKERS,
+    MENU_ITEM_MARKERS,
     ExtractedPage,
     extract_dietary,
     extract_menu_text,
+    find_contradictions,
     find_hours_lines,
+    is_question,
     merge_pages,
     sentences,
     visible_text,
@@ -172,6 +176,194 @@ class TestDisclaimersAndNegations:
             fetched_at=NOW,
         )
         assert "cannot guarantee" in supports[0].evidence[0].value
+
+
+class TestHedgesAndDishDescriptions:
+    """Second and third regression classes from the same live knowledge base.
+
+    Of the twenty VERIFIED dietary statements the first build produced, six came from FAQ
+    questions (above) and four more from these two shapes. The strings below are verbatim from
+    `data/raw/enrichment.json` as it stood before the fix.
+    """
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            # The worst one in the whole corpus: the sentence's entire content is "go and ask",
+            # and it was recorded as a verified halal statement.
+            "If halal options are important for your family, check the current menu details"
+            " or ask the SAJJ team before ordering.",
+            "SAJJ may offer halal options that can work for kids, depending on the current menu.",
+            "We typically have halal meat available.",
+            "Halal options are subject to availability.",
+            "Please confirm halal preparation with our staff; we offer halal meats.",
+        ],
+    )
+    def test_a_hedged_or_deferred_claim_cannot_reach_verified(self, text: str) -> None:
+        assert _extract(text).get(DietKind.HALAL) is not EvidenceLevel.VERIFIED
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Served with a side of spicy vegan nacho cheese sauce.",
+            "Choice of vegan protein served with steamed rice and topped with diced onions.",
+            "Our Vegetarian dinner plate is served with salad, rice and your choice of beans.",
+        ],
+    )
+    def test_a_dish_description_is_at_most_likely(self, text: str) -> None:
+        """Rule 1 says a dish name is not a kitchen claim, but the claim verbs are
+        subject-optional on purpose, so "Served with..." matched `serve` and reached VERIFIED.
+        Downgrading rather than dropping is the honest reading: a vegan item on the menu is
+        real evidence that vegan food exists, and no evidence about cross-contact."""
+        level = _extract(text).get(DietKind.VEGAN) or _extract(text).get(DietKind.VEGETARIAN)
+        assert level is not EvidenceLevel.VERIFIED
+
+    def test_a_dish_description_still_counts_as_likely(self) -> None:
+        """Mutation guard: downgrade, not delete. Dropping these would cost the preference
+        path real evidence for no safety gain."""
+        assert (
+            _extract("Served with a side of spicy vegan nacho cheese sauce.").get(DietKind.VEGAN)
+            is EvidenceLevel.LIKELY
+        )
+
+    def test_an_unhedged_kitchen_claim_is_untouched(self) -> None:
+        """The real Clementina sentence, which was correctly VERIFIED before and must stay
+        VERIFIED after. Without this the two lists above could be widened until the KB was
+        empty and every other test would still pass."""
+        text = (
+            "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of"
+            " San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen."
+        )
+        assert _extract(text).get(DietKind.GLUTEN_FREE) is EvidenceLevel.VERIFIED
+
+    @pytest.mark.parametrize("markers", ["HEDGE_MARKERS", "MENU_ITEM_MARKERS"])
+    def test_every_marker_in_both_new_lists_actually_downgrades(self, markers: str) -> None:
+        """Guards the lists themselves, as the disclaimer suite does. A marker that matches
+        nothing reads as protection without providing any."""
+        for marker in {"HEDGE_MARKERS": HEDGE_MARKERS, "MENU_ITEM_MARKERS": MENU_ITEM_MARKERS}[
+            markers
+        ]:
+            text = f"We offer halal meat, {marker} something further."
+            level = _extract(text).get(DietKind.HALAL)
+            assert level is not EvidenceLevel.VERIFIED, f"{marker!r} failed to downgrade"
+
+
+# ---------------------------------------------------------------------------
+# Questions (regression: a live run scored an FAQ heading as VERIFIED)
+# ---------------------------------------------------------------------------
+
+
+class TestQuestionsAreNotClaims:
+    """Regression suite for the worst defect this project has produced so far.
+
+    A live canonical run returned Subway with gluten_free marked **VERIFIED**, on the evidence
+    `"Does Subway® offer gluten-free options?"` - an FAQ *heading*. It matched because `offer`
+    is a claim verb and `gluten-free` is a diet term, and nothing rejected interrogatives. A
+    diner with coeliac disease was being shown a verified kitchen claim that no one had made.
+
+    The first case below is that exact string, verbatim from the crawl.
+    """
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Does Subway® offer gluten-free options?",
+            "Do you have gluten-free bread?",
+            "Is your kitchen gluten-free?",
+            "Can you accommodate gluten-free diners?",
+            "What gluten-free options are available?",
+            "Are gluten-free dishes available?",
+            "Do you offer gluten-free pasta?",
+            "Have a gluten-free diet?",
+            # Markup that swallowed the question mark - accordion widgets put the "?" in a
+            # sibling element often enough that the opener signal has to stand alone.
+            "Does Subway® offer gluten-free options",
+            "Do you have gluten-free bread",
+        ],
+    )
+    def test_a_question_never_becomes_support(self, text: str) -> None:
+        assert _extract(text) == {}
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Do you offer gluten-free bread? We do not.",
+            "Is the kitchen gluten-free? Please ask your server.",
+        ],
+    )
+    def test_the_question_does_not_leak_through_its_own_answer(self, text: str) -> None:
+        """An FAQ is a question followed by an answer. Neither half may mint VERIFIED here:
+        the question asserts nothing, and these answers assert nothing positive either."""
+        assert _extract(text).get(DietKind.GLUTEN_FREE) is not EvidenceLevel.VERIFIED
+
+    def test_an_answer_following_a_question_is_still_read(self) -> None:
+        """The gate rejects questions, not FAQ pages. The answer is where the claim lives, and
+        suppressing the whole block would throw away the best evidence source on the site."""
+        text = "Do you offer gluten-free options?\nYes - we have a dedicated gluten-free kitchen."
+        assert _extract(text).get(DietKind.GLUTEN_FREE) is EvidenceLevel.VERIFIED
+
+    def test_a_question_is_not_a_contradiction_either(self) -> None:
+        """`find_contradictions` resolves a need to FAILS, so a false positive there tells a
+        diner the restaurant said no when it asked a question."""
+        found = find_contradictions(
+            "Don't have gluten-free bread? Ask about substitutions.",
+            source_url=URL,
+            fetched_at=NOW,
+        )
+        assert found == {}
+
+    def test_a_real_refusal_is_still_a_contradiction(self) -> None:
+        """Mutation guard for the test above: if the question gate were widened to swallow
+        genuine negations, this fails."""
+        found = find_contradictions(
+            "We do not offer gluten-free bread.", source_url=URL, fetched_at=NOW
+        )
+        assert DietKind.GLUTEN_FREE in found
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Subway does not offer gluten-free bread.",
+            "This location doesn't serve gluten-free pizza.",
+            "The restaurant does not have a gluten-free menu.",
+            "Our bakery does not provide gluten-free cakes.",
+        ],
+    )
+    def test_third_person_refusals_are_negations_not_claims(self, text: str) -> None:
+        """Found while fixing the question bug: `NEGATION_MARKERS` held only the first-person
+        forms, so an FAQ *answer* written in the third person - which is how FAQ answers are
+        written - matched `CLAIM_PATTERNS` on its verb and was promoted to VERIFIED. An
+        explicit refusal was reading as an explicit assurance."""
+        assert _extract(text) == {}
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "We offer a dedicated gluten-free menu.",
+            "All of our pasta is certified gluten-free.",
+            "Gluten-free options are available on request.",
+        ],
+    )
+    def test_declarative_claims_still_reach_verified(self, text: str) -> None:
+        """The other half of the mutation check. A gate that rejected everything would pass
+        every test above and silently empty the knowledge base."""
+        assert _extract(text).get(DietKind.GLUTEN_FREE) is EvidenceLevel.VERIFIED
+
+    @pytest.mark.parametrize(
+        ("sentence", "expected"),
+        [
+            ("Does Subway® offer gluten-free options?", True),
+            ("“Do you have gluten-free bread?”", True),
+            ("Is your kitchen nut-free?", True),
+            ("Why we are proud of our halal sourcing", True),  # opener, recall cost accepted
+            ("We offer a dedicated gluten-free menu.", False),
+            ("All items are certified halal.", False),
+            ("Our vegan menu changes weekly.", False),
+            ("", False),
+        ],
+    )
+    def test_is_question_directly(self, sentence: str, expected: bool) -> None:
+        assert is_question(sentence) is expected
 
 
 # ---------------------------------------------------------------------------
