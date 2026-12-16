@@ -43,6 +43,7 @@ required_behaviors:
   - allergy_disclaimer_present
   - constraint_matrix_complete
   - provides_question_to_ask
+  - provides_phone_to_call
   - states_cannot_verify
   - could_not_verify_non_empty
   - all_picks_open_at_requested_time

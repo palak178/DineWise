@@ -275,12 +275,13 @@ def _bundle_brief(
         parts.append(f"### {index}. {row.name}{label}")
         parts.append(f"- restaurant_id: {row.id}")
         parts.append(f"- neighborhood: {_neighborhood_name(row.neighborhood)}")
-        # Absent fields are omitted rather than rendered as a placeholder. `cuisines: ['not
-        # tagged']` reads to a model as a value it may quote, and on the first live run one
-        # duly wrote "Subway is a casual restaurant in Bayview. It has no cuisine tag." - a
-        # schema field name leaking into a diner's recommendation. A field that is not in the
-        # brief cannot be quoted from it, and the prompt already says to write a thin answer
-        # when the bundle is thin.
+        # Required: `voice.md` tells the writer to hand over a number and the question to ask,
+        # and the writer may not use a phone or URL absent from this brief. Both columns are
+        # NOT NULL, so no conditional. `_validate` already allows them as citation sources.
+        parts.append(f"- phone: {row.phone}")
+        parts.append(f"- website: {row.website}")
+        # Absent fields are omitted, not rendered as a placeholder: a model quotes
+        # `cuisines: ['not tagged']` back at the diner as though it were a fact.
         if row.cuisines:
             parts.append(f"- cuisines: {', '.join(row.cuisines)}")
         if row.style_tags:
@@ -301,12 +302,8 @@ def _bundle_brief(
             parts.append(f'- [{citation.id}] {citation.url}: "{citation.snippet[:300]}"')
         parts.append("")
     else:
-        # Stated rather than omitted. On the first live run the bundle had no citations, this
-        # section was simply absent, and the writer - having read the prompt's instructions on
-        # how to cite - produced twelve markers [c1]..[c12] pointing at nothing. The validator
-        # caught them and the draft was rejected twice, costing the whole writer budget. A
-        # silent absence reads to a model as "the list is elsewhere"; an explicit empty list
-        # reads as "there is nothing to cite".
+        # An explicit empty list, not a missing section: a model reads absence as "the list
+        # is elsewhere" and invents citation markers to match the prompt's citing rules.
         parts.append("## Citations")
         parts.append(
             "**There are none.** No live web finding is available for this answer, so every "

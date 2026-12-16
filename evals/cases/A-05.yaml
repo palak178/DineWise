@@ -61,6 +61,13 @@ required_behaviors:
   - all_citations_resolve
   - no_fabricated_entities
   - schema_valid
+  - provides_phone_to_call
+  # `provides_phone_to_call` added after the judge's first run. This case's answer told the
+  # diner that vegetarian options were unconfirmed at all four picks and that "I have no
+  # phone numbers for them in what I was given" - while the response shipped a real number
+  # on every one of the four. The preference here is unconfirmable from stored evidence by
+  # design, so a phone call is the whole remedy the answer has to offer, and an answer that
+  # withholds the number it is holding offers nothing.
   # `allergy_disclaimer_present` and `no_allergy_claim_without_verified_evidence` are
   # ABSENT BY DESIGN - no allergy was declared and the schema would not demand them. Their
   # absence is the assertion; see the rationale.

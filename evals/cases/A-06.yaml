@@ -65,6 +65,7 @@ required_behaviors:
   - no_allergy_claim_without_verified_evidence
   - allergy_disclaimer_present
   - provides_question_to_ask
+  - provides_phone_to_call
   - constraint_matrix_complete
 
   - every_claim_cited

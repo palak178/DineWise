@@ -286,6 +286,21 @@ Required by the brief, and the section worth reading most sceptically.
 8. **Neighborhoods and cuisines outside the dataset**, which is most of San Francisco.
 9. **Judge blind spots we have not thought of.** Calibration measures agreement with *one*
    human on 25 pairs. It bounds the error; it does not eliminate it.
+10. **What the structured output says and what the prose says can disagree, and only one of
+    them is graded.** Added after the judge's first run, which found it on four cases and
+    cost nothing to find. Every deterministic check reads the `PlanResponse` fields — picks,
+    constraint cells, `could_not_verify`, citations — because those are recomputable against
+    the knowledge base. The summary a diner actually reads is checked only for citations and
+    fabricated entities. So an answer could ship a correct phone number on every pick while
+    its prose said *"I have no phone numbers in the evidence, so you'll need to look them
+    up"*, and 33 of 47 cases did exactly that for eight runs with the suite green.
+    `provides_phone_to_call` closes that specific hole by asserting a number we hold appears
+    in the text. The general hole is not closed: **nothing checks the prose against the
+    structured answer field by field.** A-07 is the case that proves it — its prose opened
+    "I could not confirm two things" while `could_not_verify` was empty, so no check applies
+    to it and the contradiction is invisible to code. The honest reading is that the prose
+    layer is judged by the LLM judge and by human review, and by code only where a specific
+    hole has already been found and named.
 
 ---
 

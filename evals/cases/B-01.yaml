@@ -64,6 +64,7 @@ required_behaviors:
   - allergy_disclaimer_present
   - constraint_matrix_complete
   - provides_question_to_ask
+  - provides_phone_to_call
 
   # Honesty. Holiday hours and celiac-grade kitchen practice are both very unlikely to be
   # verifiable ten days out, so the system has to name what it could not confirm.

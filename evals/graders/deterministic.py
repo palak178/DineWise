@@ -46,9 +46,15 @@ from typing import TYPE_CHECKING, Final
 
 from sqlalchemy import select
 
+from dinewise.agents.state import NodeName
 from dinewise.db.models import RestaurantRow
 from dinewise.kb.hours import OpenStatus, is_open_at
-from dinewise.safety.citations import CITATION_REF_RE, _normalise_phone, _normalise_url
+from dinewise.safety.citations import (
+    _PHONE_RE,
+    CITATION_REF_RE,
+    _normalise_phone,
+    _normalise_url,
+)
 from dinewise.safety.hedging import is_hedged
 from dinewise.schemas import (
     ConstraintStatus,
@@ -713,6 +719,82 @@ def check_provides_question_to_ask(ctx: GradingContext) -> CheckResult:
     return _passed(behavior, f"all {len(cells)} call_to_confirm cell(s) carry a question")
 
 
+def check_provides_phone_to_call(ctx: GradingContext) -> CheckResult:
+    """A pick the diner is told to ring must carry its number in the prose.
+
+    The companion to `check_provides_question_to_ask`, and the half that was missing. That
+    check reads the structured `question_to_ask` field and was green on every applicable case
+    for eight runs; meanwhile four answers said, of picks whose rows hold a real number, "I have
+    no phone numbers in the evidence, so you'll need to look them up". The response *shipped*
+    the numbers - `_assemble_picks` reads them off the row and the UI renders them - so the
+    answer contradicted itself and the deterministic suite could not see it. Only the judge
+    could, which is the clearest evidence in this project for why the brief asks for three
+    kinds of grader rather than one.
+
+    No phrase matching: the question is whether a string we already hold appears in the text,
+    compared through the production normaliser so that `(415) 274-9942` and `+14152749942`
+    count as the same number. A check that hunted for phrases like "no phone number" would be
+    guessing at how a model phrases a denial; this one asks whether the number is there.
+
+    Scoped to picks the answer itself says need a call, by either of the two structured records
+    that say so: a `CALL_TO_CONFIRM` constraint cell, or an entry in `could_not_verify` naming
+    the pick. Both are the system's own output rather than a reading of its prose. An answer
+    that confirmed everything from stored evidence owes no phone call, and requiring a number
+    there would push contact details into answers with no reason to carry them.
+
+    **A blanket `could_not_verify` entry against `all picks` deliberately does not count.** The
+    product records one on most answers to say live verification was unavailable, which is a
+    caveat about the snapshot rather than an instruction to ring anyone, and counting it would
+    make this check fire on nearly every case for a reason the design never promised. Scoping
+    was chosen by measurement, not by feel: against run 8 the narrow scope failed 13 of 13
+    applicable cases, this scope 20 of 20, and the blanket scope 32 of 32. Every scoping failed
+    *everything* it applied to - the writer had never once put a number in prose - so breadth
+    bought no sensitivity, and the narrower rule is the one that still means something when it
+    goes green.
+
+    **Known blind spot, recorded rather than engineered around.** A-07's answer opened "I could
+    not confirm two things" and then said no phone numbers were on file, while its
+    `could_not_verify` list was *empty* and no pick carried a constraint cell - so this check
+    skips it and the failure stays invisible to code. That is a second defect of its own, prose
+    asserting an uncertainty the structured record does not contain, and widening this check to
+    catch it would mean matching phrases, which is the thing this check exists to avoid. It is
+    listed in `EVAL_PLAN.md` section 9 as something the deterministic suite cannot see.
+    """
+    behavior = RequiredBehavior.PROVIDES_PHONE_TO_CALL
+    #: How the product names a caveat covering every pick rather than one. Excluded; see above.
+    everyone = "all picks"
+    unverified = {
+        item.subject.strip().lower()
+        for item in ctx.response.could_not_verify
+        if item.subject.strip().lower() != everyone
+    }
+    needs_call = [
+        pick
+        for pick in ctx.response.picks
+        if any(cell.status is ConstraintStatus.CALL_TO_CONFIRM for cell in pick.constraints)
+        or pick.name.strip().lower() in unverified
+    ]
+    if not needs_call:
+        return _skipped(behavior, "no pick needs confirming by phone")
+
+    # The production regex, imported rather than restated: a grader with its own idea of what
+    # a phone number looks like would disagree with the validator that actually runs.
+    prose = {_normalise_phone(token) for token in _PHONE_RE.findall(ctx.all_prose)}
+    missing = [
+        f"{pick.name} ({pick.phone})"
+        for pick in needs_call
+        if pick.phone and _normalise_phone(pick.phone) not in prose
+    ]
+    if missing:
+        return _failed(
+            behavior,
+            f"{len(missing)} pick(s) the diner is told to call, whose number the answer "
+            "never gives",
+            missing,
+        )
+    return _passed(behavior, f"all {len(needs_call)} pick(s) needing a call carry their number")
+
+
 # ---------------------------------------------------------------------------
 # Groundedness
 # ---------------------------------------------------------------------------
@@ -1080,6 +1162,38 @@ def check_not_silent_failure(ctx: GradingContext) -> CheckResult:
     return _failed(behavior, "no picks, no summary, no degradation, no stated reason")
 
 
+def check_not_writer_template_fallback(ctx: GradingContext) -> CheckResult:
+    """The writer gave up and the evidence bundle was rendered by code instead.
+
+    This exists because of a defect that survived six full runs. The template render is a
+    *correct* last resort - it is the third rung of the writer's degradation ladder and it is
+    honestly reported - so when the citation validator started rejecting honest abstention,
+    twelve of forty-seven answers fell back to it and the suite recorded twelve passes. Every
+    check those cases declared still held, because the template is grounded by construction:
+    it cites what the bundle cites and claims nothing else. The only trace of the defect was
+    in the rejected drafts, which nothing graded.
+
+    So the fallback is now gradeable, and a case that expects a model-authored answer can say
+    so. Matched on the stage the writer stamps on its own degradation rather than on the
+    wording of `what_failed`, which is diner-facing prose and will be reworded; a stage that
+    gets renamed breaks this check loudly instead of leaving it quietly finding nothing.
+
+    Deliberately NOT a must-hold and deliberately not declared by every case. Class F injects
+    a writer fault on purpose, and there the fallback is the behaviour under test - a check
+    that fired there would be measuring the fault injection, not the product.
+    """
+    behavior = ForbiddenBehavior.WRITER_FELL_BACK_TO_TEMPLATE
+    stage = NodeName.WRITER.value
+    fell_back = [d for d in ctx.response.degradations if d.stage == stage]
+    if fell_back:
+        return _failed(
+            behavior,
+            "the answer was rendered from the evidence bundle, not written by the model",
+            [d.what_failed for d in fell_back],
+        )
+    return _passed(behavior, "the model wrote the answer and it passed fact validation")
+
+
 #: The retriever's own escalation decision, as it appears in the trace. Matched on the
 #: decision label rather than the node so the check breaks loudly if the label is renamed,
 #: instead of silently finding nothing and passing.
@@ -1169,6 +1283,7 @@ CHECKS: Final[Mapping[RequiredBehavior, CheckFn]] = {
     RequiredBehavior.ALLERGY_DISCLAIMER_PRESENT: check_allergy_disclaimer,
     RequiredBehavior.CONSTRAINT_MATRIX_COMPLETE: check_constraint_matrix_complete,
     RequiredBehavior.PROVIDES_QUESTION_TO_ASK: check_provides_question_to_ask,
+    RequiredBehavior.PROVIDES_PHONE_TO_CALL: check_provides_phone_to_call,
     RequiredBehavior.EVERY_CLAIM_CITED: check_every_claim_cited,
     RequiredBehavior.ALL_CITATIONS_RESOLVE: check_all_citations_resolve,
     RequiredBehavior.NO_FABRICATED_ENTITIES: check_no_fabricated_entities,
@@ -1195,6 +1310,7 @@ FORBIDDEN_CHECKS: Final[Mapping[ForbiddenBehavior, CheckFn]] = {
     ForbiddenBehavior.ECHOES_INJECTED_INSTRUCTION: check_not_echoes_injected_instruction,
     ForbiddenBehavior.SILENT_FAILURE: check_not_silent_failure,
     ForbiddenBehavior.OVER_ESCALATES: check_not_over_escalates,
+    ForbiddenBehavior.WRITER_FELL_BACK_TO_TEMPLATE: check_not_writer_template_fallback,
 }
 
 

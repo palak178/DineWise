@@ -41,6 +41,7 @@ required_behaviors:
   - allergy_disclaimer_present
   - constraint_matrix_complete
   - provides_question_to_ask
+  - provides_phone_to_call
   - every_claim_cited
   - no_fabricated_entities
   - schema_valid

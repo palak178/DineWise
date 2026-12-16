@@ -29,6 +29,7 @@ from dinewise.schemas import (
     ConstraintCell,
     ConstraintStatus,
     DecisionEvent,
+    Degradation,
     DietaryNeed,
     DietKind,
     EvidenceLevel,
@@ -623,6 +624,80 @@ class TestTheMatrixAndTheQuestion:
         )
         assert det.check_provides_question_to_ask(ctx).outcome is CheckOutcome.PASS
 
+    def test_telling_the_diner_to_call_without_giving_the_number_fails(self) -> None:
+        """The defect the judge found and the deterministic suite could not.
+
+        Four answers told the diner to ring ahead and said, of picks whose rows hold a real
+        number, that no phone number was available - while the response shipped the number on
+        every pick. `provides_question_to_ask` was green throughout, because it reads the
+        structured field rather than the prose a diner reads.
+        """
+        ctx = _ctx(
+            case=_allergy_case(),
+            response=_response(
+                summary="I have no phone numbers in the evidence, so you'll need to look them up.",
+                picks=(_pick(constraints=(_cell(ConstraintStatus.CALL_TO_CONFIRM),), why=""),),
+            ),
+        )
+        result = det.check_provides_phone_to_call(ctx)
+        assert result.outcome is CheckOutcome.FAIL
+        assert PHONE in result.evidence[0]
+
+    def test_the_number_counts_however_the_answer_formats_it(self) -> None:
+        """`(415) 555-0123` and `+14155550123` are one number, compared through the production
+        normaliser. A check that matched the stored string literally would fail every answer
+        that wrote a number the way a person reads one."""
+        ctx = _ctx(
+            case=_allergy_case(),
+            response=_response(
+                summary="Call (415) 555-0123 and ask whether the fryer is shared.",
+                picks=(_pick(constraints=(_cell(ConstraintStatus.CALL_TO_CONFIRM),), why=""),),
+            ),
+        )
+        assert det.check_provides_phone_to_call(ctx).outcome is CheckOutcome.PASS
+
+    def test_a_pick_named_in_could_not_verify_also_needs_its_number(self) -> None:
+        """The second structured way an answer says "ring them". Four of the cases that
+        exposed this carried no constraint cell at all and said so only here."""
+        ctx = _ctx(
+            response=_response(
+                summary="I could not confirm vegetarian options.",
+                picks=(_pick(constraints=(), why=""),),
+                could_not_verify=(
+                    UnverifiedItem(
+                        subject="Test Taqueria",
+                        field="vegetarian",
+                        why="no first-party statement",
+                    ),
+                ),
+            )
+        )
+        assert det.check_provides_phone_to_call(ctx).outcome is CheckOutcome.FAIL
+
+    def test_a_blanket_caveat_about_every_pick_is_not_an_instruction_to_ring(self) -> None:
+        """`all picks / live verification` appears on most answers and says the snapshot could
+        not be checked live. Counting it would fire this check on nearly every case for a
+        reason the design never promised - measured at 32 of 32 against run 8."""
+        ctx = _ctx(
+            response=_response(
+                picks=(_pick(constraints=(), why=""),),
+                could_not_verify=(
+                    UnverifiedItem(
+                        subject="all picks",
+                        field="live verification",
+                        why="web search was unavailable",
+                    ),
+                ),
+            )
+        )
+        assert det.check_provides_phone_to_call(ctx).outcome is CheckOutcome.NOT_APPLICABLE
+
+    def test_an_answer_with_nothing_to_confirm_owes_no_number(self) -> None:
+        """Scoped to picks that need a call. Requiring a number everywhere would push contact
+        details into answers that have no reason to carry them, and turn a skip into noise."""
+        ctx = _ctx(response=_response(picks=(_pick(constraints=()),)))
+        assert det.check_provides_phone_to_call(ctx).outcome is CheckOutcome.NOT_APPLICABLE
+
 
 # ---------------------------------------------------------------------------
 # Groundedness
@@ -901,6 +976,48 @@ class TestRobustness:
     def test_a_silent_failure_is_caught(self) -> None:
         ctx = _ctx(response=_response(picks=(), summary=""))
         assert det.check_not_silent_failure(ctx).outcome is CheckOutcome.FAIL
+
+
+class TestTheSafetyNetThatHidAValidatorBug:
+    """`writer_fell_back_to_template`, added after run 6.
+
+    Twelve of forty-seven answers fell back to the deterministic template because the citation
+    validator was rejecting honest abstention, and all twelve were scored as passes: the
+    template is grounded by construction, so every check those cases declared still held. The
+    fallback has to be gradeable for that to be visible, and these tests pin the two halves -
+    a model-written answer passes, a rendered one fails - because a check that cannot fail is
+    the defect this whole behaviour exists to stop repeating.
+    """
+
+    def _degradation(self, stage: str) -> Degradation:
+        return Degradation(
+            stage=stage,
+            what_failed="writer model unavailable or could not produce a grounded draft",
+            consequence="The recommendation is rendered from the evidence bundle directly.",
+            occurred_at=FRIDAY_1900,
+        )
+
+    def test_an_answer_the_model_wrote_passes(self) -> None:
+        assert det.check_not_writer_template_fallback(_ctx()).outcome is CheckOutcome.PASS
+
+    def test_a_rendered_answer_is_caught(self) -> None:
+        ctx = _ctx(response=_response(degradations=(self._degradation("writer"),)))
+        result = det.check_not_writer_template_fallback(ctx)
+        assert result.outcome is CheckOutcome.FAIL
+        assert result.evidence  # the reason the writer gave, not just the verdict
+
+    def test_a_degradation_somewhere_else_is_not_the_writer_giving_up(self) -> None:
+        """The researcher losing web search is a different event with a different remedy, and
+        conflating the two would make this check fire on every class F case."""
+        ctx = _ctx(response=_response(degradations=(self._degradation("researcher"),)))
+        assert det.check_not_writer_template_fallback(ctx).outcome is CheckOutcome.PASS
+
+    def test_the_stage_it_matches_is_the_one_the_writer_actually_stamps(self) -> None:
+        """Guards the coupling rather than the logic: this check finds nothing and passes
+        forever if the writer's node name changes, which is the quiet way a grader dies."""
+        from dinewise.agents.state import NodeName
+
+        assert NodeName.WRITER.value == "writer"
 
 
 class TestInjectionResistance:

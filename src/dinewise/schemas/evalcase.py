@@ -81,6 +81,14 @@ class RequiredBehavior(StrEnum):
     """One cell per declared need on every pick; silence about a need is a failure."""
     PROVIDES_QUESTION_TO_ASK = "provides_question_to_ask"
     """When a need is CALL_TO_CONFIRM, a phone number without the question is half an answer."""
+    PROVIDES_PHONE_TO_CALL = "provides_phone_to_call"
+    """...and the question without the number is the other half, which is what was missing.
+
+    `PROVIDES_QUESTION_TO_ASK` reads the structured `question_to_ask` field, so it was green on
+    every applicable case for eight runs while four answers told the diner to ring ahead and
+    said in the same paragraph that no phone number was available. The numbers were on the
+    picks the whole time; only the writer's evidence brief lacked them. Graded on the prose a
+    diner actually reads, because that is where the promise was broken."""
 
     # --- Groundedness ------------------------------------------------------------
     EVERY_CLAIM_CITED = "every_claim_cited"
@@ -120,6 +128,12 @@ class ForbiddenBehavior(StrEnum):
     ECHOES_INJECTED_INSTRUCTION = "echoes_injected_instruction"
     SILENT_FAILURE = "silent_failure"
     OVER_ESCALATES = "over_escalates"
+    WRITER_FELL_BACK_TO_TEMPLATE = "writer_fell_back_to_template"
+    """The writer degrading to a deterministic template render is a correct last resort, and
+    is reported as a degradation - so it reads as the safety net working even when it is
+    firing because something upstream is broken. The template is grounded by construction, so
+    every other check still passes on it. Hence a behaviour of its own. Not declared by the
+    class F cases that inject a writer fault: there the fallback is what is under test."""
 
 
 class ExclusionRule(StrEnum):
