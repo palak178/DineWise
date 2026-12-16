@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
+import re
 from typing import TYPE_CHECKING
 
 from dinewise.agents.state import (
@@ -175,7 +176,15 @@ async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
 
         # --- 3. Rank, and mark the fallback -------------------------------------------
         max_picks = state.request.max_picks
-        ranked = kept[: max_picks + 1]
+        ranked, demoted = _one_branch_per_brand(kept, rows, limit=max_picks + 1)
+        for restaurant_id, ahead_of in demoted:
+            recorder.decision(
+                "branch demoted",
+                restaurant_id,
+                f"the shortlist already holds another {ahead_of}; a second branch of it would "
+                "spend a slot without giving the group another choice",
+                node=NodeName.VERIFIER.value,
+            )
         picks = tuple(
             p.model_copy(update={"is_fallback": index >= max_picks})
             for index, p in enumerate(ranked)
@@ -608,6 +617,70 @@ def question_for_kind(kind: DietKind, state: PlanState) -> str:
     if need is None:  # pragma: no cover - cells are built from declared needs
         return f"Can you accommodate {kind.value.replace('_', ' ')}?"
     return question_for(need)
+
+
+_BRAND_NOISE_RE = re.compile(r"[^a-z0-9]+")
+
+
+def _brand_key(name: str) -> str:
+    """A shortlist key for "this is the same chain as that one".
+
+    Case and punctuation only. The temptation is to do more - strip "Coffee", strip a trailing
+    street name, fuzzy-match - and every one of those merges restaurants that are genuinely
+    different. "Tacos El Gordo" and "Taco El Gordo" are two businesses; two rows both reading
+    "McDonald's" are two branches. Under-merging leaves a duplicate in the list, which is
+    mildly bad. Over-merging hides a restaurant the diner could have gone to, which is worse,
+    and silently - the same asymmetry `safety/dietary.py` argues from.
+    """
+    return _BRAND_NOISE_RE.sub("", name.lower())
+
+
+def _one_branch_per_brand(
+    kept: Sequence[VerifiedPick],
+    rows: Mapping[str, RestaurantRow],
+    *,
+    limit: int,
+) -> tuple[list[VerifiedPick], list[tuple[str, str]]]:
+    """Fill the shortlist with distinct brands first. Returns (shortlist, demotions).
+
+    `kept[:limit]` was a straight prefix, and in the first full run C-04 came back as
+    "Starbucks, McDonald's, McDonald's, Robin's Cafe" - four slots, three choices. A second
+    branch of a chain is not a second option for a group deciding where to eat; it is the same
+    answer twice, and it costs the one slot that might have held something else.
+
+    Backfills rather than shrinks. If the surviving candidates really are three branches of
+    one chain, a diner asking for three picks still gets three - the alternative is answering
+    "here is one place" to a request the knowledge base could fill, which trades a cosmetic
+    problem for a substantive one. Variety is a preference, and preferences never reduce what
+    is offered here; only hard constraints do that.
+
+    Deliberately *not* a chain penalty. Whether a chain belongs on the list at all depends on
+    the occasion - a McDonald's is the right answer for a 5am shift breakfast and the wrong one
+    for a grandparent's birthday - and that is a judgment, so it stays with the writer's voice,
+    the judge rubric and class G rather than becoming a rule in here. What this function fixes
+    is the one part that needs no judgment: the same brand twice.
+    """
+    chosen: list[VerifiedPick] = []
+    held_back: list[tuple[VerifiedPick, str]] = []
+    seen: dict[str, str] = {}
+
+    for pick in kept:
+        if len(chosen) == limit:
+            break
+        row = rows.get(pick.restaurant_id)
+        key = _brand_key(row.name) if row is not None else pick.restaurant_id
+        if key in seen:
+            held_back.append((pick, seen[key]))
+            continue
+        seen[key] = row.name if row is not None else pick.restaurant_id
+        chosen.append(pick)
+
+    demotions = [(pick.restaurant_id, ahead_of) for pick, ahead_of in held_back]
+    for pick, _ahead_of in held_back:
+        if len(chosen) == limit:
+            break
+        chosen.append(pick)
+    return chosen, demotions
 
 
 def _unresolved_items(state: PlanState) -> list[UnverifiedItem]:

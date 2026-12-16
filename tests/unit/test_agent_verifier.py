@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from dinewise.agents.state import Claim, ResearchFindings
-from dinewise.agents.verifier import question_for_kind, verify_node
+from dinewise.agents.verifier import _brand_key, question_for_kind, verify_node
 from dinewise.db.models import DietaryRow
 from dinewise.retrieval.fuse import FusedCandidate
 from dinewise.schemas import (
@@ -39,6 +39,7 @@ from tests.unit.agent_harness import (
     canonical_request,
     decisions,
     deps,
+    events_of,
     initial_state,
     row,
 )
@@ -719,3 +720,89 @@ class TestTheHonestySurfaceIsAboutThePicks:
             names.index(i.subject) for i in state.bundle.could_not_verify if i.subject in names
         ]
         assert order == sorted(order), "the panel is out of step with the picks it describes"
+
+
+class TestOneBranchPerBrand:
+    """Regression for C-04, which came back as "Starbucks, McDonald's, McDonald's,
+    Robin's Cafe" - four slots holding three choices.
+
+    A second branch of a chain is not a second option for a group deciding where to eat. The
+    slice to `max_picks + 1` was a straight prefix and had no opinion about it.
+    """
+
+    async def test_a_second_branch_does_not_take_a_slot_another_restaurant_could_fill(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The exact C-04 shape: the duplicate is demoted and a fourth restaurant moves up."""
+        rows = [
+            row("osm:node:1", name="Starbucks", hours=None),
+            row("osm:node:2", name="McDonald's", hours=None),
+            row("osm:node:3", name="McDonald's", hours=None),
+            row("osm:node:4", name="Robin's Cafe", hours=None),
+            row("osm:node:5", name="Leleka", hours=None),
+        ]
+        _patch_rows(monkeypatch, *rows)
+        state = await verify_node(
+            initial_state(candidates=_candidates(*(f"osm:node:{i}" for i in range(1, 6)))),
+            deps(tmp_path),
+        )
+        picked = [p.restaurant_id for p in state.bundle.picks]
+        assert len(picked) == 4
+        assert "osm:node:5" in picked, "the fifth restaurant should have taken the freed slot"
+        assert "osm:node:3" not in picked, "the second McDonald's should have been demoted"
+
+    async def test_the_demotion_is_recorded_in_the_trace(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A restaurant that was dropped from the shortlist for a reason the diner cannot see
+        has to be explainable from the trace, like every other drop in this node."""
+        _patch_rows(
+            monkeypatch,
+            row("osm:node:1", name="McDonald's", hours=None),
+            row("osm:node:2", name="McDonald's", hours=None),
+            row("osm:node:3", name="Leleka", hours=None),
+        )
+        d = deps(tmp_path)
+        await verify_node(
+            initial_state(candidates=_candidates("osm:node:1", "osm:node:2", "osm:node:3")), d
+        )
+        demotions = [
+            x for x in events_of(d.recorder, "decision") if x.decision == "branch demoted"
+        ]
+        assert len(demotions) == 1
+        assert demotions[0].chosen == "osm:node:2"
+        assert "McDonald's" in demotions[0].because
+
+    async def test_a_shortlist_of_nothing_but_branches_is_still_filled(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The half that matters more. Variety is a preference, and a preference must never
+        reduce what is offered - answering "here is one place" to a request the knowledge base
+        could fill would trade a cosmetic problem for a substantive one."""
+        _patch_rows(
+            monkeypatch,
+            *(row(f"osm:node:{i}", name="McDonald's", hours=None) for i in range(1, 5)),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates(*(f"osm:node:{i}" for i in range(1, 5)))),
+            deps(tmp_path),
+        )
+        assert len(state.bundle.picks) == 4, "backfill must not shrink the shortlist"
+
+    async def test_distinct_restaurants_keep_their_ranking(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The control. With no duplicates the order is exactly the order it was given, so a
+        reranking bug cannot hide inside this pass."""
+        ids = [f"osm:node:{i}" for i in range(1, 5)]
+        _patch_rows(monkeypatch, *(row(i, name=f"R{i}", hours=None) for i in ids))
+        state = await verify_node(
+            initial_state(candidates=_candidates(*ids)), deps(tmp_path)
+        )
+        assert [p.restaurant_id for p in state.bundle.picks] == ids
+
+    def test_punctuation_and_case_do_not_make_a_second_brand(self) -> None:
+        assert _brand_key("McDonald's") == _brand_key("mcdonalds")
+        assert _brand_key("Peet's Coffee") == _brand_key("PEETS COFFEE")
+
+    def test_near_names_are_left_alone(self) -> None:
+        """Under-merging leaves a duplicate in the list. Over-merging hides a restaurant the
+        diner could have gone to, and does it silently, so the key stays deliberately dumb."""
+        assert _brand_key("Tacos El Gordo") != _brand_key("Taco El Gordo")
+        assert _brand_key("Starbucks") != _brand_key("Starbucks Reserve")
