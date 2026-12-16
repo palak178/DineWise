@@ -270,9 +270,7 @@ async def test_isolated_cases_run_before_everything_else(cases: list[EvalCase]) 
         mock.patch("evals.run_eval.grade_case", _recording_grade),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
-        await run_suite(
-            selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK
-        )
+        await run_suite(selected, ScriptedSystem(), concurrency=4, corpus_clock=_COHERENT_CLOCK)
 
     assert order[0] == kb_case.id, f"the isolated case ran at position {order.index(kb_case.id)}"
 

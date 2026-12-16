@@ -1,0 +1,154 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "gluten free",
+      "subject": "Clay Pot House",
+      "suggested_action": "Call +14156680838 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "opening hours",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "gluten free",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "only 3 stored candidate(s) survive the hard filters, below the minimum of 4 needed to pick three and a fallback"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:04:41.184109Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T15:04:50.782356Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1000 Clement Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Clay Pot House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14156680838",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:10002983839",
+      "website": "https://www.claypothousesf.com/",
+      "why": "Clay Pot House is in Inner Richmond serving chinese. Listed as open at 19:00 on Thu 17 Dec. We could not confirm gluten free here - call +14156680838 and ask."
+    },
+    {
+      "address": "127 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "asian",
+        "thai",
+        "chinese",
+        "filipino",
+        "korean",
+        "indian"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "B Star",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159339900",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811580",
+      "website": "https://www.bstarbar.com/",
+      "why": "B Star is in Inner Richmond serving asian, thai, chinese, filipino, korean, indian. We have no opening hours on file and could not confirm them. We could not confirm gluten free here - call +14159339900 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "gluten_free",
+        "note": "celiac",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_eb5426f91153",
+  "started_at": "2026-12-16T15:04:41.184638Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm gluten free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 2 place(s) in Inner Richmond that fit a party of 4: Clay Pot House, B Star.",
+  "trace_id": "trace_f1cb3a44a229"
+}

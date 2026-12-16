@@ -139,9 +139,7 @@ class RefreshPlan(BaseModel):
         One visit per restaurant, not per field. Hours and menu text come off the same pages,
         so splitting them would double the requests to fix one site.
         """
-        return tuple(
-            dict.fromkeys(f.restaurant_id for f in self.stale if f.field in CRAWLABLE)
-        )
+        return tuple(dict.fromkeys(f.restaurant_id for f in self.stale if f.field in CRAWLABLE))
 
     def by_field(self) -> dict[str, int]:
         counts: dict[str, int] = {}
@@ -175,9 +173,7 @@ class RefreshPlan(BaseModel):
             lines.append("")
             lines.append("oldest stale fields:")
             for finding in oldest:
-                lines.append(
-                    f"  {finding.age_days:>7.1f}d  {finding.field:<10} {finding.name}"
-                )
+                lines.append(f"  {finding.age_days:>7.1f}d  {finding.field:<10} {finding.name}")
         undated = [f for f in self.stale if f.age_days is None]
         if undated:
             lines.append("")
@@ -248,7 +244,9 @@ def plan_refresh(rows: Sequence[RestaurantRow], *, now: dt.datetime) -> RefreshP
     return RefreshPlan(computed_at=now, rows_examined=len(rows), findings=tuple(findings))
 
 
-async def load_refresh_plan(session: AsyncSession, *, now: dt.datetime | None = None) -> RefreshPlan:
+async def load_refresh_plan(
+    session: AsyncSession, *, now: dt.datetime | None = None
+) -> RefreshPlan:
     rows = list((await session.execute(select(RestaurantRow).order_by(RestaurantRow.id))).scalars())
     return plan_refresh(rows, now=now or dt.datetime.now(dt.UTC))
 

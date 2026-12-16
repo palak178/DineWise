@@ -1,0 +1,116 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Leleka",
+      "suggested_action": "Call +14159013434 to confirm.",
+      "why": "no hours on file for Friday"
+    },
+    {
+      "field": "tree nut free",
+      "subject": "Leleka",
+      "suggested_action": "Call +14159013434 and ask: Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "only 2 stored candidate(s) survive the hard filters, below the minimum of 4 needed to pick three and a fallback"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:05:00.198188Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T15:05:10.112015Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "40 Belden Place, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "no hours on file for Friday",
+      "is_fallback": false,
+      "name": "Leleka",
+      "neighborhood": "chinatown",
+      "phone": "+14159013434",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2336730548",
+      "website": "https://www.lelekasf.com/",
+      "why": "Leleka is in Chinatown serving chinese. no hours on file for Friday. We could not confirm tree nut free here - call +14159013434 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "tree_nut_free",
+        "note": "tree nut allergy, reacts to cashew and walnut",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:00:00-08:00"
+  },
+  "run_id": "eval_4ad2237f1588",
+  "started_at": "2026-12-16T15:05:00.198465Z",
+  "status": "degraded",
+  "summary": "Before anything else: we could not confirm tree nut free at every one of these. None of them has published a statement we could quote, and we will not guess about an allergy. Please call and ask before you book - the numbers and the exact question are beside each one. 1 place(s) in Chinatown that fit a party of 4: Leleka.",
+  "trace_id": "trace_da0f70de172f"
+}

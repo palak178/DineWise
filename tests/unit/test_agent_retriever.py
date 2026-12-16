@@ -169,7 +169,9 @@ class TestTheEscalationContract:
         infer it from an absence."""
         _patch_search(
             monkeypatch,
-            _result(gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))),
+            _result(
+                gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))
+            ),
         )
         plan = RetrievalPlan(
             neighborhoods=("bayview",),
@@ -189,7 +191,7 @@ class TestTheEscalationContract:
     async def test_a_kind_the_code_never_assessed_is_not_treated_as_resolved(
         self, tmp_path, monkeypatch
     ) -> None:
-        """"Checked and found nothing" and "never checked" are different claims.
+        """ "Checked and found nothing" and "never checked" are different claims.
 
         If `resolved` were derived from the full enum rather than from what actually ran, a
         request with no datetime - where the hours checks are skipped entirely - would silently
@@ -218,7 +220,9 @@ class TestTheEscalationContract:
         direction - dropping the whole list, or admitting it because one member survived."""
         _patch_search(
             monkeypatch,
-            _result(gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))),
+            _result(
+                gap_report=GapReport(candidates_considered=2, evaluated=(GapKind.HOURS_STALE,))
+            ),
         )
         plan = RetrievalPlan(
             neighborhoods=("bayview",),
@@ -264,9 +268,7 @@ class TestTheEscalationContract:
         _patch_search(monkeypatch, _result())
         plan = RetrievalPlan(
             neighborhoods=("bayview",),
-            suspected_gaps=(
-                PlannerGap(kind=GapKind.OTHER, detail="the menu may have changed"),
-            ),
+            suspected_gaps=(PlannerGap(kind=GapKind.OTHER, detail="the menu may have changed"),),
         )
         d = deps(tmp_path, ScriptedModel())
         await retrieve_node(_state(plan=plan), d)

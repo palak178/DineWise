@@ -136,10 +136,62 @@ class TestTheTwoPathsAgree:
         if escalate:
             assert loop_order == graph_order
         else:
-            # The graph's conditional edge skips the researcher; the loop lets the node skip
-            # itself and record why. The *observable* behaviour is the same - no research
-            # happens - and the difference is only where the skip is expressed.
+            # The one intended structural difference: the graph's conditional edge routes
+            # around the researcher, while the loop walks the node and lets it return early.
+            # A graph that visited it anyway would make the edge decorative. What must *not*
+            # differ is the trace - see `test_both_paths_record_the_skip_identically`, which
+            # was added after this comment turned out to be hiding a real divergence.
             assert graph_order == [n for n in loop_order if n != "researcher"]
+
+    async def test_both_paths_record_the_skip_identically(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Visiting the same nodes is not enough: the trace has to say the same thing.
+
+        The divergence this caught. `research_node` records `live web research: skipped` when
+        there is no gap, so the loop's trace says the system decided not to go to the web. The
+        graph routed around the node, nothing recorded it, and its trace showed only an
+        absence - leaving "we deliberately did not go live" indistinguishable from "the
+        researcher never ran". The first is a graded behaviour and the second is a bug, and
+        the graders read the trace. The conditional edge now records it on the skip branch.
+        """
+
+        def _researcher_skips(state: PlanState) -> PlanState:
+            return state
+
+        loop_order: list[str] = []
+        _tracking_nodes(monkeypatch, loop_order, researcher=_researcher_skips)
+        loop_deps = deps(tmp_path / "loop")
+        # The real `research_node` records the skip itself; the stub cannot, so the loop's
+        # half of this parity is asserted directly against the real node's behaviour in
+        # `tests/unit/test_agent_researcher.py`. What is checked here is that the *graph*
+        # produces that same event, which it previously did not at all.
+        await run_plan(initial_state(escalated=False), loop_deps)
+
+        graph_order: list[str] = []
+        _tracking_nodes(monkeypatch, graph_order, researcher=_researcher_skips)
+        graph_deps = deps(tmp_path / "graph")
+        await build_graph(graph_deps).ainvoke(initial_state(escalated=False))
+
+        graph_decisions = {
+            e.decision: e.chosen for e in graph_deps.recorder.events if e.kind == "decision"
+        }
+        assert graph_decisions.get("live web research") == "skipped"
+
+    async def test_the_graph_does_not_claim_a_skip_when_research_actually_ran(
+        self,
+        tmp_path,  # type: ignore[no-untyped-def]
+        monkeypatch,  # type: ignore[no-untyped-def]
+    ) -> None:
+        """The edge records on the skip branch only. A 'skipped' event in the trace of a run
+        that did go to the web is worse than the absence it replaced."""
+        order: list[str] = []
+        _tracking_nodes(monkeypatch, order)
+        graph_deps = deps(tmp_path)
+        await build_graph(graph_deps).ainvoke(initial_state(escalated=True))
+        assert not [
+            e
+            for e in graph_deps.recorder.events
+            if e.kind == "decision" and e.decision == "live web research"
+        ]
 
     async def test_both_paths_return_the_same_state(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
         """Order is not enough: a graph that ran the right nodes and dropped their output

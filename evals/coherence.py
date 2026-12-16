@@ -186,9 +186,7 @@ def render_corpus_clock(report: CorpusClockReport) -> list[str]:
         span = [c.offset_days for c in report.clocks]
         # No span to quote when nothing was selected. `--only` can legitimately select zero
         # cases; refusing to format is the runner's job, not this one's.
-        where = (
-            f" ({min(span):+.1f}d to {max(span):+.1f}d from the snapshot)" if span else ""
-        )
+        where = f" ({min(span):+.1f}d to {max(span):+.1f}d from the snapshot)" if span else ""
         lines += [
             f"✅ All {len(report.clocks)} case clocks sit inside the freshness window"
             f"{where}, so a case that escalates to the live web did so for a reason in the "
@@ -209,7 +207,9 @@ def render_corpus_clock(report: CorpusClockReport) -> list[str]:
     if report.stale_case_ids:
         lines.append(f"- Past the window (hours read as stale): {', '.join(report.stale_case_ids)}")
     if report.ahead_case_ids:
-        lines.append(f"- Before the snapshot by more than the TTL: {', '.join(report.ahead_case_ids)}")
+        lines.append(
+            f"- Before the snapshot by more than the TTL: {', '.join(report.ahead_case_ids)}"
+        )
     lines.append("")
     lines.append("| case | reference_now | offset from snapshot |")
     lines.append("|---|---|---|")

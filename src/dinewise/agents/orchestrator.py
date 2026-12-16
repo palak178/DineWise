@@ -90,6 +90,34 @@ def _should_escalate(state: PlanState) -> str:
     return NodeName.RESEARCHER.value if state.escalated else NodeName.VERIFIER.value
 
 
+def _routing_edge(deps: RunDeps) -> Any:
+    """`_should_escalate`, plus the trace event the skipped node would have written.
+
+    Without this the two runners produce different traces, which took writing an equivalence
+    test to notice. `run_plan` walks every node and `research_node` records
+    `live web research: skipped` itself when there is no gap; the graph routes around the node
+    entirely, so nothing records it and the trace shows only an *absence*. "We deliberately did
+    not go to the web" and "the researcher never ran" then look identical - and the first is a
+    graded behaviour while the second is a bug.
+
+    Recorded on the skip branch only. On the escalate branch the node runs and records its own
+    events, so emitting it here too would double-count.
+    """
+
+    def _route(state: PlanState) -> str:
+        destination = _should_escalate(state)
+        if destination == NodeName.VERIFIER.value:
+            deps.recorder.decision(
+                "live web research",
+                "skipped",
+                "the knowledge base answered every hard constraint; no gap to close",
+                node=NodeName.RESEARCHER.value,
+            )
+        return destination
+
+    return _route
+
+
 def build_graph(deps: RunDeps) -> Any:
     """Compile the `StateGraph`.
 
@@ -108,7 +136,7 @@ def build_graph(deps: RunDeps) -> Any:
     builder.add_edge(NodeName.PLANNER.value, NodeName.RETRIEVER.value)
     builder.add_conditional_edges(
         NodeName.RETRIEVER.value,
-        _should_escalate,
+        _routing_edge(deps),
         {
             NodeName.RESEARCHER.value: NodeName.RESEARCHER.value,
             NodeName.VERIFIER.value: NodeName.VERIFIER.value,

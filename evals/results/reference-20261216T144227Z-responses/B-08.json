@@ -1,0 +1,127 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000534,
+      "researcher": 0.000148
+    },
+    "total_tokens_in": 5584,
+    "total_tokens_out": 1005,
+    "total_usd": 0.000682
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Panchitas",
+      "suggested_action": "Call +14154314232 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "osm:node:10555829847"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T14:58:35.296636Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T14:59:21.511485Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3091 16th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "phone": "+14154314232",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:10555829847",
+      "website": "https://www.panchitaspupuseria.com/",
+      "why": "Panchitas is in Mission serving latin_american. We have no opening hours on file and could not confirm them."
+    },
+    {
+      "address": "3170 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 23:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Big Lantern",
+      "neighborhood": "mission",
+      "phone": "+14158638100",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9421608838",
+      "website": "https://www.biglanternsf.com/",
+      "why": "Big Lantern is in Mission serving chinese. Listed as open at 23:30 on Fri 18 Dec."
+    },
+    {
+      "address": "3614 18th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "phone": "+14155520434",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10606540535",
+      "website": "https://fayes3614.com/",
+      "why": "Fayes is in Mission serving cafe. We have no opening hours on file and could not confirm them."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "post-gig, somewhere still serving food at half eleven",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-18T23:30:00-08:00"
+  },
+  "run_id": "eval_6422845d6d42",
+  "started_at": "2026-12-16T14:58:35.300211Z",
+  "status": "degraded",
+  "summary": "3 place(s) in Mission that fit a party of 4: Panchitas, Big Lantern, Fayes.",
+  "trace_id": "trace_bf96c27ce4f7"
+}

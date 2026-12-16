@@ -1092,7 +1092,5 @@ class TestADailyCapCountsAsDown:
         disagreement would be a model that is abandoned but still probed."""
         router = _router(lambda **_k: None)
         cap = router._config.defaults.rate_limit_max_wait_s
-        assert not router._throttled_beyond_the_run(
-            _RateLimitError(f"try again in {cap - 1:.0f}s")
-        )
+        assert not router._throttled_beyond_the_run(_RateLimitError(f"try again in {cap - 1:.0f}s"))
         assert router._throttled_beyond_the_run(_RateLimitError(f"try again in {cap + 1:.0f}s"))

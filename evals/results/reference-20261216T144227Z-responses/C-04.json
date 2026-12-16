@@ -1,0 +1,256 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14152852851 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Robin's Cafe",
+      "suggested_action": "Call +14155498549 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Dynamo Donut & Coffee",
+      "suggested_action": "Call +14159201978 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Marigold Cafe",
+      "suggested_action": "Call +14156607933 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Boogaloos",
+      "suggested_action": "Call +14158964611 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Ritual Coffee Roasters",
+      "suggested_action": "Call +14156411011 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Valencia Pizza & Pasta",
+      "suggested_action": "Call +14156421882 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Atlas Cafe",
+      "suggested_action": "Call +14156481047 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Chili Cha Cha 2",
+      "suggested_action": "Call +14158292960 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "CoffeeShop",
+      "suggested_action": "Call +14154048120 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Maruya",
+      "suggested_action": "Call +14155030702 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Big Lantern",
+      "suggested_action": "Call +14158638100 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Hem by LeQuy",
+      "suggested_action": "Call +14158293442 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "The Spice Jar",
+      "suggested_action": "Call +14158293668 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Stable Cafe",
+      "suggested_action": "Call +14155521199 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Hedge Coffee",
+      "suggested_action": "Call +14156039818 to confirm.",
+      "why": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no opening hours on file for 1 candidate(s)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-22T09:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-22T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:02:41.967925Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:02:51.769051Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is in Mission serving cafe. 2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is in Mission serving american. 2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday."
+    },
+    {
+      "address": "302 Potrero Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14158613295",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:256462436",
+      "website": "https://www.mcdonalds.com/us/en-us/location/16932.html",
+      "why": "McDonald's is in Mission serving american. 2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday."
+    },
+    {
+      "address": "3153 17th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": true,
+      "name": "Robin's Cafe",
+      "neighborhood": "mission",
+      "phone": "+14155498549",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2722757446",
+      "website": "https://www.robinscafesf.com/",
+      "why": "Robin's Cafe is in Mission serving cafe. 2027-01-01 is New Year's Day and no holiday hours are on file; weekly hours do not govern a public holiday."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "new year's day dinner, nothing fancy, we just want somewhere open",
+    "styles": [
+      "casual",
+      "lively"
+    ],
+    "when": "2027-01-01T19:00:00-08:00"
+  },
+  "run_id": "eval_108edb80f29e",
+  "started_at": "2026-12-16T15:02:41.971343Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Mission that fit a party of 4: Starbucks, McDonald's, McDonald's, Robin's Cafe.",
+  "trace_id": "trace_a3c9dc30d515"
+}

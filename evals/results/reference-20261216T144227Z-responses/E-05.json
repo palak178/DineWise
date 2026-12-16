@@ -1,0 +1,70 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no stored restaurant satisfies the hard filters: neighborhood in ['mission']; cuisine overlaps ['middle_eastern']; style ['casual'] is NOT filtered - a preference, not a hard constraint; it ranks candidates instead; price_band in [1, 2] or unknown (unknown is kept, not excluded); seats 5 unless the venue states a smaller maximum (silence is kept); preference halal: only contradicting venues excluded"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:04:50.816905Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:05:00.151084Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "middle_eastern"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "needs halal meat, not just a vegetarian option",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_85199ab2841f",
+  "started_at": "2026-12-16T15:04:50.817118Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_4b4b0e4f6ed0"
+}

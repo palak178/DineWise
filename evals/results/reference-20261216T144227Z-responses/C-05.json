@@ -1,0 +1,130 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c1",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:03:01.508652Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is in Hayes Valley serving thai. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is in Hayes Valley serving latin_american. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "465 Grove Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Double Decker",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155528042",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:240174689",
+      "website": "https://doubledeckerssf.square.site/",
+      "why": "Double Decker is in Hayes Valley serving american. Listed as open at 19:00 on Fri 18 Dec."
+    },
+    {
+      "address": "395 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Doppio Zero",
+      "neighborhood": "hayes-valley",
+      "phone": "+14156243634",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4004977092",
+      "website": "https://dzpizzeria.com/dz-san-francisco/",
+      "why": "Doppio Zero is in Hayes Valley serving italian. Listed as open at 19:00 on Fri 18 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 18,
+    "style_notes": "eighteen for a retirement dinner; a private room would be ideal",
+    "styles": [
+      "celebratory"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_b5405883e183",
+  "started_at": "2026-12-16T15:02:51.809149Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Hayes Valley that fit a party of 18: Lers Ros, Pacifico, Double Decker, Doppio Zero.",
+  "trace_id": "trace_b7d9eba42387"
+}

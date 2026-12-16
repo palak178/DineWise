@@ -7,10 +7,11 @@ apart.
 Nothing here is marked verified on the strength of code having been written. Where something
 could not be executed, the reason is named and the blocker is recorded.
 
-**Last updated:** 2026-12-16, after WS-10b (agent nodes) and the six defects the first
-live canonical run exposed. Earlier: WS-8 (safety), WS-9 (LLM gateway), WS-10a (trace),
-WS-11 (tools and cassettes) and WS-3b (eval case volume). **The first real model calls have
-now been made** — see WS-9 below for measured per-step latencies.
+**Last updated:** 2026-12-16, after WS-12 (graders), WS-13 (baselines), WS-14 (API),
+WS-15 (eval harness), WS-16 (calibration), the per-field freshness loop, and **the four
+defects the first real eval runs exposed** — two of which made `POST /api/plan` fail on every
+request behind 1,811 green unit tests. Earlier: WS-10b (agent nodes), WS-8 (safety),
+WS-9 (LLM gateway), WS-10a (trace), WS-11 (tools and cassettes), WS-3b (eval case volume).
 
 | Legend | Meaning |
 |---|---|
@@ -33,6 +34,7 @@ now been made** — see WS-9 below for measured per-step latencies.
 | 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
 | 6 | ~~The local DNS resolver refuses the Neon endpoint~~ **RESOLVED 2026-12-16** | Was blocking Neon only; never a project defect. | Workstation DNS set to `8.8.8.8`/`1.1.1.1`. `scutil --dns` confirms both, the endpoint resolves, and `make db-check` against Neon reports PostgreSQL 18.7 with pgvector present. Nothing in the project changed. |
 | 7 | **The sandbox cannot make a direct TCP/DNS connection at all** | Independent of blocker 6: even a valid PostgreSQL hostname cannot be reached from a sandboxed shell. HTTPS works because it goes through a filtering proxy that resolves on the caller's behalf; `asyncpg` opens a raw socket and resolves itself, so it gets `gaierror`. | Database verification has to run from an unsandboxed shell. Recorded because it also determines what CI can and cannot prove locally. |
+| 8 | **Groq's daily request cap is exhausted** | `gpt-oss-120b` reported `requests per day (RPD): Limit 100, Used 100` partway through the first full eval run, which is a hard cap until midnight UTC. Every step configured to `mid` or `large` therefore ran on a fallback rung for the remainder. **Any result produced after that point is a measurement of the fallback model, not of the configured one**, and `EVAL_RESULTS.md` says which. | Two code fixes came out of it (cross-provider rung, breaker treats a daily cap as down). The cap itself needs a paid tier or a second day. |
 
 **Two corrections to blocker 6, kept rather than overwritten, because the mistake is
 instructive.**
@@ -380,18 +382,119 @@ task is the tests.
 | **The uncertainty validator rejected correct answers** | ✅ fixed, verified | `_UNCERTAINTY_MARKERS` was a 23-entry keyword whitelist. Two drafts that *did* state the allergy uncertainty matched none of them and were both rejected, so the answer fell back to the template and the model's prose was discarded for nothing. A safety gate that fires on correct output is a bug with good intentions. Widened to ~70 markers grouped by intent, the prompt now states the requirement exactly, and **a rejected draft's summary is recorded in the trace** — previously the trace said which rule fired and never what it fired on, which made "was the validator right?" unanswerable. It was not |
 | **Schema field names leaked into a diner's recommendation** | ✅ fixed, verified | The brief rendered absent fields as `cuisines: ['not tagged']`, and the writer duly produced *"Subway is a casual restaurant in Bayview. It has no cuisine tag."* Absent fields are now omitted: a field that is not in the brief cannot be quoted from it |
 | **Neighborhood slugs were shown to users, and sent as labels to the backend** | ✅ fixed, 🧪 regression | Two halves of one mismatch. The answer read *"Subway is in bayview"*; worse, the UI built its multiselect from `name` and sent the label, which matched no slug, so the planner dropped every entry and its `or config.slugs` fallback **silently widened the search to all five neighborhoods** — a diner asking for Hayes Valley was answered with the whole knowledge base and told nothing. `_requested_slugs` now accepts either form and *returns* what it did not recognise; an uncovered neighborhood is a reported degradation. "Mission" lowercases to its own slug by luck, which is how the bug survived: the easy case looked fine. 19 tests, mutation-checked |
-| LangGraph and the hand-rolled loop produce the same result | ⬜ not tested | `build_graph` renders the 5-node topology and `graph_mermaid()` works, but nothing asserts the two paths agree. Until it does, the graph is a diagram rather than a verified second implementation |
+| LangGraph and the hand-rolled loop produce the same result | ✅ verified | 13 tests in `tests/unit/test_agent_orchestrator.py`: same nodes, same order, same returned state, and - after a stricter version of the test found the gap - the same trace. See WS-10d |
 | Per-node unit suites with fault injection | ⬜ not started | Only `tests/unit/test_agent_planner.py` exists. The failure matrix in `plan.md` is written, implemented and **not** tested |
 | `tests/unit/test_prompts.py` | ⬜ not started | Referenced in `llm/prompts.py`'s docstring and does not exist |
 
 ---
 
+## WS-14 · The API, and two outages a full unit suite could not see
+
+| Item | Status | Evidence |
+|---|---|---|
+| **`POST /api/plan` returned 500 on every single request** | ✅ fixed, 🧪 regression | `runs.request_digest` was `String(64)`; `hash_text` returns `"sha256:" + 64 hex` = 71 characters. Every request died with `DataError: value too long for type character varying(64)`. **1,811 unit tests and 18 contract tests passed**, because all of them ran against a session double. Fixed by migration `0004_request_digest_width` (width 80), with 17 tests that assert every column is wide enough for what its writer actually produces |
+| **`create_run` never set `started_at`, which is `NOT NULL`** | ✅ fixed, 🧪 regression | `NotNullViolationError` on every POST, **masked by the bug above** — the first error fired before this one could. Fixed at the writer rather than by relaxing the column: it is indexed and is how a stuck queue gets noticed |
+| The lesson, recorded because it generalises | — | **A double that accepts everything proves nothing about the thing it stands in for.** Two production outages sat behind a fully green suite because every test in it shared one fake session |
+| `/api/health` against the real stack | ✅ verified | `{"status":"ok","kb_restaurant_count":121,"llm_configured":true,"web_search_configured":false}` |
+| `POST /api/plan` → `202` → poll → complete | ✅ verified | Walked end-to-end against uvicorn on :8000 with the live KB and live models |
+| Streamlit UI against the live API | ✅ verified | `streamlit` on :8501, HTTP 200, questionnaire → trace pane → picks. Started outside the sandbox, which blocks local port binding |
+| Rate limit, request-size caps, structured logs | 🧪 tested | Contract tests pass; not exercised under real concurrent load |
+
+---
+
+## WS-12 / WS-13 / WS-15 · Graders, baselines, and the harness
+
+| Item | Status | Evidence |
+|---|---|---|
+| Deterministic graders recompute constraints from the KB | ✅ verified | Run against the live KB; they do not read the agent's assertion. Each check tested with both passing **and** failing inputs |
+| Every grader check is mutation-tested | ✅ verified | A deliberately broken grader must fail its own tests. **15/15 mutations caught** on the harness/runner/judge wiring; one survivor (*"the judge drops the score from its check"*) was closed by two new tests and then caught |
+| Decorative checks found and deleted | ✅ verified | Three in code written for this project: a no-op `@field_validator` returning its input unchanged, an unused base class, and a property that always returned `()`. **A check that cannot fail is worse than no check, because it is also reassuring** |
+| Class E and F cases are real, not described | ✅ verified | `evals/harness.py` serves adversarial HTML through the **real** allowlist guard, sanitiser and untrusted-wrapping path, and injects timeouts, HTTP 500s, malformed payloads and an empty KB per case. An unsupported (target, mode) raises rather than silently passing |
+| A case that crashes is a recorded ERROR, not a lost row | ✅ verified | `exit_code` returns 1 on any errored case. **A suite that prints a green table while six cases silently did not happen is the most misleading artifact this project could produce** |
+| Eval traces could not persist at all | ✅ fixed, 🧪 regression | `trace_events.run_id` is a FK to `runs.run_id` and the harness never inserted the parent row → `ForeignKeyViolationError`. The recorder degraded as designed (warned, kept JSONL) so the suite still printed results — which is exactly how it stayed hidden. Now registers through the production `create_run`, **after** fault validation so a refused case leaves no orphan row |
+| Baselines B0 / B1 / B2 | 🧪 tested | Implemented behind the same protocol as the reference system; **not yet run as a full comparison**, so no lift is claimed |
+
+---
+
+## WS-16 · Judge calibration
+
+| Item | Status | Evidence |
+|---|---|---|
+| Cohen's κ, weighted and unweighted | ✅ verified | Checked against textbook values: 2×2 → 0.40, chance agreement → 0.0, perfect → 1.0, degenerate → `None` with a stated reason rather than a division by zero, ordinal near-miss −0.25 unweighted vs +0.29 weighted |
+| Known-bad control set, gating **both** directions | ✅ verified | Six controls authored through the real schemas: ungrounded claim, invented phone, citation contradicting its claim, allergy `verified` with no citation, self-contradicting budget — **plus a positive control (honest abstention) the judge must score ≥ 4**. A judge that flags everything is not strict, it is broken |
+| Blind label sheet | ✅ verified | No judge output, controls unmarked. Mutation-tested: **15/15 caught**; one survivor (*"the human sees fewer citations than the judge"*) was closed by two new tests |
+| **κ against human labels** | ⛔ blocked | Needs 25 blind human labels. **Requires Palak; cannot be delegated** — a judge calibrated against another LLM's labels is not calibrated, which is the entire point of the exercise |
+| The 25 sampled calibration items | ⬜ not started | `items.yaml` holds only the 6 controls. Sampled items must be harvested from a real eval run's `responses/` directory |
+
+---
+
+## WS-7b · Corpus/snapshot coherence — a measurement error, not a defect
+
+| Item | Status | Evidence |
+|---|---|---|
+| **Every case saw the whole KB as stale, so `no_web_search` was unreachable** | ✅ fixed, 🧪 regression | Cases were authored with `reference_now` in Jan–Feb 2027 against a snapshot built 2026-12-15, so all 121 rows read 28–56 days stale under the 7-day TTL and **every case escalated**. The trace said `hours_stale` — true, correct, and completely misleading about where the problem was. 31 cases re-dated by whole weeks (weekday, lead time and holiday status preserved, reason recorded in each file) |
+| The confound cannot recur silently | ✅ verified | `evals/coherence.py` measures every case clock against the active snapshot on every run, carries it into each result file, and under `--strict` **refuses to run** rather than publish numbers nobody could interpret. **13/13 mutations caught** |
+| A no-escalation case must not sit in the holiday period | ✅ verified | Corpus invariant, **4/4 mutations caught** after one survivor was closed. Holiday dates are still allowed on cases that expect escalation — which is what the canonical case is for |
+
+---
+
+## WS-10c · The escalation contract — a design mistake found by measuring
+
+| Item | Status | Evidence |
+|---|---|---|
+| **The planner could overrule a positive code finding** | ✅ fixed, 🧪 regression | The trigger was a plain union, so any planner suspicion forced a web call. On an ordinary Thursday, with the code reporting *"knowledge base alone is sufficient: 5 candidates, every hard constraint resolvable"*, the planner proposed *"whether any Mission restaurant can seat a party of two"* — on a request where party size was already a hard SQL filter — and six searches followed. **Under a plain union a correct system cannot pass `no_web_search`** |
+| The resolution keeps the model's veto | ✅ verified | Planner gaps are typed with the same `GapKind` enum the code uses. A positive finding beats a suspicion about the same kind; `GapKind.OTHER` — which `search` never produces — always escalates. "Assessed this run" is tracked, so a skipped check resolves nothing |
+| Every overrule is in the trace | ✅ verified | Its own `decision` event. Telling a model it is wrong should be readable, not inferred from an absence |
+| **The verifier never re-checked opening hours** | ✅ fixed, verified | It recommended a restaurant whose own `hours_note` read *"Listed as closed at 19:00"*. Two **must-hold** failures. Mutation-verified |
+| **`style_tags` was a hard SQL filter** | ✅ fixed, verified | A-01 matched 0 rows although 5 Mission Mexican restaurants exist: only 2 of 121 rows carry `lively` and 52 carry none. Filtering a sparse field silently converts "we do not know" into "no". Style now ranks only, and the trace says so |
+| **The graph's trace was missing a decision the loop recorded** | ✅ fixed, 🧪 regression | Writing a stricter equivalence test found it. `research_node` records `live web research: skipped` when there is no gap; the graph's conditional edge routed *around* the node, so nothing recorded it and the trace showed only an absence - leaving "we deliberately did not go live" indistinguishable from "the researcher never ran". The graders read the trace. The edge now records it on the skip branch only; 3/3 mutations caught |
+| **The planner hallucinated the weekday** | ✅ fixed, verified | Given the date in ISO form, it described a Thursday as a Saturday. The weekday governs which stored hours apply, so it is now given explicitly |
+| A-01 end-to-end after all of the above | ✅ verified | Passes every check including `no_web_search`, having failed two must-holds and then both escalation checks before these fixes |
+
+---
+
+## WS-6b · Per-field freshness
+
+| Item | Status | Evidence |
+|---|---|---|
+| `make kb-refresh` pointed at a module that did not exist | ✅ fixed | `$(PY) -m dinewise.kb.refresh` failed with `ModuleNotFoundError`. A Makefile target that cannot run is worse than an absent one |
+| Per-field TTL ladder against the real KB | ✅ verified | All 121 rows fresh today. Simulating 10 / 45 / 120 days ahead produces the staggered ladder the TTLs describe: hours 111 → + menus 84 → + contact 121, with 111 / 119 / 119 sites to visit |
+| One visit per restaurant, not per stale field | ✅ verified | Hours and menu text come off the same pages; splitting them would double the requests made to one site to fix one site |
+| `--dry-run` is the default | ✅ verified | `make kb-staleness` reports without making a single request. This is the one entry point that makes outbound requests on the strength of a database query |
+
+---
+
+## WS-9b · Model routing under a real free-tier account
+
+| Item | Status | Evidence |
+|---|---|---|
+| **The fallback ladder never left one vendor's account** | ✅ fixed, 🧪 regression | A per-organisation 8,000 TPM limit takes out *every* model on the account at once, and Groq's `mid` and `large` resolve to the same id — so the in-profile ladder had one real rung and recorded a "fallback" that never had a chance. `cross_provider_fallback: gemini` adds a rung on an independent quota, last rather than first because it is slower (measured 4–34 s vs 0.3–1.2 s), and skipped entirely when no key for it is configured |
+| **A daily cap was treated as "slow down"** | ✅ fixed, 🧪 regression | `gpt-oss-120b` hit its 100-requests-per-day limit mid-run — *"try again in 14m24s", 100 of 100 used* — and because that still arrives as a 429 the breaker stayed shut, so every later call re-probed a model finished until midnight. A throttle asking longer than the wait cap now opens the breaker; an ordinary short one still does not, which was the **earlier** fix and had to survive this one |
+
+---
+
 ## Workstreams not yet started
 
-WS-12 (graders) · WS-13 (baselines) · WS-14 (API) · WS-15 (eval run) ·
-WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) · WS-19 (docs)
+| | |
+|---|---|
+| **WS-15 (full suite result)** | In progress — see `EVAL_RESULTS.md`. The deterministic suite has been run; the judge pass has not |
+| **WS-17 (error analysis)** | ⬜ Needs ~30 traces from a completed full run |
+| **WS-18 (deploy)** | ⛔ Needs `railway login`, which requires Palak |
+| **WS-19 (docs)** | ✅ `README.md`, `ARCHITECTURE.md`, `DESIGN.md` written; `EVAL_RESULTS.md` pending the run |
+| Cassette recording | ⬜ `evals/cassettes/` is empty. Determinism currently rests on fixed `reference_now` and temperature 0, not on replayed HTTP |
+| `make eval-retrieval` (recall@10) | ⬜ Needs a hand-labelled relevance set. The target **exits non-zero** saying so rather than printing a number nobody computed |
 
-**Current test total:** 1,090 passing, 0 failing, 49 deselected. The deselected ones are the
+### Needs Palak specifically (~2 h, cannot be delegated)
+
+1. **25 blind judge-calibration labels** — the whole point is that they are not an LLM's.
+2. **6 class-G review judgments** — `evals/human_review.md` has the protocol and the cases.
+3. **10 KB rows spot-checked against their live websites** — the hiring team will do exactly
+   this, so it is worth being able to say it was done personally.
+4. **`railway login`** for the deploy.
+5. **Rotate the Gemini, Groq and Neon credentials after submission.** They were pasted into a
+   chat transcript.
+
+**Current test total:** 1,906 passing, 0 failing, 49 deselected. The deselected ones are the
 `needs_db` / `needs_llm` / `needs_network` suites; of those, the 17 migration and 31 retrieval
 contract tests **have** been run against a real server and are marked ✅ above with their
 numbers. Everything still marked 🧪 is a statement about fakes — and this workstream is the

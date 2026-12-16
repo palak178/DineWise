@@ -222,9 +222,8 @@ def test_the_committed_corpus_agrees_with_the_snapshot_it_was_redated_onto() -> 
     cases need re-dating, not the threshold loosening.
     """
     report = check_corpus_clock(load_cases(), snapshot_at=SNAPSHOT, snapshot_id=5)
-    assert report.coherent, (
-        "case clocks outside the freshness window: "
-        + ", ".join(f"{c.case_id} {c.offset_days:+.1f}d" for c in report.outside_window)
+    assert report.coherent, "case clocks outside the freshness window: " + ", ".join(
+        f"{c.case_id} {c.offset_days:+.1f}d" for c in report.outside_window
     )
 
 

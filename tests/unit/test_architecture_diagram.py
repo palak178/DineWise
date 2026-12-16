@@ -18,9 +18,7 @@ ARCHITECTURE = pathlib.Path(__file__).resolve().parents[2] / "ARCHITECTURE.md"
 def _edges(mermaid: str) -> set[str]:
     """Edges only. Styling and the `<p>` wrappers LangGraph emits are presentation."""
     return {
-        line.strip().rstrip(";")
-        for line in mermaid.splitlines()
-        if "-->" in line or "-.->" in line
+        line.strip().rstrip(";") for line in mermaid.splitlines() if "-->" in line or "-.->" in line
     }
 
 

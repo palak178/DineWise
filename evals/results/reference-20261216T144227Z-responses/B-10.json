@@ -1,0 +1,183 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "researcher": 0.00077
+    },
+    "total_tokens_in": 8532,
+    "total_tokens_out": 784,
+    "total_usd": 0.00077
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Leleka",
+      "suggested_action": "Call +14159013434 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Muracci's Japanese Curry and Grill",
+      "suggested_action": "Call +14157731101 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Buena Vida Cantina on Belden",
+      "suggested_action": "Call +14158749966 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Foundation Cafe",
+      "suggested_action": "Call +14157818880 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Columbus Burger",
+      "suggested_action": "Call +14156056181 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no opening hours on file for 1 candidate(s)"
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searched from the questionnaire alone; free-text notes were not interpreted.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "planner",
+      "what_failed": "planner model unavailable or returned invalid output"
+    },
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T15:01:14.554937Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-22T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T15:02:11.829255Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 19:00 on Sat 26 Dec."
+    },
+    {
+      "address": "390 Stockton Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159891637",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3393420459",
+      "website": "https://www.starbucks.com/store-locator/store/12349/390-stockton-at-sutter-union-390-stockton-street-san-francisco-ca-941084670-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 19:00 on Sat 26 Dec."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is in Chinatown serving american. Listed as open at 19:00 on Sat 26 Dec."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is in Chinatown serving japanese, mexican. Listed as open at 19:00 on Sat 26 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 8,
+    "style_notes": "my father's 60th - we want it to feel special, but this is genuinely all we can spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_441a79ff9f20",
+  "started_at": "2026-12-16T15:01:14.558674Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Chinatown that fit a party of 8: Starbucks, Starbucks, McDonald's, Sushirrito.",
+  "trace_id": "trace_0941fcb20cec"
+}
