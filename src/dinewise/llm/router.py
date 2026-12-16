@@ -146,6 +146,17 @@ class RoutingConfig(BaseModel):
         "no key for the other provider is configured.",
     )
     profiles: Mapping[str, Mapping[Tier, str]]
+    provider_timeout_floor_s: Mapping[str, float] = Field(
+        default_factory=dict,
+        description="Per-provider lower bound on a step's timeout. A step timeout is tuned "
+        "for the model that normally answers it, and on this account that is a Groq model "
+        "answering in under a second - which makes the same number far too tight for the "
+        "cross-provider rung behind it. Gemini 3.6-flash is a thinking model and was "
+        "measured at 24.8s on a *trivial* prompt, against a 45s writer timeout: it then times "
+        "out on real work, the attempt is retried, and the fallback that exists to survive "
+        "an outage becomes a slower way to fail. The floor raises the timeout for that "
+        "provider only, so the fast path stays fast.",
+    )
     defaults: Defaults = Field(default_factory=Defaults)
     circuit_breaker: BreakerConfig = Field(default_factory=BreakerConfig)
     steps: Mapping[Step, StepConfig]
@@ -519,14 +530,25 @@ class LLMRouter:
     def call_kwargs(self, step: Step, tier: Tier, model: str | None = None) -> dict[str, Any]:
         cfg = self._config.steps[step]
         defaults = self._config.defaults
+        resolved = model or self._config.resolve(self._profile, tier)
         kwargs: dict[str, Any] = {
-            "model": model or self._config.resolve(self._profile, tier),
+            "model": resolved,
             "temperature": cfg.temperature if cfg.temperature is not None else defaults.temperature,
-            "timeout": cfg.timeout_s or defaults.timeout_s,
+            "timeout": self._timeout_for(resolved, cfg.timeout_s or defaults.timeout_s),
         }
         if cfg.max_tokens:
             kwargs["max_tokens"] = cfg.max_tokens
         return kwargs
+
+    def _timeout_for(self, model: str, step_timeout_s: float) -> float:
+        """A step's timeout, raised to the provider's floor if it has one.
+
+        A *floor* rather than an override, so a step that deliberately allows longer - the
+        researcher's multi-turn tool loop at 90s - keeps its own number. The point is only
+        that no provider is given less time than it has been measured to need.
+        """
+        floor = self._config.provider_timeout_floor_s.get(self._provider_of(model))
+        return max(step_timeout_s, floor) if floor is not None else step_timeout_s
 
     def _throttled_beyond_the_run(self, exc: BaseException) -> bool:
         """Is this throttle long enough that the model is effectively down, not merely slow?

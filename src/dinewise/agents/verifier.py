@@ -140,6 +140,16 @@ async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
         dropped: list[tuple[str, str]] = []
         unverified: list[UnverifiedItem] = []
 
+        # Keyed by restaurant, not accumulated, because only some of these become picks.
+        # Flattening here was a real defect: `_resolve_pick` runs over every surviving
+        # candidate - twenty of them - so a diner asking for three restaurants was handed
+        # four picks and five "we could not verify" notes about five *other* places they had
+        # never been shown. Same mistake as the gap report made before it was scoped to the
+        # recommendable window: a caveat about something nobody recommended is noise, and
+        # noise in the honesty surface is worse than noise anywhere else, because this is the
+        # part of the answer a careful diner is supposed to read.
+        unverified_by_id: dict[str, list[UnverifiedItem]] = {}
+
         for candidate in state.candidates:
             row = rows.get(candidate.restaurant_id)
             if row is None:
@@ -153,7 +163,7 @@ async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
 
             pick, pick_unverified = _resolve_pick(row, state, entailed, citations, deps)
             kept.append(pick)
-            unverified.extend(pick_unverified)
+            unverified_by_id[row.id] = list(pick_unverified)
 
         for restaurant_id, reason in dropped:
             recorder.decision(
@@ -171,6 +181,14 @@ async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
             for index, p in enumerate(ranked)
         )
 
+        # Now that the picks are known, keep only the notes that are about them. Order
+        # follows the picks so the honesty panel reads in the same order as the answer.
+        for pick in picks:
+            unverified.extend(unverified_by_id.get(pick.restaurant_id, ()))
+
+        # The researcher's unresolved gaps are *not* per-restaurant - they are things the
+        # live web could not settle for the request as a whole - so they are appended
+        # regardless.
         unverified.extend(_unresolved_items(state))
 
         bundle = EvidenceBundle(

@@ -1241,3 +1241,59 @@ class TestTheRungThatCouldOnlyFail:
         assert "temperature" in router.call_kwargs(Step.WRITER, Tier.MID), (
             "the step's intent should survive in the public description of the call"
         )
+
+
+class TestTheProviderTimeoutFloor:
+    """A step timeout tuned for a sub-second model is wrong for the rung behind it.
+
+    Found mid-run. Groq's 200,000 tokens-per-day cap was reached partway through the full
+    47-case suite, every call fell through to the Gemini rung, and the writer - whose step
+    timeout is 45s - began timing out at 45s and retrying. The probe table at the top of
+    `config/models.yaml` had already recorded `gemini-3.6-flash OK 24.8s` **on a trivial
+    prompt**; nobody had derived the timeout from it. So the fallback built to survive an
+    outage became a slower way to fail the same run.
+    """
+
+    def test_the_floor_raises_a_timeout_that_is_too_tight(self) -> None:
+        router = _router(None, provider_timeout_floor_s={"gemini": 150})
+        assert router._timeout_for("gemini/gemini-3.6-flash", 45.0) == 150.0
+
+    def test_a_provider_with_no_floor_is_untouched(self) -> None:
+        """The fast path must stay fast. A global increase would hide a genuinely hung Groq
+        call behind two and a half minutes of patience."""
+        router = _router(None, provider_timeout_floor_s={"gemini": 150})
+        assert router._timeout_for("groq/openai/gpt-oss-120b", 45.0) == 45.0
+
+    def test_it_is_a_floor_and_not_an_override(self) -> None:
+        """The researcher deliberately allows 90s for its multi-turn tool loop, and the
+        researcher knows more about its own needs than the floor does. A floor only
+        guarantees nobody gets *less* time than measured; an override would have quietly
+        shortened the one step that needs the most."""
+        router = _router(None, provider_timeout_floor_s={"gemini": 60})
+        assert router._timeout_for("gemini/gemini-3.6-flash", 90.0) == 90.0
+
+    def test_no_floors_configured_changes_nothing(self) -> None:
+        router = _router(None)
+        assert router._timeout_for("gemini/gemini-3.6-flash", 45.0) == 45.0
+
+    def test_the_floor_reaches_the_wire(self) -> None:
+        """The wiring, not just the arithmetic - the same gap that let a mutant through on
+        the parameter filter."""
+        gemini = "gemini/gemini-3.6-flash"
+        router = LLMRouter(
+            _config(
+                active_profile="gemini",
+                profiles={"gemini": {Tier.SMALL: gemini, Tier.MID: gemini, Tier.LARGE: gemini}},
+                provider_timeout_floor_s={"gemini": 150},
+            ),
+            _settings(),
+            completion_fn=lambda **_k: None,
+            profile_override="gemini",
+        )
+        assert router.call_kwargs(Step.WRITER, Tier.MID)["timeout"] == 150.0
+
+    def test_the_shipped_config_gives_gemini_more_than_its_measured_latency(self) -> None:
+        """Binds the test to the real file. The probe says 24.8s on a trivial prompt, so a
+        floor at or below that would be no floor at all."""
+        config = load_routing_config()
+        assert config.provider_timeout_floor_s.get("gemini", 0) > 24.8

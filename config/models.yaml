@@ -80,6 +80,20 @@ profiles:
     mid: openai/gpt-5                   # confirm id
     large: openai/gpt-5                 # confirm id
 
+# Per-provider lower bound on a step's timeout, from the probe table at the top of this file
+# rather than from taste. Every step timeout below is tuned for Groq, which answers in under a
+# second; the cross-provider rung behind it is Gemini 3.6-flash, a thinking model measured at
+# **24.8s on a trivial prompt**. A 45s writer timeout against that is not a timeout, it is a
+# coin flip - and it showed up as exactly that: when Groq's 200k tokens-per-day cap was reached
+# mid-run, every call fell to Gemini and began timing out at 45s and retrying, so the fallback
+# that exists to survive an outage became a slower way to fail.
+#
+# 150s is the trivial-prompt measurement with headroom for a real one. Only Gemini is listed:
+# the fast path must stay fast, and a global increase would hide a genuinely hung Groq call
+# behind two and a half minutes of patience.
+provider_timeout_floor_s:
+  gemini: 150
+
 # Defaults inherited by every step unless overridden.
 defaults:
   temperature: 0.0        # determinism first; evals depend on it

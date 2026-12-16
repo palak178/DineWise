@@ -660,3 +660,62 @@ class TestStoredEvidenceIsCitable:
             initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
         )
         assert state.bundle.citations == ()
+
+
+class TestTheHonestySurfaceIsAboutThePicks:
+    """ "We could not verify X" must be about something we recommended.
+
+    Found by driving one real request through the running app: four picks came back with
+    five `could_not_verify` notes naming five *other* restaurants, each with its own phone
+    number, none of them shown to the diner. `_resolve_pick` runs over every surviving
+    candidate - twenty of them - and the notes were being flattened into one list before the
+    slice to `max_picks + 1`.
+
+    The same mistake the gap report made before it was scoped to the recommendable window,
+    and it matters more here: this panel is the part of the answer a careful diner is
+    supposed to read, so noise in it costs more than noise anywhere else.
+    """
+
+    async def test_a_note_about_an_unrecommended_candidate_is_dropped(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Six candidates, four picks. The two that did not make the cut must not appear."""
+        rows = [row(f"osm:node:{i}", name=f"R{i}", hours=None) for i in range(1, 7)]
+        _patch_rows(monkeypatch, *rows)
+        state = await verify_node(
+            initial_state(candidates=_candidates(*(f"osm:node:{i}" for i in range(1, 7)))),
+            deps(tmp_path),
+        )
+        assert len(state.bundle.picks) == 4
+        picked = {p.restaurant_id for p in state.bundle.picks}
+        named = {i.subject for i in state.bundle.could_not_verify}
+        by_name = {r.name for r in rows if r.id in picked}
+        assert named <= by_name, f"notes about restaurants that were never recommended: {named}"
+
+    async def test_a_note_about_a_pick_still_survives(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The failing half, and the one that matters more.
+
+        Scoping the panel must not empty it. A pick whose hours we do not hold has to say so
+        - that disclosure is the product, and silently dropping it would be the worst
+        possible reading of "reduce the noise".
+        """
+        _patch_rows(monkeypatch, row("osm:node:1", hours=None))
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert state.bundle.picks
+        assert any(i.field.startswith("opening hours") for i in state.bundle.could_not_verify)
+
+    async def test_the_notes_follow_the_order_of_the_picks(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """So the honesty panel reads in the same order as the answer above it."""
+        rows = [row(f"osm:node:{i}", name=f"R{i}", hours=None) for i in range(1, 5)]
+        _patch_rows(monkeypatch, *rows)
+        state = await verify_node(
+            initial_state(candidates=_candidates(*(f"osm:node:{i}" for i in range(1, 5)))),
+            deps(tmp_path),
+        )
+        names = [r.name for r in rows]
+        order = [
+            names.index(i.subject) for i in state.bundle.could_not_verify if i.subject in names
+        ]
+        assert order == sorted(order), "the panel is out of step with the picks it describes"
