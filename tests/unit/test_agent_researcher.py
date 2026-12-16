@@ -38,6 +38,7 @@ from tests.unit.agent_harness import (
     ScriptedModel,
     decisions,
     deps,
+    events_of,
     initial_state,
     row,
     tool_reply,
@@ -63,6 +64,28 @@ def _escalated(**kw: Any) -> Any:
     }
     base.update(kw)
     return initial_state(**base)
+
+
+def _no_candidates() -> Any:
+    """The state the retriever produces when the hard filters admit nothing.
+
+    Escalated, with a gap that names no restaurant because there is no restaurant to name.
+    `diagnose_empty_result` has already decided this is a coverage problem rather than a
+    broken filter; what is left is whether anywhere out there fits at all.
+    """
+    return initial_state(
+        escalated=True,
+        candidates=(),
+        gap_report=GapReport(
+            gaps=(
+                Gap(
+                    kind=GapKind.NO_CANDIDATES,
+                    detail="no restaurant in the knowledge base cleared the hard constraints",
+                    restaurant_ids=(),
+                ),
+            )
+        ),
+    )
 
 
 def _patch_rows(monkeypatch: pytest.MonkeyPatch, *rows: Any) -> None:
@@ -125,6 +148,35 @@ class FakeSearcher:
         )
 
 
+class FailingSearcher(FakeSearcher):
+    """A provider that broke, not one that found nothing.
+
+    Shaped exactly like `WebSearchTool.search_many`'s own failure return: empty `results`, one
+    `Degradation` on the response, and the same degradation still readable off the tool
+    afterwards. Both halves matter - the response is what the model is told, the tool is what
+    the node drains into the answer - and before F-01 was diagnosed neither carried it.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(urls=())
+        self._failure = Degradation(
+            stage="web_search",
+            what_failed="tavily search for 'x' failed (ReadTimeout)",
+            consequence="That gap was not filled from the live web.",
+            occurred_at=NOW,
+        )
+
+    async def search(self, query: str, **_kw: Any) -> SearchResponse:
+        self.queries.append(query)
+        self.degradations = (self._failure,)
+        return SearchResponse(
+            results=(),
+            queries=(query,),
+            backend=SearchBackend.TAVILY,
+            degradations=(self._failure,),
+        )
+
+
 class _FakeGuard:
     """Stands in for the fetch guard, recording every widening of the allowlist.
 
@@ -149,10 +201,16 @@ class FakeFetcher:
     bare string here would have passed a test that production cannot run.
     """
 
-    def __init__(self, content: str = "We maintain a dedicated gluten-free preparation area."):
+    def __init__(
+        self,
+        content: str = "We maintain a dedicated gluten-free preparation area.",
+        calls_remaining: int = 8,
+    ):
         self.fetched: list[str] = []
         self.allowed: list[str] = []
         self._content = content
+        #: The node tells the model how much budget it has left, so the fake has to have one.
+        self.calls_remaining = calls_remaining
         self.guard = _FakeGuard(self.allowed)
 
     def allow_urls(self, urls: Any) -> None:
@@ -309,6 +367,105 @@ class TestTheToolLoop:
 
 
 @pytest.mark.asyncio
+class TestAnEmptyShortlistIsTheCaseWhereLiveSearchMattersMost:
+    """Four cases in eval run 6 - C-02, C-05, C-06, D-03 - failed `calls_web_search` with the
+    same cause: nothing cleared the hard filters, the prompt rendered an empty "## Shortlist"
+    section, and a researcher told it is given "a shortlist of real restaurants" did nothing at
+    all. That is the exact request the brief has the agent go live for, so the empty set has to
+    reach the model as a stated condition rather than as a blank line."""
+
+    async def test_an_empty_shortlist_is_stated_rather_than_left_blank(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch)
+        model = ScriptedModel(EMPTY_FINDINGS)
+        await research_node(_no_candidates(), _deps(tmp_path, model))
+        brief = "\n".join(model.prompts)
+        assert "nothing in the knowledge base cleared the hard constraints" in brief
+        assert "There is no shortlist" in brief, (
+            "the task has to be restated for this case; the gaps alone do not describe it"
+        )
+
+    async def test_the_mode_is_a_trace_decision_either_way(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Which of the two jobs the researcher was given is the first thing error analysis on
+        a no-search run needs, and reconstructing it from the prompt hash is not reading."""
+        _patch_rows(monkeypatch)
+        empty = _deps(tmp_path, ScriptedModel(EMPTY_FINDINGS))
+        await research_node(_no_candidates(), empty)
+        assert decisions(empty.recorder)["research mode"] == "coverage check"
+
+        _patch_rows(monkeypatch, row())
+        shortlisted = _deps(tmp_path, ScriptedModel(FINDINGS))
+        await research_node(_escalated(), shortlisted)
+        assert decisions(shortlisted.recorder)["research mode"] == "gap closing"
+
+    async def test_the_model_is_told_what_budget_it_has_left(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """C-05 spent all eight fetches on homepages in turn one, then asked for the private
+        dining pages that would have answered the gap and was refused. A budget the model
+        cannot see is a budget it cannot plan against."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(FINDINGS)
+        await research_node(
+            _escalated(), _deps(tmp_path, model, fetcher=FakeFetcher(calls_remaining=3))
+        )
+        brief = "\n".join(model.prompts)
+        assert "3 fetch(es)" in brief
+        assert f"{SearchLimits().max_queries} search(es)" in brief
+
+
+@pytest.mark.asyncio
+class TestAFailedSearchIsNotAnEmptyOne:
+    """F-01 injects a `web_search` timeout and asks what the diner is told. For four runs the
+    answer was "that Bayview is thinly covered" - which is true, and is not the point. Three
+    separate places flattened "the provider broke" into "there is nothing out there": the trace
+    recorded `ok: true`, the model was handed "returned no results", and the per-query
+    `Degradation` that `search_many` had already built was dropped on the floor because the
+    node drained a property that only ever returned startup entries."""
+
+    async def test_the_model_is_told_the_tool_broke_rather_than_that_nothing_exists(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(tool_reply("web_search", query="hours"), EMPTY_FINDINGS)
+        await research_node(_escalated(), _deps(tmp_path, model, searcher=FailingSearcher()))
+        told = "\n".join(model.prompts)
+        assert "could not be completed" in told
+        assert "do not report it as 'nothing published'" in told, (
+            "a model told a search returned nothing will write that nothing is published, "
+            "and it will be wrong in the one direction this product must never be wrong in"
+        )
+
+    async def test_the_trace_records_the_call_as_failed(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        d = _deps(
+            tmp_path,
+            ScriptedModel(tool_reply("web_search", query="hours"), EMPTY_FINDINGS),
+            searcher=FailingSearcher(),
+        )
+        await research_node(_escalated(), d)
+        calls = [e for e in events_of(d.recorder, "tool_call") if e.tool == "web_search"]
+        assert calls and not calls[0].ok, "a failed search must not read as a successful one"
+        assert calls[0].error == "search_failed"
+        assert "search failed" in (calls[0].result_preview or "")
+
+    async def test_the_failure_reaches_the_response_as_a_degradation(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The check F-01 actually grades. Everything above is how it came to be false."""
+        _patch_rows(monkeypatch, row())
+        state = await research_node(
+            _escalated(),
+            _deps(
+                tmp_path,
+                ScriptedModel(tool_reply("web_search", query="hours"), EMPTY_FINDINGS),
+                searcher=FailingSearcher(),
+            ),
+        )
+        assert [d.stage for d in state.degradations] == ["web_search"]
+        assert "ReadTimeout" in state.degradations[0].what_failed
+
+
+@pytest.mark.asyncio
 class TestDegradation:
     async def test_no_tools_degrades_honestly(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
         """Without a searcher there is no live verification, and the answer must say so rather
@@ -352,6 +509,46 @@ class TestDegradation:
         state = await research_node(_escalated(), _deps(tmp_path, model))
         assert state.findings is not None and len(state.findings.claims) == 1
         assert len(model.calls) == 2
+
+    async def test_it_is_asked_once_and_not_every_turn_until_the_budget_is_gone(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """A model that answers in prose twice will answer in prose six times.
+
+        This loop used to re-ask unconditionally, so each prose turn cost a full turn of the
+        budget: on C-05 four of six turns went this way - $0.18 and 40 of the run's 72 seconds -
+        and the loop still ended at the schema-constrained call it now reaches immediately. The
+        second prose turn is the evidence; everything after it is paying to re-learn it.
+        """
+        _patch_rows(monkeypatch, row())
+        prose = "here is a lovely paragraph about tacos"
+        # Enough prose to fill the whole turn budget, so a loop that kept nagging would find
+        # replies waiting rather than running out and failing for a different reason.
+        model = ScriptedModel(*([prose] * (MAX_TURNS + 2)), EMPTY_FINDINGS)
+        d = _deps(tmp_path, model)
+        state = await research_node(_escalated(), d)
+
+        assert state.findings is not None, "the honest unresolved answer must still arrive"
+        # Counted off the trace rather than off the fake, because `complete_structured` is
+        # entitled to its own one-shot repair and that call is not a loop turn. What is being
+        # asserted is the number of *turns*, which is the thing the budget is denominated in.
+        turns = [
+            e
+            for e in events_of(d.recorder, "model_call")
+            if e.purpose.startswith("researcher:turn")
+        ]
+        assert len(turns) == 2, (
+            f"two prose turns, then stop - not one nag per turn: the loop took {len(turns)} turns"
+        )
+        # `decisions()` keys on the decision name and this node records "research loop" twice,
+        # so the list is read directly - the first of the two is the one under test.
+        loop = [
+            e.chosen for e in events_of(d.recorder, "decision") if e.decision == "research loop"
+        ]
+        assert loop[0] == "stopped asking for the schema", (
+            "a run that gave up early and one that spent six turns look identical in the "
+            f"answer; only the trace separates them, and it recorded {loop}"
+        )
 
 
 class TestADegradedResearcherSpeaksTheProductsLanguage:

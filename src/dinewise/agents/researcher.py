@@ -67,6 +67,17 @@ __all__ = ["MAX_TURNS", "research_node"]
 #: not about to, and the honest `unresolved` answer is the one the product wants anyway.
 MAX_TURNS = 6
 
+#: Stands in for an empty shortlist, because an empty section does not read as a fact.
+#:
+#: With nothing here the prompt rendered "## Shortlist" followed by a blank line, and a model
+#: told "you are given a shortlist of real restaurants" and handed nothing did nothing: on
+#: C-02, C-05, C-06 and D-03 the researcher made no search at all. An empty set is not the
+#: absence of a task - it is the one case where the live web is the only thing that can
+#: answer - so it has to be stated as a condition rather than shown as a gap.
+_NO_SHORTLIST: Final = (
+    "(empty - nothing in the knowledge base cleared the hard constraints for this request)"
+)
+
 #: Candidates described to the researcher. The gap report names specific restaurants, but the
 #: model also needs enough of the shortlist to search sensibly. Eight keeps the prompt small
 #: while covering three picks plus alternatives.
@@ -270,13 +281,24 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
             node=NodeName.RESEARCHER.value,
         )
 
+    coverage_check = not state.candidates
+    recorder.decision(
+        "research mode",
+        "coverage check" if coverage_check else "gap closing",
+        "nothing cleared the hard filters, so there is no shortlist to attach facts to and "
+        "the live question is whether anywhere there fits at all"
+        if coverage_check
+        else "there is a shortlist, so the live question is the named gaps against it",
+        node=NodeName.RESEARCHER.value,
+    )
+
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": load_prompt("researcher")},
         {
             "role": "user",
             "content": (
                 "## Shortlist\n"
-                f"{_candidate_brief(rows, state)}\n\n"
+                f"{_candidate_brief(rows, state) or _NO_SHORTLIST}\n\n"
                 "## Gaps to close\n"
                 f"{_gap_brief(state, rows)}\n\n"
                 "## Context\n"
@@ -289,13 +311,27 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
                     )
                     or "none declared"
                 )
-                + "\n\nWork through the gaps, then return the JSON."
+                # The budget is stated as a number rather than left to the prompt, because the
+                # prompt is static and the cap is configuration. A researcher that does not
+                # know what it has left spends it all on turn one - which is exactly what it
+                # did on C-05, fetching eight homepages before it knew which page held the
+                # answer, and then being refused the private-dining pages it asked for next.
+                + f"\n- live budget: {searcher.limits.max_queries} search(es) and "
+                f"{fetcher.calls_remaining} fetch(es) for the whole run\n\n"
+                + (
+                    "There is no shortlist. Search to find out what is actually out there, "
+                    "then return the JSON: no claims, and one honest sentence per finding in "
+                    "`unresolved`."
+                    if coverage_check
+                    else "Work through the gaps, then return the JSON."
+                )
             ),
         },
     ]
 
     tools = [web_search_tool_definition(searcher.limits), web_fetch_tool_definition()]
     searched_any = False
+    nagged = False
 
     for turn in range(MAX_TURNS):
         result = await deps.router.complete(
@@ -311,7 +347,24 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
             parsed = _parse_findings(result.text, rows)
             if parsed is not None:
                 return parsed
-            # No tool calls and no parseable answer: ask once, explicitly, for the JSON.
+            # No tool calls and no parseable answer. Ask **once**, explicitly, for the JSON -
+            # and once only. This used to `continue` unconditionally, so a model that answered
+            # in prose was nagged again every turn until the budget ran out: on C-05 four of
+            # six turns were spent this way, $0.18 and 40s of a 72s run buying nothing, and
+            # the loop still ended at the same place it breaks to now. A second prose turn is
+            # evidence this model will not emit the schema conversationally, so stop asking
+            # and use the mechanism built for that - a schema-constrained call below.
+            if nagged:
+                recorder.decision(
+                    "research loop",
+                    "stopped asking for the schema",
+                    "two turns in a row returned prose instead of tool calls or JSON; further "
+                    "turns would buy repetition, so the findings are collected with a "
+                    "schema-constrained call instead",
+                    node=NodeName.RESEARCHER.value,
+                )
+                break
+            nagged = True
             messages.append({"role": "assistant", "content": result.text})
             messages.append(
                 {
@@ -342,13 +395,15 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
                 }
             )
 
-    # Budget spent. Ask for a structured answer from what it has gathered rather than
-    # discarding the whole conversation.
+    # Out of turns, or out of patience with a model answering in prose. Either way, ask for a
+    # structured answer from what it gathered rather than discarding the whole conversation.
     recorder.decision(
         "research loop",
-        "turn budget exhausted",
-        f"the researcher used all {MAX_TURNS} turns without returning findings; "
-        "asking it to summarise what it gathered",
+        "collecting findings under schema",
+        f"the loop ended after {
+            len([m for m in messages if m.get('role') == 'assistant'])
+        } assistant turn(s) without findings in the required shape; asking once more with "
+        "the schema enforced rather than discarding what it gathered",
         node=NodeName.RESEARCHER.value,
     )
     try:
@@ -419,18 +474,34 @@ async def _dispatch(name: str, args: Mapping[str, Any], deps: RunDeps, *, nonce:
         if not query:
             return "error: web_search needs a non-empty `query`."
         response = await searcher.search(query)
+        # A provider that failed and a provider that found nothing are different facts, and
+        # this is where they used to be flattened into one. The trace said `ok: true` and the
+        # model was told "returned no results", so a timed-out search looked exactly like a
+        # thinly-covered neighborhood - to the reader of the trace, to the model reading the
+        # tool result, and therefore to the diner. F-01 exists to catch precisely that.
+        failed = bool(response.degradations) and not response.results
+        why = "; ".join(d.what_failed for d in response.degradations)
         recorder.tool_call(
             "web_search",
             args={"query": query},
             result_digest=response.result_digest,
-            result_preview=response.preview(),
+            result_preview=f"search failed: {why}" if failed else response.preview(),
             result_count=len(response.results),
             latency_ms=response.elapsed_ms,
             from_cassette=response.from_cassette,
+            ok=not failed,
+            error="search_failed" if failed else None,
             node=NodeName.RESEARCHER.value,
         )
         # The allowlist grows only here: the agent may fetch what this search returned.
         fetcher.guard.allow_urls(response.urls)
+        if failed:
+            return (
+                f"web_search({query!r}) could not be completed: {why}. This is a failure of "
+                "the search tool, not a finding about the restaurant - do not report it as "
+                "'nothing published'. Try once more or move on, and leave the gap in "
+                "`unresolved`."
+            )
         if not response.results:
             return f"web_search({query!r}) returned no results."
         lines = [

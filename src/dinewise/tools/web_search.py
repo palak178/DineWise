@@ -307,6 +307,18 @@ class WebSearchTool:
             SearchBackend.TAVILY if settings.web_search_configured else SearchBackend.DUCKDUCKGO
         )
         self._startup_degradations: tuple[Degradation, ...] = ()
+        #: Degradations from individual queries, kept for the whole run.
+        #:
+        #: `search_many` already builds one per failed provider call and hangs it on the
+        #: `SearchResponse` it returns. Nothing read it: `agents/researcher.py` drains the
+        #: `degradations` property, which returned only the startup entries, so a query that
+        #: failed was visible for exactly as long as the tool result string. F-01 injects a
+        #: `web_search` timeout and then asks whether the user is told; it failed its
+        #: `degradation_reported` check for four runs because of this line, and the check was
+        #: right - the answer said Bayview is thinly covered and never said the live look did
+        #: not happen. Accumulated on the instance because the researcher reads the tool once,
+        #: after its loop, and a per-call value would be gone by then.
+        self._call_degradations: list[Degradation] = []
         if self.backend is SearchBackend.DUCKDUCKGO:
             # Reported, not swallowed: a reviewer reading the trace has to be able to tell
             # "we searched and found nothing" from "we searched with the weaker backend".
@@ -325,7 +337,8 @@ class WebSearchTool:
 
     @property
     def degradations(self) -> tuple[Degradation, ...]:
-        return self._startup_degradations
+        """Everything that went wrong with searching in this run, startup and per query."""
+        return (*self._startup_degradations, *self._call_degradations)
 
     @property
     def queries_remaining(self) -> int:
@@ -387,15 +400,18 @@ class WebSearchTool:
                 # Hard rule 10: a failed provider call degrades visibly. It never becomes an
                 # empty result set that reads like "there is nothing out there".
                 log.warning("web search failed for %r: %s", query, type(exc).__name__)
-                degradations.append(
-                    Degradation(
-                        stage="web_search",
-                        what_failed=f"{self.backend} search for {query!r} "
-                        f"failed ({type(exc).__name__})",
-                        consequence="That gap was not filled from the live web.",
-                        occurred_at=self._now(),
-                    )
+                failure = Degradation(
+                    stage="web_search",
+                    what_failed=f"{self.backend} search for {query!r} "
+                    f"failed ({type(exc).__name__})",
+                    consequence="That gap was not filled from the live web.",
+                    occurred_at=self._now(),
                 )
+                degradations.append(failure)
+                # Also on the instance, so it is still there when the researcher drains the
+                # tool after its loop. Without this the degradation lived and died inside
+                # one response object.
+                self._call_degradations.append(failure)
                 continue
 
             for hit in hits:
