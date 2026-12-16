@@ -60,6 +60,7 @@ from ui import theme
 from ui.components import picks_pane, questionnaire, trace_pane
 from ui.config import ENV_API_BASE_URL, ENV_FIXTURE_MODE, load_config
 from ui.fixtures import CLEAN, DEGRADED, HARD_CASE, events_path, plan_path
+from ui.theme import LAYOUT_SIDE_BY_SIDE
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UI_ROOT = REPO_ROOT / "ui"
@@ -693,7 +694,11 @@ def test_the_app_runs_and_announces_fixture_mode_before_anything_else(app: AppTe
     banners = " ".join(e.value for e in app.error)
     assert "FIXTURE MODE" in banners
     assert "not a live run" in banners
-    assert [h.value for h in app.subheader] == ["Agent trace", "Where to eat"]
+    body = " ".join(m.value for m in app.markdown)
+    assert "Where to eat" in body
+    assert "will appear below" in " ".join(c.value for c in app.caption), (
+        "the trace pane must say what it is going to show before a run exists"
+    )
 
 
 def test_the_rendered_allergy_control_offers_no_dietary_practice(app: AppTest) -> None:
@@ -733,6 +738,10 @@ def test_the_trace_pane_polls_incrementally_rather_than_dumping_the_whole_run(
 def test_the_finished_hard_case_renders_the_trace_and_the_picks_side_by_side(
     app: AppTest,
 ) -> None:
+    """The brief's literal arrangement, which is now one click rather than the default. Selected
+    explicitly here: a test named "side by side" that silently measured whatever the default
+    happened to be would stop testing the thing in its own name the next time it changed."""
+    app.radio(key="ui_layout").set_value(LAYOUT_SIDE_BY_SIDE).run()
     at = _play_to_completion(app, HARD_CASE)
     assert len(at.session_state["ui_events"]) == 25
 
@@ -936,3 +945,30 @@ def test_the_dispatch_carries_no_isinstance_on_an_event() -> None:
     """
     source = (Path(__file__).resolve().parents[2] / "ui/components/trace_pane.py").read_text()
     assert "isinstance(event" not in source
+
+
+def test_the_default_layout_leads_with_the_answer_and_folds_the_trace(app: AppTest) -> None:
+    """Three picks with their constraint matrices, evidence and unverified panel make the right
+    column far taller than a screen, so side-by-side meant reading the answer and the trace by
+    scrolling past each other. The default now leads with the answer.
+
+    What it must not do is hide the trace: the brief requires it alongside the picks. So the
+    expander is open while the run is in flight, and its label carries the event count, the spend
+    and the token total, which therefore stay on screen whatever the expander is doing."""
+    at = _play_to_completion(app, HARD_CASE)
+    labels = [e.label for e in at.expander]
+    trace_labels = [label for label in labels if label.startswith("Agent trace")]
+    assert len(trace_labels) == 1, f"expected one folded trace, got {labels}"
+    assert "25 event(s)" in trace_labels[0]
+    assert "$0.0523" in trace_labels[0], "the spend must stay visible when the trace is folded"
+    assert "tokens" in trace_labels[0]
+
+
+def test_the_folded_trace_is_open_while_the_run_is_still_going(app: AppTest) -> None:
+    """Watching the agent work is the part of this that is a feature rather than a log, so it
+    folds only once the answer has arrived."""
+    app.selectbox(key="ui_scenario").set_value(HARD_CASE).run()
+    app.button[0].click().run()
+    assert not app.session_state["ui_run_complete"], "this test needs a run in flight"
+    trace = next(e for e in app.expander if e.label.startswith("Agent trace"))
+    assert trace.proto.expanded, "the trace must be open while the agent is still working"

@@ -37,7 +37,12 @@ from ui.components.trace_pane import render_trace
 from ui.config import UiConfig, load_config
 from ui.fixture_source import FixtureSource
 from ui.fixtures import SCENARIO_LABELS, SCENARIOS
-from ui.theme import inject_theme
+from ui.theme import (
+    LAYOUT_SIDE_BY_SIDE,
+    LAYOUTS,
+    inject_theme,
+    pane_heading,
+)
 
 #: Built once at import. Re-validating the stored events on every rerun is what keeps
 #: `isinstance` dispatch in the renderers sound across Streamlit module reloads.
@@ -64,6 +69,7 @@ def _init_state() -> None:
         "ui_error": None,
         "ui_request": None,
         "ui_scenario": SCENARIOS[0],
+        "ui_layout": LAYOUTS[0],
     }
     for key, value in defaults.items():
         st.session_state.setdefault(key, value)
@@ -209,6 +215,17 @@ def _render_sidebar(config: UiConfig) -> PlanRequest | None:
             _render_health(config)
 
         st.divider()
+        st.radio(
+            "Layout",
+            options=LAYOUTS,
+            key="ui_layout",
+            horizontal=True,
+            help="Side by side is the brief's literal arrangement. Results first puts the "
+            "answer at the top and folds the trace beneath it, with its totals still on "
+            "screen - the same two panes, less scrolling.",
+        )
+
+        st.divider()
         request = render_questionnaire()
         if st.session_state.ui_run_id is not None and st.button("Start over", type="secondary"):
             _reset_run()
@@ -232,7 +249,7 @@ def _render_health(config: UiConfig) -> None:
     st.caption(" · ".join(bits))
 
 
-def _trace_body() -> None:
+def _trace_body(*, collapsible: bool = False) -> None:
     """The polling body of the trace fragment.
 
     Polls first, then renders, so the newest page is on screen the moment it arrives. The
@@ -245,22 +262,33 @@ def _trace_body() -> None:
     if st.session_state.ui_error:
         st.error(st.session_state.ui_error, icon="⛔")
 
-    render_trace(_events(), run_complete=bool(st.session_state.ui_run_complete))
+    render_trace(
+        _events(),
+        run_complete=bool(st.session_state.ui_run_complete),
+        collapsible=collapsible,
+    )
 
     if not was_complete and st.session_state.ui_run_complete:
         st.rerun(scope="app")
 
 
-def _render_trace_pane(config: UiConfig) -> None:
+def _render_trace_pane(config: UiConfig, *, collapsible: bool = False) -> None:
     if st.session_state.ui_run_id is None:
-        st.subheader("Agent trace")
         st.caption(
-            "Every step, tool call and model call this run makes will appear here, with its "
+            "Every step, tool call and model call this run makes will appear below, with its "
             "cost and its reasoning. Answer the questionnaire to start a run."
         )
         return
     interval = None if st.session_state.ui_run_complete else config.poll_interval_s
-    fragment = st.fragment(run_every=interval)(_trace_body)
+
+    def _body() -> None:
+        _trace_body(collapsible=collapsible)
+
+    # The expander is created *inside* the fragment, not around it. Its label carries the live
+    # event count and spend, and a label rendered outside would only refresh on an app-scoped
+    # rerun - so during the run it would sit at whatever the figures were when the page last
+    # reloaded, which is the one moment those numbers are worth showing.
+    fragment = st.fragment(run_every=interval)(_body)
     fragment()
 
 
@@ -269,7 +297,7 @@ def _render_picks_pane() -> None:
     if result is not None:
         render_picks_pane(result)
         return
-    st.subheader("Where to eat")
+    st.markdown(pane_heading("Where to eat"), unsafe_allow_html=True)
     if st.session_state.ui_run_id is None:
         st.caption("No run yet.")
     elif st.session_state.ui_error:
@@ -306,11 +334,16 @@ def main() -> None:
         with st.expander("The answers this run was given", expanded=False):
             st.json(cast(PlanRequest, shown_request).model_dump(mode="json"))
 
-    trace_col, picks_col = st.columns([5, 6], gap="large")
-    with trace_col:
-        _render_trace_pane(CONFIG)
-    with picks_col:
+    if st.session_state.ui_layout == LAYOUT_SIDE_BY_SIDE:
+        trace_col, picks_col = st.columns([5, 6], gap="large")
+        with trace_col:
+            _render_trace_pane(CONFIG)
+        with picks_col:
+            _render_picks_pane()
+    else:
         _render_picks_pane()
+        st.divider()
+        _render_trace_pane(CONFIG, collapsible=True)
 
 
 main()

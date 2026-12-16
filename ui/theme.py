@@ -37,12 +37,38 @@ from dinewise.schemas import EventKind
 
 __all__ = [
     "ACCENT",
+    "LAYOUTS",
+    "LAYOUT_RESULTS_FIRST",
+    "LAYOUT_SIDE_BY_SIDE",
     "event_row_html",
     "inject_theme",
     "link_html",
     "pane_heading",
     "short_url",
 ]
+
+LAYOUT_RESULTS_FIRST: Final = "Results first"
+LAYOUT_SIDE_BY_SIDE: Final = "Side by side"
+LAYOUTS: Final = (LAYOUT_RESULTS_FIRST, LAYOUT_SIDE_BY_SIDE)
+"""Two arrangements of the same two panes, and the default is deliberate.
+
+The brief requires the trace to appear *alongside* the final picks, and side-by-side is the
+literal reading of that - it is why the two-column layout was built first and why it is still
+one click away. What it is not is comfortable: three picks with their constraint matrices,
+evidence and unverified panel make the right column far taller than a screen, so the answer and
+the trace both end up read by scrolling past each other.
+
+So the default puts the answer first at full width and folds the trace beneath it, with its
+event count, spend and token total in the expander's own label. "Alongside" in the sense that
+matters - on the same screen, not behind a tab, never more than one click from the reasoning
+behind any claim - is preserved either way, and `CHOICES.md` says so in those words.
+
+These live here rather than in `app.py` because `app.py` runs `main()` at import: a test or a
+tool that imports a name from it executes the whole page outside a Streamlit script context,
+which leaves Streamlit's global element state dirty for whatever runs next. Anything that both
+the page and its tests need therefore belongs in a module that is only ever imported.
+"""
+
 
 #: The left rail colour per event kind. Carried alongside the badge *text*, never instead of
 #: it: a reader with any form of colour blindness loses nothing here.

@@ -361,8 +361,31 @@ def render_trace(
     *,
     run_complete: bool,
     height: int = 620,
+    collapsible: bool = False,
 ) -> None:
-    """Draw the whole pane: running totals, then the chronological timeline."""
+    """Draw the whole pane: running totals, then the chronological timeline.
+
+    `collapsible` puts the whole thing inside an expander, for the stacked layout where the
+    answer comes first. The brief requires the trace to sit *alongside* the picks rather than
+    behind a tab, so two things are deliberate about how it collapses. The headline figures move
+    into the **label**, which stays on screen whatever the expander is doing - a run's event
+    count, spend and token total are never hidden. And it is open while the run is in flight and
+    folds only once the answer has arrived, because watching the agent work is the part of this
+    that is a feature rather than a log.
+    """
+    cost = running_cost(events)
+    if collapsible:
+        summary = " · ".join(
+            (
+                f"{len(events)} event(s)",
+                f"${cost.total_usd:.4f}",
+                f"{cost.total_tokens_in + cost.total_tokens_out:,} tokens",
+            )
+        )
+        with st.expander(f"Agent trace — {summary}", expanded=not run_complete):
+            _render_trace_body(events, cost, run_complete=run_complete, height=height)
+        return
+
     st.markdown(
         pane_heading(
             "Agent trace",
@@ -370,8 +393,6 @@ def render_trace(
         ),
         unsafe_allow_html=True,
     )
-
-    cost = running_cost(events)
     col_events, col_cost, col_tokens = st.columns(3)
     col_events.metric("Events", len(events))
     col_cost.metric("Cost so far", f"${cost.total_usd:.4f}")
@@ -380,7 +401,17 @@ def render_trace(
         f"{cost.total_tokens_in + cost.total_tokens_out:,}",
         help=f"{cost.total_tokens_in:,} in / {cost.total_tokens_out:,} out",
     )
+    _render_trace_body(events, cost, run_complete=run_complete, height=height)
 
+
+def _render_trace_body(
+    events: Sequence[TraceEvent],
+    cost: CostSummary,
+    *,
+    run_complete: bool,
+    height: int,
+) -> None:
+    """The timeline itself. Shared by both layouts so neither can drift from the other."""
     if not events:
         st.caption("No events yet.")
         return
