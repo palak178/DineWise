@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import pathlib
 from typing import TYPE_CHECKING, Any
 from unittest import mock
@@ -100,6 +101,14 @@ class ScriptedSystem:
         if self.raises is not None:
             raise self.raises
         self.seen.append(deps.now)
+        # One event, because every real system records at least its own identity and the
+        # runner now writes the trace to disk. A fake that recorded nothing would let a
+        # "wrote the trace" assertion pass against an empty file.
+        deps.recorder.decision(
+            "system under test",
+            self.system_id,
+            "this run was produced by the scripted test system",
+        )
         state = PlanState(run_id="r", trace_id="t", request=request)
         return SystemRun(system_id=self.system_id, state=state, recorder=deps.recorder)
 
@@ -1019,3 +1028,45 @@ def test_the_unexercised_check_reports_the_fault_before_the_fixture(
     assert only_fixture is not None and "declared attack" in only_fixture
 
     assert _unexercised(case, HarnessProbe(fault_calls=1, fixture_fetches=1)) is None
+
+
+async def test_the_trace_is_written_next_to_the_answer(
+    cases: list[EvalCase], tmp_path: pathlib.Path
+) -> None:
+    """The brief's work loop is "read real traces", and until now a run wrote its grades and
+    its answers to disk and kept its reasoning only in Postgres. Every defect found in runs 5
+    and 6 was diagnosed from a trace, so the artifact that explains a result shipped nowhere.
+    """
+    case = _plain_case(cases)
+    trace_dir = tmp_path / "traces"
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        await run_one(case, ScriptedSystem(), session=FakeSession(), trace_dir=trace_dir)
+
+    path = trace_dir / f"{case.id}.jsonl"
+    assert path.exists(), "a run with a trace directory must write one file per case"
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line]
+    assert lines, "an empty trace file is indistinguishable from a run that recorded nothing"
+    for line in lines:
+        event = json.loads(line)
+        assert event["kind"], "every line must be one parseable event, not a pretty-printed blob"
+
+
+async def test_a_case_that_never_reached_its_fault_still_leaves_its_trace(
+    cases: list[EvalCase], tmp_path: pathlib.Path
+) -> None:
+    """The reachability guard returns before grading, and a case it stops is exactly the case
+    whose trace you need: the question "why did the run never get there" has no other source.
+    """
+    case = _plain_case(cases).model_copy(
+        update={
+            "fault": FaultInjection(
+                target="web_search", mode="timeout", expected_degradation="degraded"
+            )
+        }
+    )
+    trace_dir = tmp_path / "traces"
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        result = await run_one(case, ScriptedSystem(), session=FakeSession(), trace_dir=trace_dir)
+
+    assert result.errors, "this test needs the guard to have fired"
+    assert (trace_dir / f"{case.id}.jsonl").exists()

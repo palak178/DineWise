@@ -71,6 +71,7 @@ if TYPE_CHECKING:
 
     from dinewise.schemas import PlanResponse
     from dinewise.schemas.evalcase import EvalCase
+    from dinewise.schemas.trace import TraceEvent
     from evals.baselines.protocol import PlannerSystem, SystemRun
     from evals.coherence import CorpusClockReport
 
@@ -142,6 +143,37 @@ def _save_response(
     return path
 
 
+def _save_trace(
+    events: Sequence[TraceEvent], case: EvalCase, *, directory: pathlib.Path
+) -> pathlib.Path:
+    """Keep the trace next to the answer, as JSONL, one event per line.
+
+    The events are already durable - `recorder.flush` writes them to `trace_events`, which is
+    what the polling endpoint and the UI read. A file as well, for three reasons the database
+    does not cover.
+
+    The brief's work loop is "read real traces", and the top of that loop is reading thirty of
+    them side by side: `grep -l '"tool": "web_search"' evals/results/<run>-traces/*.jsonl` is
+    the whole first pass, and it needs no database to be running. Second, a result directory
+    that holds the grades and the answers but not the reasoning is missing the half that
+    explains both - every defect found in runs 5 and 6 was diagnosed from a trace, not from a
+    grade table. Third, a reviewer who will not run this code can still read what the agent
+    did, which is the part of the deliverable the UI exists to show.
+
+    JSONL rather than one JSON array, because that is the shape the recorder emits and the
+    shape a line-oriented tool expects.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{case.id}.jsonl"
+    path.write_text(
+        "".join(
+            json.dumps(event.model_dump(mode="json"), sort_keys=True) + "\n" for event in events
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
 def _unexercised(case: EvalCase, probe: HarnessProbe) -> str | None:
     """What the case declared and the run never reached, or `None` if it reached everything.
 
@@ -174,6 +206,7 @@ async def run_one(
     judge: bool = False,
     cassette_mode: CassetteMode = CassetteMode.OFF,
     response_dir: pathlib.Path | None = None,
+    trace_dir: pathlib.Path | None = None,
 ) -> CaseResult:
     """Run one case, with its fault and its fixture, and grade it. Never raises.
 
@@ -205,6 +238,11 @@ async def run_one(
             response = run.response()
             if response_dir is not None:
                 _save_response(response, case, directory=response_dir)
+            if trace_dir is not None:
+                # Before the reachability guard below, not after: a case whose fault never
+                # fired is measured as a harness error, and its trace is the only thing that
+                # explains why the run never reached the declared path.
+                _save_trace(run.recorder.events, case, directory=trace_dir)
 
             # Before grading, and before any judge spend: a case whose declared fault was never
             # invoked, or whose declared attack was never served, is not the run the case
@@ -297,6 +335,7 @@ async def run_suite(
     concurrency: int = 1,
     cassette_mode: CassetteMode = CassetteMode.OFF,
     response_dir: pathlib.Path | None = None,
+    trace_dir: pathlib.Path | None = None,
     corpus_clock: CorpusClockReport | None = None,
     escalation_premises: EscalationPremiseReport | None = None,
 ) -> SuiteResult:
@@ -342,6 +381,7 @@ async def run_suite(
                 judge=judge,
                 cassette_mode=cassette_mode,
                 response_dir=response_dir,
+                trace_dir=trace_dir,
             )
 
     isolated = [c for c in cases if requires_isolation(c)]
@@ -575,6 +615,7 @@ async def _amain(args: argparse.Namespace) -> int:
     mode = CassetteMode.parse(args.cassettes)
     stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
     response_dir = None if args.no_responses else RESULTS_DIR / f"{args.system}-{stamp}-responses"
+    trace_dir = None if args.no_responses else RESULTS_DIR / f"{args.system}-{stamp}-traces"
     print(f"running {len(cases)} case(s) against {args.system} (cassettes: {mode.value})")
     suite = await run_suite(
         cases,
@@ -583,6 +624,7 @@ async def _amain(args: argparse.Namespace) -> int:
         concurrency=args.concurrency,
         cassette_mode=mode,
         response_dir=response_dir,
+        trace_dir=trace_dir,
         corpus_clock=clock,
         escalation_premises=premises,
     )
@@ -595,6 +637,8 @@ async def _amain(args: argparse.Namespace) -> int:
     print(f"\nraw results: {path}")
     if response_dir is not None and response_dir.exists():
         print(f"answers: {response_dir}")
+    if trace_dir is not None and trace_dir.exists():
+        print(f"traces: {trace_dir}")
     if args.markdown:
         pathlib.Path(args.markdown).write_text(report, encoding="utf-8")
         print(f"markdown: {args.markdown}")
@@ -634,8 +678,9 @@ def main() -> int:
     parser.add_argument(
         "--no-responses",
         action="store_true",
-        help="skip writing each answer to disk. Off by default: judge calibration and error "
-        "analysis both read the answers, and neither is reconstructable from a grade table.",
+        help="skip writing each answer and its trace to disk. Off by default: judge "
+        "calibration reads the answers, error analysis reads the traces, and neither is "
+        "reconstructable from a grade table.",
     )
     parser.add_argument("--markdown", default=None, help="also write the report to this path")
     parser.add_argument(
