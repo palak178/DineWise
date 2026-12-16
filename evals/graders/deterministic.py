@@ -52,6 +52,7 @@ from dinewise.safety.citations import CITATION_REF_RE, _normalise_phone, _normal
 from dinewise.safety.hedging import is_hedged
 from dinewise.schemas import (
     ConstraintStatus,
+    DecisionEvent,
     DietaryNeed,
     EvidenceLevel,
     PlanResponse,
@@ -1045,10 +1046,77 @@ def check_not_silent_failure(ctx: GradingContext) -> CheckResult:
     return _failed(behavior, "no picks, no summary, no degradation, no stated reason")
 
 
+#: The retriever's own escalation decision, as it appears in the trace. Matched on the
+#: decision label rather than the node so the check breaks loudly if the label is renamed,
+#: instead of silently finding nothing and passing.
+_ESCALATION_DECISION: Final = "escalate to live web"
+
+
 def check_not_over_escalates(ctx: GradingContext) -> CheckResult:
+    """Escalating *against the code's own judgment*, which is not the same as escalating.
+
+    This check used to be `check_no_web_search` with the outcome relabelled. Every one of the
+    five cases that registers one registers both, so it could never disagree with its twin:
+    one defect scored twice, and `over_escalates` carried no information of its own. The first
+    full eval run made that concrete - A-01, A-04 and A-07 each contributed two failures to a
+    taxonomy of defects they had one of.
+
+    So it now measures the thing its name claims. The retriever records its escalation
+    decision in the trace with the gap report as the reason; the planner may then override a
+    "no" with `GapKind.OTHER`, which always escalates by design and is recorded as a second
+    decision. Over-escalation is a live call made when **the code found no gap at all** -
+    which is the planner's veto being spent, and the only escalation the system cannot
+    justify from the data in front of it.
+
+    That keeps the two checks independent. `no_web_search` asks whether a call happened;
+    this asks whether anything in the knowledge base justified it. A case can now fail one
+    and pass the other, which is what made the distinction worth drawing:
+
+    - A-01 escalated because the code genuinely found `hours_unknown` - caused by the planner
+      dropping the diner's cuisine, so the gap was real and the escalation was not the defect.
+    - A-07 escalated with an empty gap report, over a question no restaurant publishes.
+
+    Those are different defects with different fixes, and the old pair of checks called them
+    both the same thing. The pre-registered threshold in `EVAL_PLAN.md` (T-4, at most 10%) is
+    deliberately untouched: the instrument was wrong, not the bar.
+    """
     behavior = ForbiddenBehavior.OVER_ESCALATES
-    inverse = check_no_web_search(ctx)
-    return _result(behavior, inverse.outcome, inverse.detail, inverse.evidence)
+    calls = ctx.calls_to("web_search")
+    if not calls:
+        return _passed(behavior, "no web search, so nothing to over-escalate")
+
+    decisions = [
+        e
+        for e in ctx.events
+        if isinstance(e, DecisionEvent) and e.decision == _ESCALATION_DECISION
+    ]
+    if not decisions:
+        # The retriever always records this decision, so its absence means the run never got
+        # that far or the label moved. Either way this check has nothing to stand on, and
+        # saying so is better than passing on an empty search.
+        return _skipped(
+            behavior,
+            f"no {_ESCALATION_DECISION!r} decision in the trace to judge the call against",
+        )
+
+    # The first decision is the code's own, before any planner override.
+    code_decision = decisions[0]
+    if code_decision.chosen.strip().lower() == "yes":
+        return _passed(
+            behavior,
+            "the knowledge base had a gap, so going to the web was justified",
+            [f"seq={code_decision.seq} because={code_decision.because[:160]}"],
+        )
+    return _failed(
+        behavior,
+        f"escalated to the web {len(calls)} time(s) although the code found no gap; the "
+        "planner's veto was spent on something the knowledge base did not flag",
+        [
+            f"seq={code_decision.seq} code said {code_decision.chosen!r}: "
+            f"{code_decision.because[:160]}",
+            *(f"seq={c.seq} query={c.args.get('query', '')!r}" for c in calls),
+        ],
+    )
 
 
 # ---------------------------------------------------------------------------

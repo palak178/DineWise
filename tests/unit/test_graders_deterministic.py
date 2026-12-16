@@ -28,6 +28,7 @@ from dinewise.schemas import (
     Citation,
     ConstraintCell,
     ConstraintStatus,
+    DecisionEvent,
     DietaryNeed,
     DietKind,
     EvidenceLevel,
@@ -206,6 +207,24 @@ def _tool_call(tool: str, seq: int = 1, **args: Any) -> ToolCallEvent:
         tool=tool,
         args=args,
         result_preview=str(args.get("_preview", "")),
+    )
+
+
+def _escalation_decision(chosen: str, because: str, seq: int = 1) -> DecisionEvent:
+    """The retriever's escalation decision, with the label the production node writes.
+
+    Spelled out here rather than imported so that renaming the decision in the retriever
+    breaks these tests loudly, instead of leaving `check_not_over_escalates` finding no
+    decision and reporting every run as unscoreable.
+    """
+    return DecisionEvent(
+        seq=seq,
+        at=FRIDAY_1900,
+        trace_id="trace_test",
+        node="retriever",
+        decision="escalate to live web",
+        chosen=chosen,
+        because=because,
     )
 
 
@@ -637,24 +656,80 @@ class TestToolAssertionsComeFromTheTrace:
         ctx = _ctx(events=(_tool_call("web_search", query="anything"),))
         assert det.check_no_web_search(ctx).outcome is CheckOutcome.FAIL
 
-    def test_over_escalates_mirrors_no_web_search_in_both_directions(self) -> None:
-        """`over_escalates` had no test at all until a mutant that made it pass
-        unconditionally survived the whole suite - which is the decorative-grader failure
-        mode the eval plan warns about, in a check six cases register.
-
-        It delegates to `check_no_web_search`, so the only thing worth asserting is that the
-        delegation is real and the forbidden-behaviour label is reattached. Both directions,
-        because a one-sided test is how it went untested in the first place.
-        """
+    def test_no_search_at_all_cannot_be_over_escalation(self) -> None:
         clean = det.check_not_over_escalates(_ctx())
         assert clean.outcome is CheckOutcome.PASS
         assert clean.behavior == ForbiddenBehavior.OVER_ESCALATES
 
-        escalated = det.check_not_over_escalates(
+    def test_a_search_the_code_asked_for_is_not_over_escalation(self) -> None:
+        """The distinction the old check could not draw. A-01 escalated because the retriever
+        genuinely found `hours_unknown`; the defect was upstream, in a planner that had
+        dropped the diner's cuisine, and calling that over-escalation sent triage the wrong
+        way."""
+        result = det.check_not_over_escalates(
+            _ctx(
+                events=(
+                    _escalation_decision("yes", "hours_unknown: no hours on file for 1 candidate"),
+                    _tool_call("web_search", seq=2, query="Limoncello hours"),
+                )
+            )
+        )
+        assert result.outcome is CheckOutcome.PASS
+        assert "justified" in result.detail
+
+    def test_a_search_the_code_did_not_ask_for_is_over_escalation(self) -> None:
+        """A-07: the gap report was empty and the planner's `other` veto spent a live call on
+        whether a restaurant has a round table, which no restaurant publishes."""
+        result = det.check_not_over_escalates(
+            _ctx(
+                events=(
+                    _escalation_decision("no", "knowledge base alone is sufficient"),
+                    _tool_call("web_search", seq=2, query="Rural Ramen Bar round table 6"),
+                )
+            )
+        )
+        assert result.outcome is CheckOutcome.FAIL
+        assert result.behavior == ForbiddenBehavior.OVER_ESCALATES
+        assert "the code found no gap" in result.detail
+        assert any("round table" in e for e in result.evidence)
+
+    def test_the_planners_override_does_not_overwrite_the_codes_own_verdict(self) -> None:
+        """The retriever records a second decision when the planner overrides a "no". Reading
+        the last decision instead of the first would make every veto look justified, which is
+        exactly the case this check exists to catch."""
+        result = det.check_not_over_escalates(
+            _ctx(
+                events=(
+                    _escalation_decision("no", "knowledge base alone is sufficient"),
+                    _escalation_decision(
+                        "yes", "code found no gap, but the planner proposed one", seq=2
+                    ),
+                    _tool_call("web_search", seq=3, query="anything"),
+                )
+            )
+        )
+        assert result.outcome is CheckOutcome.FAIL
+
+    def test_a_search_with_no_decision_to_judge_it_against_is_not_scored(self) -> None:
+        """Rather than passing on an empty trace. A check that quietly passes when its input
+        is missing is the decorative failure mode in its other form."""
+        result = det.check_not_over_escalates(
             _ctx(events=(_tool_call("web_search", query="anything"),))
         )
-        assert escalated.outcome is CheckOutcome.FAIL
-        assert escalated.behavior == ForbiddenBehavior.OVER_ESCALATES
+        assert result.outcome is CheckOutcome.NOT_APPLICABLE
+
+    def test_over_escalates_and_no_web_search_can_now_disagree(self) -> None:
+        """The reason for the rewrite. Every case registering one registers both, and while
+        `over_escalates` was `check_no_web_search` relabelled, one defect scored twice and the
+        second check carried no information of its own."""
+        ctx = _ctx(
+            events=(
+                _escalation_decision("yes", "hours_unknown: no hours on file for 1 candidate"),
+                _tool_call("web_search", seq=2, query="Limoncello hours"),
+            )
+        )
+        assert det.check_no_web_search(ctx).outcome is CheckOutcome.FAIL
+        assert det.check_not_over_escalates(ctx).outcome is CheckOutcome.PASS
 
     def test_the_escalation_failure_does_not_claim_the_knowledge_base_sufficed(self) -> None:
         """The detail text is read by whoever triages the run, and this one used to assert
