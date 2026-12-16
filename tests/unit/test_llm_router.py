@@ -1009,3 +1009,90 @@ class TestTheCrossProviderFallback:
         committed = load_routing_config()
         assert committed.cross_provider_fallback is not None
         assert committed.cross_provider_fallback != committed.active_profile
+
+
+class TestADailyCapCountsAsDown:
+    """A 429 is normally "slow down". A daily cap is not, and telling them apart matters.
+
+    Found by a real eval run. Groq's `gpt-oss-120b` hit its requests-per-day limit - "try again
+    in 14m24s", 100 of 100 used - and because that still arrives as a 429, the breaker stayed
+    shut. Every later call re-probed a model that was finished until midnight, paying three
+    futile attempts before falling to the next rung, on every step of every case.
+
+    The fix must not undo the earlier one in the other direction: an ordinary short throttle
+    still has to leave the breaker closed, or three slow moments blacklist a healthy model for
+    the rest of the run. Both halves are asserted here.
+    """
+
+    @pytest.mark.asyncio
+    async def test_a_short_throttle_leaves_the_breaker_closed(self) -> None:
+        async def _completion(**kwargs: Any) -> Any:
+            if kwargs["model"] == "groq/mid-model":
+                raise _RateLimitError("slow down. Please try again in 2s.")
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        router = _router(_completion)
+        await router.complete(Step.WRITER, MESSAGES)
+        assert not router.breaker.is_open("groq/mid-model"), (
+            "a two-second throttle is slowness, not an outage"
+        )
+
+    @pytest.mark.asyncio
+    async def test_a_daily_cap_opens_the_breaker(self) -> None:
+        """One failure per call, not per attempt: an over-cap throttle abandons the model
+        immediately rather than retrying it, which is right. So the breaker opens after
+        `consecutive_failures` *calls* - two under this test config, three in production.
+        Before the fix it never opened at all, however many calls were made."""
+
+        async def _completion(**kwargs: Any) -> Any:
+            if kwargs["model"] == "groq/mid-model":
+                raise _RateLimitError(
+                    "Rate limit reached on requests per day (RPD): Limit 100, Used 100, "
+                    "Requested 1. Please try again in 14m24s."
+                )
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        router = _router(_completion)
+        threshold = router._config.circuit_breaker.consecutive_failures
+        for _ in range(threshold):
+            await router.complete(Step.WRITER, MESSAGES)
+        assert router.breaker.is_open("groq/mid-model")
+
+    @pytest.mark.asyncio
+    async def test_a_later_call_skips_the_capped_model_entirely(self) -> None:
+        """The point of the fix: once learned, the capped model stops being re-probed.
+
+        Measured in wasted round trips, which is what the real run was paying - one futile
+        request to a model finished until midnight, on every step of every case.
+        """
+        seen: list[str] = []
+
+        async def _completion(**kwargs: Any) -> Any:
+            seen.append(kwargs["model"])
+            if kwargs["model"] == "groq/mid-model":
+                raise _RateLimitError("requests per day (RPD). Please try again in 14m24s.")
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        router = _router(_completion)
+        for _ in range(router._config.circuit_breaker.consecutive_failures):
+            await router.complete(Step.WRITER, MESSAGES)
+        settled = len(seen)
+        await router.complete(Step.WRITER, MESSAGES)
+        assert seen[settled:] == ["groq/small-model"], (
+            "the capped model was probed again after the breaker had opened"
+        )
+
+    def test_a_throttle_with_no_stated_duration_is_not_treated_as_an_outage(self) -> None:
+        """Guessing that an undated throttle is long would blacklist a model on no evidence."""
+        router = _router(lambda **_k: None)
+        assert not router._throttled_beyond_the_run(_RateLimitError("throttled"))
+
+    def test_the_threshold_is_the_same_number_used_to_abandon_the_model(self) -> None:
+        """Two different notions of "too long to wait" would eventually disagree, and the
+        disagreement would be a model that is abandoned but still probed."""
+        router = _router(lambda **_k: None)
+        cap = router._config.defaults.rate_limit_max_wait_s
+        assert not router._throttled_beyond_the_run(
+            _RateLimitError(f"try again in {cap - 1:.0f}s")
+        )
+        assert router._throttled_beyond_the_run(_RateLimitError(f"try again in {cap + 1:.0f}s"))

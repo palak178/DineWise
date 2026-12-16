@@ -4,7 +4,8 @@ PYTEST := .venv/bin/pytest
 SHELL := /bin/bash
 
 .PHONY: help install check lint type test test-unit test-all db-up db-down db-check db-migrate \
-        db-revision db-seed db-dump kb kb-stats kb-refresh eval eval-retrieval \
+        db-revision db-seed db-dump kb kb-stats kb-refresh kb-staleness kb-sample diagram \
+        eval eval-retrieval \
         eval-deterministic eval-regression judge-calibration judge-calibration-prepare check-llm smoke api ui fmt \
         docker-build docker-up docker-down eval-cases-validate eval-cases-validate-strict
 
@@ -93,8 +94,14 @@ kb:  ## Rebuild the knowledge base from source (Overpass + first-party sites)
 kb-stats:  ## Print honest coverage: per-neighborhood counts and per-field fill rates
 	$(PY) -m dinewise.kb.stats
 
-kb-refresh:  ## Re-crawl only fields whose per-field TTL has expired
+kb-staleness:  ## Report which stored fields have aged past their per-field TTL (no requests)
 	$(PY) -m dinewise.kb.refresh
+
+kb-refresh:  ## Re-crawl only the restaurants whose fields have expired. Makes real requests.
+	$(PY) -m dinewise.kb.refresh --no-dry-run
+
+diagram:  ## Print the agent graph as Mermaid, generated from the code
+	@$(PY) -c "from dinewise.agents.orchestrator import graph_mermaid; print(graph_mermaid())"
 
 kb-sample:  ## Export the deliverable KB sample (strips non-redistributable values)
 	$(PY) -m dinewise.kb.export_sample

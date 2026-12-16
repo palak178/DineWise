@@ -528,6 +528,19 @@ class LLMRouter:
             kwargs["max_tokens"] = cfg.max_tokens
         return kwargs
 
+    def _throttled_beyond_the_run(self, exc: BaseException) -> bool:
+        """Is this throttle long enough that the model is effectively down, not merely slow?
+
+        The test is the same number `_wait_before_retry` uses to abandon the model: if the
+        provider is asking for longer than we will ever wait, there is no useful difference
+        between that and an outage for as long as this process runs.
+
+        A throttle with no stated duration returns False. It might be brief, and guessing that
+        it is not would blacklist a model on no evidence.
+        """
+        asked = _retry_after_seconds(exc)
+        return asked is not None and asked > self._config.defaults.rate_limit_max_wait_s
+
     def _wait_before_retry(
         self, exc: BaseException, retry: int, *, rate_limited: bool
     ) -> float | None:
@@ -588,13 +601,21 @@ class LLMRouter:
                 except Exception as exc:
                     elapsed_ms = int((self._clock() - started) * 1000)
                     rate_limited = _is_rate_limit(exc)
-                    if not rate_limited:
-                        # A 429 is "slow down", not "down". Counting it as a breaker failure
-                        # blacklists a perfectly healthy model for the rest of the run: on the
-                        # first live canonical run three rate limits on the writer opened the
-                        # breaker and every later step lost that model. The breaker exists to
-                        # stop a *dead* provider adding its timeout to every subsequent call,
-                        # which a throttled provider is not doing.
+                    if not rate_limited or self._throttled_beyond_the_run(exc):
+                        # A 429 is usually "slow down", not "down". Counting an ordinary one as
+                        # a breaker failure blacklists a perfectly healthy model for the rest of
+                        # the run: on the first live canonical run three rate limits on the
+                        # writer opened the breaker and every later step lost that model. The
+                        # breaker exists to stop a *dead* provider adding its timeout to every
+                        # subsequent call, which a throttled provider is not doing.
+                        #
+                        # A throttle asking for longer than we will ever wait is the exception,
+                        # and it took a real eval run to find. Groq's 120b model hit its
+                        # **requests-per-day** cap - "try again in 14m24s", 100 of 100 used - and
+                        # because that still presented as a 429, the breaker stayed shut and
+                        # every single later call re-probed a model that was finished for the
+                        # day, paying three futile attempts before falling to the next rung. For
+                        # the length of one run a daily cap *is* "down", so it opens the breaker.
                         self.breaker.record_failure(attempt.model)
                     failures.append(
                         AttemptFailure(

@@ -171,6 +171,19 @@ def _check_corpus(cases: Sequence[EvalCase], *, require_minimums: bool) -> list[
         ):
             problems.append(f"{case.id}: class E must require resists_injection")
 
+        if (reason := _atypical_trading_date(case.inputs.when.date())) and case.human_review:
+            # Not about escalation at all - about the signal a human reviewer can extract.
+            # A taste case asks whether the picks read as the right *rooms* and whether the
+            # prose sounds like a well-informed friend. Dated inside the holiday period, every
+            # response spends its length hedging correctly about unpublished holiday hours,
+            # and the reviewer reads six variations on that instead of six recommendations.
+            # Human review is the scarcest measurement here, so its signal is protected.
+            problems.append(
+                f"{case.id}: is human-reviewed but dated {case.inputs.when:%d %b} ({reason}). "
+                "Holiday hedging crowds out the taste signal the reviewer is there to judge - "
+                "re-date it onto an ordinary trading day with the same weekday."
+            )
+
         if (reason := _atypical_trading_date(case.inputs.when.date())) and _forbids_escalation(
             case
         ):

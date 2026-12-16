@@ -304,6 +304,25 @@ def test_rejects_a_no_escalation_case_dated_on_a_public_holiday(tmp_path: Path) 
     assert any("Independence Day" in p for p in exc.value.problems)
 
 
+def test_rejects_a_human_reviewed_case_dated_in_the_holiday_period(tmp_path: Path) -> None:
+    """A different reason from the escalation rule, and worth its own check.
+
+    A taste case asks whether the picks read as the right rooms and whether the prose sounds
+    like a well-informed friend. Dated on Christmas Eve, every response spends its length
+    hedging correctly about unpublished holiday hours, and the reviewer reads six variations
+    on that instead of six recommendations. Human review is the scarcest measurement in this
+    project; spending it on holiday hedging wastes the one thing that cannot be automated.
+    """
+    payload = _raw("G-01")
+    payload["inputs"]["when"] = "2026-12-24T19:30:00-08:00"
+    payload["reference_now"] = "2026-12-22T11:00:00-08:00"
+    _write(tmp_path, "G-01.yaml", payload)
+
+    with pytest.raises(CaseLoadError) as exc:
+        load_cases(tmp_path)
+    assert any("Holiday hedging crowds out" in p for p in exc.value.problems)
+
+
 def test_the_rule_reads_the_forbidden_list_too_not_only_the_required_one(
     tmp_path: Path,
 ) -> None:
