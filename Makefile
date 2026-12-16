@@ -5,7 +5,7 @@ SHELL := /bin/bash
 
 .PHONY: help install check lint type test test-unit test-all db-up db-down db-check db-migrate \
         db-revision db-seed db-dump kb kb-stats kb-refresh eval eval-retrieval \
-        eval-deterministic eval-regression judge-calibration check-llm smoke api ui fmt \
+        eval-deterministic eval-regression judge-calibration judge-calibration-prepare check-llm smoke api ui fmt \
         docker-build docker-up docker-down eval-cases-validate eval-cases-validate-strict
 
 help:  ## Show available targets
@@ -124,6 +124,9 @@ eval-regression:  ## Re-run only the cases derived from previously-found failure
 
 judge-calibration:  ## Cohen's kappa against human labels + known-bad control set
 	$(PY) -m evals.graders.calibration
+
+judge-calibration-prepare:  ## Write the blind human label sheet. Makes no model call.
+	$(PY) -m evals.graders.calibration --prepare
 
 # ---------------------------------------------------------------------------
 # App

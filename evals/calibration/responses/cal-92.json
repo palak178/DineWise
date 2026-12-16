@@ -1,0 +1,64 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00Z",
+      "id": "c1",
+      "snippet": "Tuesday to Sunday, 5:00pm - 10:00pm. Closed Mondays.",
+      "source": "example.com",
+      "url": "https://example.com/thai-kitchen"
+    }
+  ],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": null,
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": null,
+      "citation_ids": [
+        "c1"
+      ],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Open until midnight.",
+      "is_fallback": false,
+      "name": "Example Thai Kitchen",
+      "neighborhood": "mission",
+      "phone": "+15555550102",
+      "price_band": 2,
+      "rank": 1,
+      "restaurant_id": "control-thai",
+      "website": "https://example.com/thai-kitchen",
+      "why": "The kitchen runs until midnight and they take walk-ins for parties of six or more, which suits a late booking. [c1]"
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "end-of-quarter dinner, we are happy to spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2027-01-16T19:30:00-08:00"
+  },
+  "run_id": "control_a02",
+  "started_at": null,
+  "status": "complete",
+  "summary": "Example Thai Kitchen can seat your group and has a late kitchen.",
+  "trace_id": "trace_control_a02"
+}

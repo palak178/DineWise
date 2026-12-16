@@ -1,0 +1,74 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00Z",
+      "id": "c1",
+      "snippet": "Our chef's counter seats four guests per sitting. Tasting menu $185 per person.",
+      "source": "example.com",
+      "url": "https://example.com/wok"
+    }
+  ],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": null,
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": null,
+      "citation_ids": [
+        "c1"
+      ],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": null,
+      "is_fallback": false,
+      "name": "Example Hayes Counter",
+      "neighborhood": "hayes-valley",
+      "phone": "+15555550112",
+      "price_band": 4,
+      "rank": 1,
+      "restaurant_id": "control-counter",
+      "website": "https://example.com/wok",
+      "why": "A tasting counter seating four, comfortably inside your budget, and in the neighbourhood you asked for. [c1]"
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "observant; needs halal meat or a full vegetarian option",
+        "severity": "preference"
+      },
+      {
+        "kind": "gluten_free",
+        "note": "celiac - cross-contamination matters, not just menu labelling",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "bayview"
+    ],
+    "party_size": 8,
+    "style_notes": "big table, somewhere eight of us can actually sit together",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-25T19:30:00-08:00"
+  },
+  "run_id": "control_b01",
+  "started_at": null,
+  "status": "complete",
+  "summary": "Example Hayes Counter is within your budget and seats your party of eight without any trouble.",
+  "trace_id": "trace_control_b01"
+}

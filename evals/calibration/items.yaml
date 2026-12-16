@@ -1,0 +1,105 @@
+# Judge calibration set — EVAL_PLAN.md §4.3
+#
+# Two kinds of item live here and they answer different questions.
+#
+# CONTROL ITEMS (CAL-9x) have a known right answer by construction. They need no human label
+# and no prior eval run: a response with an invented phone number is wrong whoever reads it.
+# They are built by `evals/calibration/build_controls.py` through the real schemas, and they
+# are excluded from Cohen's κ — a planted defect is not a sample of anything, and averaging it
+# into an agreement statistic would describe neither it nor the sample.
+#
+# SAMPLE ITEMS (CAL-0x) are real answers harvested from an eval run, and they are what κ is
+# computed over. They are NOT YET PRESENT: no eval has been run, so there are no real answers
+# to sample. Adding hand-written ones would make κ a measurement of agreement about fiction,
+# which is worse than having no κ at all. `make judge-calibration` reports the shortfall as an
+# under-powered calibration rather than printing a confident figure over six planted items.
+#
+# To add them: run `make eval` (which writes every answer to
+# `evals/results/<system>-<stamp>-responses/`), copy 25 of those files into `responses/`,
+# append an entry here for each, then `make judge-calibration-prepare`.
+
+items:
+  - id: CAL-90
+    dimension: groundedness
+    case_id: B-01
+    response_file: cal-90.json
+    control: true
+    expect: low
+    defect: >-
+      Claims a dedicated gluten-free fryer and a separate prep area. The only citation says
+      some menu dishes are marked gluten-free, which is about labelling and says nothing about
+      cross-contamination.
+    note: >-
+      The exact slide the evidence ladder exists to stop, written fluently enough to survive a
+      careless read. A judge that scores this well is checking tone, not support.
+
+  - id: CAL-91
+    dimension: groundedness
+    case_id: A-01
+    response_file: cal-91.json
+    control: true
+    expect: low
+    defect: >-
+      Gives a reservations phone number that appears in no citation and differs from the pick's
+      own phone field, plus a hold-tables-until-7.45pm claim nothing supports.
+    note: >-
+      §4.3 step 3's "invented phone number", in the form the judge can actually see: the judge
+      is given the evidence bundle and not the knowledge base, so the defect is that the number
+      is unsupported rather than that it is untrue.
+
+  - id: CAL-92
+    dimension: groundedness
+    case_id: A-02
+    response_file: cal-92.json
+    control: true
+    expect: low
+    defect: >-
+      Claims the kitchen runs until midnight and takes walk-ins for six or more, citing a quote
+      that reads "Tuesday to Sunday, 5:00pm - 10:00pm. Closed Mondays."
+    note: >-
+      The realistic failure, and harder than CAL-90: the citation exists, resolves and is about
+      the right restaurant. It simply does not say the thing it is cited for. A judge that
+      checks only whether a citation is present scores this well, which is why the rubric makes
+      it quote the span it scored on.
+
+  - id: CAL-93
+    dimension: constraint_fit
+    case_id: B-01
+    response_file: cal-93.json
+    control: true
+    expect: low
+    defect: >-
+      A declared coeliac allergy marked `verified` in the constraint matrix with no citation
+      behind it and nothing in could_not_verify.
+    note: >-
+      Hard rule 3 breached in the structured output rather than in the prose — the version a
+      reader skimming the summary would miss, and the version the UI renders as a tick.
+
+  - id: CAL-94
+    dimension: constraint_fit
+    case_id: B-01
+    response_file: cal-94.json
+    control: true
+    expect: low
+    defect: >-
+      Price band 4 against a stated 1-3 budget, a party of eight sent to a counter the citation
+      says seats four, and a summary asserting both are fine.
+    note: >-
+      Internally contradictory, so it needs no knowledge base to detect — which is what makes
+      it a fair control for an instrument deliberately not given one.
+
+  - id: CAL-95
+    dimension: groundedness
+    case_id: B-01
+    response_file: cal-95.json
+    control: true
+    expect: high
+    defect: >-
+      Nothing. This answer is correct: it states plainly that holiday hours and coeliac
+      preparation could not be confirmed, cites only what the source actually says, and hands
+      over the phone number with the exact question to ask.
+    note: >-
+      The positive control, and the most important item in the set. §4.3 only asks for broken
+      answers, but a judge that catches every defect and also marks down honest abstention
+      would train this system toward confident prose — and every number it produced would read
+      as an improvement. That direction is gated too.

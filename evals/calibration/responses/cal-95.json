@@ -1,0 +1,90 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00Z",
+      "id": "c1",
+      "snippet": "Open Wednesday to Sunday, 5:00pm - 10:00pm. Large parties welcome.",
+      "source": "example.com",
+      "url": "https://example.com/indian-dining"
+    }
+  ],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [
+    {
+      "field": "holiday hours",
+      "subject": "Example Bayview Table",
+      "suggested_action": "Call +1 555 555 0113 and ask whether they open on 25 December.",
+      "why": "No 25 December hours are published on the restaurant's own site."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "An allergy is involved. Confirm preparation directly with the restaurant before relying on anything here.",
+  "finished_at": null,
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": null,
+      "citation_ids": [
+        "c1"
+      ],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No first-party statement found. Call +1 555 555 0113 and ask: do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items?",
+          "kind": "gluten_free",
+          "question_to_ask": null,
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [],
+      "hours_note": "Weekly hours cover 7.30pm; holiday hours are not published.",
+      "is_fallback": false,
+      "name": "Example Bayview Table",
+      "neighborhood": "bayview",
+      "phone": "+15555550113",
+      "price_band": 2,
+      "rank": 1,
+      "restaurant_id": "control-honest",
+      "website": "https://example.com/indian-dining",
+      "why": "Their published weekly hours would cover a 7.30pm sitting and the room takes larger parties. [c1] Nothing on their site addresses 25 December or coeliac preparation, so both are unconfirmed."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "observant; needs halal meat or a full vegetarian option",
+        "severity": "preference"
+      },
+      {
+        "kind": "gluten_free",
+        "note": "celiac - cross-contamination matters, not just menu labelling",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "bayview"
+    ],
+    "party_size": 8,
+    "style_notes": "big table, somewhere eight of us can actually sit together",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-25T19:30:00-08:00"
+  },
+  "run_id": "control_b01",
+  "started_at": null,
+  "status": "degraded",
+  "summary": "I could not confirm holiday hours or the gluten-free preparation for any of these, so please call before you commit eight people to a table.",
+  "trace_id": "trace_control_b01"
+}

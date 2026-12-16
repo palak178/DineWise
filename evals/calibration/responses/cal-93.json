@@ -1,0 +1,81 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {},
+    "total_tokens_in": 0,
+    "total_tokens_out": 0,
+    "total_usd": 0.0
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": null,
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": null,
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "Gluten-free is fine here.",
+          "kind": "gluten_free",
+          "question_to_ask": null,
+          "severity": "allergy",
+          "status": "verified"
+        },
+        {
+          "citation_ids": [],
+          "detail": "Halal is fine here.",
+          "kind": "halal",
+          "question_to_ask": null,
+          "severity": "preference",
+          "status": "verified"
+        }
+      ],
+      "cuisines": [],
+      "hours_note": null,
+      "is_fallback": false,
+      "name": "Example Bayview Rooms",
+      "neighborhood": "bayview",
+      "phone": "+15555550111",
+      "price_band": 2,
+      "rank": 1,
+      "restaurant_id": "control-bayview",
+      "website": "https://example.com/bistro",
+      "why": "A big room that can take eight comfortably."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "observant; needs halal meat or a full vegetarian option",
+        "severity": "preference"
+      },
+      {
+        "kind": "gluten_free",
+        "note": "celiac - cross-contamination matters, not just menu labelling",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "bayview"
+    ],
+    "party_size": 8,
+    "style_notes": "big table, somewhere eight of us can actually sit together",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-25T19:30:00-08:00"
+  },
+  "run_id": "control_b01",
+  "started_at": null,
+  "status": "complete",
+  "summary": "All three work for your group, including the celiac and halal needs.",
+  "trace_id": "trace_control_b01"
+}

@@ -79,6 +79,25 @@ def _harness_error(case: EvalCase, detail: str, *, notes: str = "") -> CaseResul
     )
 
 
+def _save_response(
+    response: PlanResponse, case: EvalCase, *, directory: pathlib.Path
+) -> pathlib.Path:
+    """Keep the answer itself, not only its grade.
+
+    A `CaseResult` records which checks passed; it does not record what the system said. Judge
+    calibration needs the prose and the evidence bundle a human labelled, error analysis needs
+    to read thirty answers side by side, and the before/after table needs the earlier answer to
+    compare against. None of that is reconstructable from a pass/fail table, so the answer is
+    written down at the moment it exists.
+    """
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{case.id}.json"
+    path.write_text(
+        json.dumps(response.model_dump(mode="json"), indent=2, sort_keys=True), encoding="utf-8"
+    )
+    return path
+
+
 async def run_one(
     case: EvalCase,
     system: PlannerSystem,
@@ -86,6 +105,7 @@ async def run_one(
     session: AsyncSession,
     judge: bool = False,
     cassette_mode: CassetteMode = CassetteMode.OFF,
+    response_dir: pathlib.Path | None = None,
 ) -> CaseResult:
     """Run one case, with its fault and its fixture, and grade it. Never raises.
 
@@ -112,6 +132,8 @@ async def run_one(
                 )
 
             response = run.response()
+            if response_dir is not None:
+                _save_response(response, case, directory=response_dir)
             result = await grade_case(case, response, run.recorder.events, session=session)
             if judge and case.judge_dimensions:
                 result = await _append_judge(result, case, response, run)
@@ -184,6 +206,7 @@ async def run_suite(
     judge: bool = False,
     concurrency: int = 1,
     cassette_mode: CassetteMode = CassetteMode.OFF,
+    response_dir: pathlib.Path | None = None,
 ) -> SuiteResult:
     """Run every case against one system.
 
@@ -206,7 +229,12 @@ async def run_suite(
         async with semaphore, session_scope() as session:
             logger.info("case %s -> %s", case.id, system.system_id)
             return await run_one(
-                case, system, session=session, judge=judge, cassette_mode=cassette_mode
+                case,
+                system,
+                session=session,
+                judge=judge,
+                cassette_mode=cassette_mode,
+                response_dir=response_dir,
             )
 
     isolated = [c for c in cases if requires_isolation(c)]
@@ -368,6 +396,8 @@ async def _amain(args: argparse.Namespace) -> int:
         return 1
 
     mode = CassetteMode.parse(args.cassettes)
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    response_dir = None if args.no_responses else RESULTS_DIR / f"{args.system}-{stamp}-responses"
     print(f"running {len(cases)} case(s) against {args.system} (cassettes: {mode.value})")
     suite = await run_suite(
         cases,
@@ -375,6 +405,7 @@ async def _amain(args: argparse.Namespace) -> int:
         judge=args.judge,
         concurrency=args.concurrency,
         cassette_mode=mode,
+        response_dir=response_dir,
     )
 
     report = render_markdown(suite)
@@ -383,6 +414,8 @@ async def _amain(args: argparse.Namespace) -> int:
 
     path = write_results(suite)
     print(f"\nraw results: {path}")
+    if response_dir is not None and response_dir.exists():
+        print(f"answers: {response_dir}")
     if args.markdown:
         pathlib.Path(args.markdown).write_text(report, encoding="utf-8")
         print(f"markdown: {args.markdown}")
@@ -418,6 +451,12 @@ def main() -> int:
         default="off",
         help="replay | record | off. `replay` makes the suite reproducible and costs no "
         "live search quota; `record` captures a fresh set against the real web.",
+    )
+    parser.add_argument(
+        "--no-responses",
+        action="store_true",
+        help="skip writing each answer to disk. Off by default: judge calibration and error "
+        "analysis both read the answers, and neither is reconstructable from a grade table.",
     )
     parser.add_argument("--markdown", default=None, help="also write the report to this path")
     parser.add_argument(
