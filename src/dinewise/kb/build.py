@@ -36,6 +36,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from dinewise.db.engine import session_scope
 from dinewise.db.models import DietaryRow, KBSnapshotRow, RestaurantRow
 from dinewise.kb.embed import embed_restaurants
+from dinewise.kb.enrich import DEFAULT_ENRICHMENT_PATH, apply_enrichment, load_enrichment
 from dinewise.kb.normalize import normalize_records
 from dinewise.kb.sources.osm import (
     build_osm_records,
@@ -175,6 +176,38 @@ async def _upsert(session: AsyncSession, rows: list[dict[str, Any]]) -> None:
     logger.info("upserted %d restaurant rows", len(rows))
 
 
+async def _upsert_dietary(session: AsyncSession, restaurants: Sequence[Restaurant]) -> int:
+    """Replace each restaurant's dietary rows with what this build extracted.
+
+    Delete-then-insert per restaurant, not upsert, because support can be *withdrawn*: a site
+    that removed its gluten-free statement must stop claiming one here. An upsert keyed by
+    (restaurant_id, kind) would leave the old row in place forever, which is the failure mode
+    that matters most in this table - a stale `verified` allergen claim is exactly the thing
+    the whole evidence ladder exists to prevent.
+
+    Only restaurants in this build are touched; `_prune` cascades the rest via the foreign key.
+    """
+    ids = [r.id for r in restaurants]
+    if not ids:
+        return 0
+    await session.execute(delete(DietaryRow).where(DietaryRow.restaurant_id.in_(ids)))
+
+    rows = [
+        {
+            "restaurant_id": restaurant.id,
+            "kind": support.kind.value,
+            "level": support.level.value,
+            "evidence": [json.loads(ev.model_dump_json()) for ev in support.evidence],
+        }
+        for restaurant in restaurants
+        for support in restaurant.dietary
+    ]
+    if rows:
+        await session.execute(insert(DietaryRow).values(rows))
+    logger.info("wrote %d dietary row(s) for %d restaurant(s)", len(rows), len(ids))
+    return len(rows)
+
+
 async def _prune(session: AsyncSession, keep_ids: set[str]) -> int:
     """Remove rows no longer in the build.
 
@@ -285,6 +318,8 @@ async def build_kb(
     refetch: bool = False,
     save_raw: bool = True,
     dry_run: bool = False,
+    enrichment_path: pathlib.Path | None = None,
+    use_enrichment: bool = True,
 ) -> dict[str, Any]:
     """Run the whole pipeline. Returns a summary suitable for printing or asserting on."""
     config = load_ingest_config()
@@ -311,10 +346,41 @@ async def build_kb(
             "the build produced zero restaurants; refusing to write an empty knowledge base"
         )
 
+    # Website enrichment is applied *before* embedding, so a restaurant's menu text reaches
+    # its vector. Replayed from a saved crawl rather than re-crawled: `make kb` must not make
+    # 121 outbound requests, and a rebuild during an eval run must not change the evidence
+    # underneath the result being graded. `python -m dinewise.kb.enrich` refreshes the file.
+    enrich_summary: dict[str, Any] = {"applied": False, "reason": "disabled"}
+    if use_enrichment:
+        epath = enrichment_path or DEFAULT_ENRICHMENT_PATH
+        if epath.exists():
+            extractions = load_enrichment(epath)
+            restaurants = [
+                apply_enrichment(r, extractions.get(r.id), now=fetched_at) for r in restaurants
+            ]
+            enrich_summary = {
+                "applied": True,
+                "source": str(epath),
+                "restaurants_with_extraction": sum(1 for r in restaurants if r.id in extractions),
+                "with_dietary": sum(1 for r in restaurants if r.dietary),
+                "with_menu_text": sum(1 for r in restaurants if r.menu_text is not None),
+            }
+        else:
+            # Stated, not silent. Zero dietary coverage because nobody has crawled yet and
+            # zero because no restaurant publishes a statement are different facts, and only
+            # one of them is about San Francisco.
+            logger.warning(
+                "no enrichment snapshot at %s; building from OSM alone. Run "
+                "`python -m dinewise.kb.enrich` to crawl first-party sites.",
+                epath,
+            )
+            enrich_summary = {"applied": False, "reason": f"no snapshot at {epath}"}
+
     embedded = embed_restaurants(restaurants)
     rows = [_row_values(r, profile, vector) for r, profile, vector in embedded]
 
     summary: dict[str, Any] = {
+        "enrichment": enrich_summary,
         "raw_elements": ingest_report.total_elements,
         "passed_contact_rule": ingest_report.kept,
         "selected": normalize_report.total_selected,
@@ -338,6 +404,8 @@ async def build_kb(
 
     async with session_scope() as session:
         await _upsert(session, rows)
+        # After the restaurants exist: the dietary rows carry a foreign key to them.
+        summary["dietary_rows"] = await _upsert_dietary(session, restaurants)
         summary["pruned"] = await _prune(session, {r["id"] for r in rows})
         summary["snapshot_id"] = await _write_snapshot(
             session,
@@ -361,12 +429,30 @@ def main() -> int:
     parser.add_argument(
         "--dry-run", action="store_true", help="Build and report, but write nothing."
     )
+    parser.add_argument(
+        "--no-enrichment",
+        action="store_true",
+        help="Build from OSM alone, ignoring any saved website crawl. Useful for measuring "
+        "what first-party enrichment actually added.",
+    )
+    parser.add_argument(
+        "--enrichment",
+        type=pathlib.Path,
+        default=None,
+        help="Enrichment snapshot path (default: data/raw/enrichment.json).",
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     try:
         summary = asyncio.run(
-            build_kb(raw_path=args.raw, refetch=args.refetch, dry_run=args.dry_run)
+            build_kb(
+                raw_path=args.raw,
+                refetch=args.refetch,
+                dry_run=args.dry_run,
+                enrichment_path=args.enrichment,
+                use_enrichment=not args.no_enrichment,
+            )
         )
     except Exception as exc:
         logger.error("kb build failed: %s", exc)

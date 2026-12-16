@@ -299,17 +299,70 @@ so the tests are written to try to break it rather than to confirm it.
 
 ---
 
+## WS-2b · Dietary and menu extraction, and the live crawl
+
+| Item | Status | Evidence |
+|---|---|---|
+| `verified` requires an explicit first-party claim | 🧪 tested | Near-miss fixtures that must *not* qualify, including two drawn from real page wording that the first version scored as `verified`: "Gluten-free items are available…" matched no claim verb, and "may contain trace amounts of gluten" names the allergen rather than the diet label |
+| Caveated claims are downgraded to `likely`, with the caveat kept as evidence | 🧪 tested | Two-pass extraction: kind-named caveats are found page-wide first, then claims are matched and downgraded. The caveat sentence travels with the claim so the UI can show what qualified it |
+| Negations are preserved rather than discarded | 🧪 tested | `find_contradictions` — "we do not offer gluten-free" must not be stored as silence, because silence and refusal lead to different answers |
+| **Full crawl of all 121 restaurant websites** | ✅ verified | Two complete runs. Second run: **84/121 reachable, 13 restaurants with first-party dietary evidence, 20 `verified` statements**, 84 with menu text, 33 with hours lines. Skips: 18 HTTP error, 15 not HTML (menus published as PDFs), 11 robots-disallowed, 2 too large |
+| Robots-disallowed hosts are never fetched | ✅ verified | 11 real hosts refused in the live crawl, including McDonald's and a `robots.txt` timeout that correctly failed **closed** |
+| **A cookie with a non-ASCII value no longer kills a crawl** | ✅ verified + 🧪 regression | First run lost **6 of 121** restaurants to `UnicodeEncodeError`: a site set a cookie containing `ā`, httpx stored it and then ASCII-encoded it into a `Cookie` header on the next request to that host. Fixed by refusing cookies entirely (also makes the crawl a pure function of its URL list, which the cassette replay depends on). Re-run: 78 → **84 reachable**, 17 → **20 verified statements**, zero Unicode failures. Three tests, mutation-checked |
+| Extraction failures carry a traceback | ✅ verified by review | The six failures above were logged as a type and a character offset with no frame, which was consistent with four different wrong theories. `exc_info=True` and a `--id` re-run flag were added for exactly this |
+| **Known limitation: `merge_pages` takes the strongest level across pages** | ⚠️ judgment call | A dedicated allergen page outranks a menu footer, which is right far more often than not. All conflicting evidence is retained, so the verifier and the UI can show the disagreement rather than only the conclusion. Not tested as "correct" because there is no ground truth for it |
+| **Known limitation: menus published as PDFs are not read** | ⚠️ accepted | 15 of 121. A PDF text layer is extractable, but a mis-extracted allergen line is worse than an absent one, so these are skipped and counted rather than guessed at |
+
+---
+
+## WS-6 · Knowledge base build
+
+| Item | Status | Evidence |
+|---|---|---|
+| `make kb` rebuilds from source | ✅ verified | 3,232 raw SF venues → 278 with both a website and a phone inside the target neighborhoods → **121 selected**. mission 40, chinatown 25, hayes-valley 25, inner-richmond 25, bayview 6 |
+| 100% of rows have a real website **and** phone | ✅ verified | Fill rates `website 1.0`, `phone 1.0`, by construction — rows lacking either are dropped upstream by the type system. Drop reasons published: 1,697 no website tag, 784 outside target neighborhoods, 430 no phone tag, 32 missing name, 11 website not a URL |
+| Deep + thin coverage, as the canonical eval case needs | ✅ verified | bayview `thin` (6 of 8 available), the other four `deep`. Computed from the *selected* counts, not the available ones — tested |
+| Honest per-field fill rates | ✅ verified | hours `0.9174`, address `0.9835`, menu_text `0.6942`, embedding `1.0`; price_band, rating, accepts_large_parties, reservation_url all **`0.0`**. OSM states none of the last four for these rows, and the retrieval layer is built around that rather than hiding it |
+| A false fill rate was caught before it reached the submission | ✅ verified | `hours` reported `1.0` while 10 rows had no hours: SQLAlchemy stored `None` as JSONB `null`, so `hours IS NULL` was FALSE. Fixed with `JSONB(none_as_null=True)`; the honest rate is `0.9174`. A contract test now asserts the SQL-NULL/JSONB-null distinction directly |
+| Dietary evidence reaches the database | ✅ verified | **20 dietary rows across 13 restaurants, all `verified`.** `DietaryRow` was queried by the snapshot writer but written by nothing for several commits — the table was silently empty. A contract test now fails if it empties again |
+| Enrichment is replayed, not re-crawled | ✅ verified | `data/raw/enrichment.json` (274 KB, gitignored). `make kb` must not make 121 outbound requests, and a rebuild mid-eval must not change the evidence underneath the result being graded |
+| Build refuses to write an empty KB | 🧪 tested | An empty KB would stamp a snapshot that makes every honest "I found nothing" indistinguishable from a broken build |
+| Nothing is synthesized | ✅ verified by review | Every stored value carries source, URL and fetch time. No phone, website, menu or opening time is invented anywhere in the pipeline |
+
+---
+
+## WS-7 · Retrieval
+
+| Item | Status | Evidence |
+|---|---|---|
+| **Hybrid retrieval against real PostgreSQL and the real KB** | ✅ verified | `pytest -m needs_db tests/contract/test_retrieval_live.py` → **31 passed** against PostgreSQL 16.16 with the 121-row KB |
+| **`ts_rank` was completely broken and unit tests could not see it** | ✅ verified | The weights were passed as the PostgreSQL array *literal* `"{0.1,0.3,0.6,1.0}"`, which asyncpg bound as VARCHAR: every lexical query failed with `function ts_rank(character varying, tsvector, tsquery) does not exist`. **Fourteen unit tests compiled the same query and passed.** Now a `real[]` cast, with a unit test asserting the cast is present and the contract test running it |
+| HNSW index actually serves `<=>` ordering | ✅ verified | `EXPLAIN` with `enable_seqscan = off` names `ix_restaurants_embedding_hnsw`. If the query's metric disagreed with `vector_cosine_ops`, PostgreSQL would fall back to a sequential scan with nothing in the output to say so |
+| The two halves genuinely disagree | ✅ verified | Asserted on real data: if keyword and vector search returned the same order, fusion would be pure overhead and the honest move would be to drop one |
+| Query composer and indexed document agree | ✅ verified | A restaurant's own cuisine tags, fed back as a query, return that restaurant. Drift between the two compositions degrades recall silently with nothing failing |
+| An allergy removes no rows from the candidate set | ✅ verified | Counted on real data, with and without the need declared: identical. A diner with coeliac disease must still see the restaurants nobody has asked yet, or the product cannot hand over a phone number instead of a shortened list |
+| Unknown price / unknown capacity pass the filter | ✅ verified | Verified against the real distribution, where price_band is null for **all** 121 rows — a filter that excluded nulls would return zero and report that San Francisco has no cheap restaurants |
+| Thin coverage, public holiday and unverified allergy each escalate | ✅ verified | Each asserted end-to-end against the live KB, including Christmas Day in a neighborhood where 108 of 121 rows have parsed weekly hours |
+| A preference alone does not escalate | ✅ verified | The other half of the criterion: class A must not over-escalate |
+| Fusion and rerank cannot admit a filtered-out candidate | ✅ verified | Asserted live as a set containment, not only in unit tests |
+| Identical requests return identical order | ✅ verified | An eval corpus depends on it; nondeterminism here would read as model variance |
+| **The rerank's authority is bounded in rank positions** | 🧪 tested | The first version added float bonuses with a comment claiming they were small relative to a top RRF score. A test disproved it: at k = 60 the gap between *adjacent* ranks is ~0.0005 while the bonus budget was 0.016, so it could reshuffle thirty places. Rewritten to a bounded ±5-place adjustment — a claim a reviewer can check against the trace |
+| `make eval-retrieval` (recall@10, constraint-violation rate) | ⬜ not started | Needs the labelled relevance set. The acceptance criterion in `plan.md` is unmet until this runs |
+
+---
+
 ## Workstreams not yet started
 
-WS-2b extraction beyond hours · WS-6 (KB build) · WS-7 (retrieval) · WS-10b (agent nodes
-and orchestrator) · WS-12 (graders) · WS-13 (baselines) · WS-14 (API) · WS-15 (eval run) ·
-WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) · WS-19 (docs)
+WS-10b (agent nodes and orchestrator) · WS-12 (graders) · WS-13 (baselines) · WS-14 (API) ·
+WS-15 (eval run) · WS-16 (calibration) · WS-17 (error analysis) · WS-18 (deploy) ·
+WS-19 (docs)
 
-**Current test total:** 724 passing, 0 failing, 1 deselected. All but the deselected one run
-without a database, an API key or network access — which is simultaneously what makes them
-runnable anywhere and what limits what they can tell us. The live checks that *have* run are
-marked ✅ above and are named with their measured numbers; everything else marked 🧪 is a
-statement about fakes.
+**Current test total:** 985 passing, 0 failing, 49 deselected. The deselected ones are the
+`needs_db` / `needs_llm` / `needs_network` suites; of those, the 17 migration and 31 retrieval
+contract tests **have** been run against a real server and are marked ✅ above with their
+numbers. Everything still marked 🧪 is a statement about fakes — and this workstream is the
+strongest evidence yet for why that distinction is kept: a broken `ts_rank` call and an empty
+`restaurant_dietary` table both sat behind a fully green unit suite.
 
 ---
 

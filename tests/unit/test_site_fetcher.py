@@ -29,6 +29,7 @@ from dinewise.kb.sources.site import (
     SiteFetcher,
     discover_candidate_pages,
     max_age_for,
+    no_cookies,
 )
 
 HOURS_TTL = max_age_for("hours")
@@ -671,3 +672,85 @@ def test_discover_candidate_pages_on_a_page_with_no_links_returns_nothing() -> N
     assert (
         discover_candidate_pages("<html><body><p>Hello</p></body></html>", "https://x.test/") == []
     )
+
+
+# ---------------------------------------------------------------------------------------
+# Cookies — a regression suite, written after the first full crawl lost six restaurants
+# ---------------------------------------------------------------------------------------
+
+
+async def test_a_cookie_with_a_non_ascii_value_does_not_break_the_next_request(
+    tmp_path: Path, clock: FakeClock, sleeper: RecordingSleeper, mock_router: respx.MockRouter
+) -> None:
+    """The exact failure from the first full crawl, in miniature.
+
+    A real site set a cookie whose value contained `ā` (U+0101). `httpx` stored it, then
+    ASCII-encoded it into a `Cookie` header on the next request to that host and raised
+    `UnicodeEncodeError` before the request left the process. Six of 121 restaurants were lost
+    this way - the `robots.txt` fetch succeeded, the landing page never happened.
+
+    Asserted on the fetch result rather than on the jar, because what matters is that the page
+    comes back, not how.
+    """
+    mock_router.get("https://example.com/robots.txt").mock(
+        return_value=httpx.Response(
+            200,
+            text="User-agent: *\nAllow: /\n",
+            # Raw bytes, because that is what a server sends and because httpx refuses to
+            # *build* a header whose str value is non-ASCII - the asymmetry is the whole bug:
+            # permissive decoding on the way in, strict encoding on the way out.
+            headers=[(b"Set-Cookie", "sess=kāore; Path=/".encode())],
+        )
+    )
+    mock_router.get("https://example.com/").mock(return_value=httpx.Response(200, html=PAGE_HTML))
+
+    fetcher = build_fetcher(tmp_path, clock, sleeper)
+    try:
+        result = await fetcher.fetch("https://example.com/", max_age=HOURS_TTL)
+    finally:
+        await fetcher.aclose()
+
+    assert result.skipped_reason is None
+    assert result.status == 200
+    assert result.html is not None
+
+
+async def test_no_cookie_is_ever_sent_back_to_the_site_that_set_it(
+    tmp_path: Path, clock: FakeClock, sleeper: RecordingSleeper, mock_router: respx.MockRouter
+) -> None:
+    """Reproducibility, the better of the two reasons for dropping cookies.
+
+    With a jar, what a site serves on page 2 can depend on what it set on page 1, so two runs
+    over the same URL list need not agree - and the eval suite replays these fetches from
+    cassettes against stored expectations.
+    """
+    mock_router.get("https://example.com/robots.txt").mock(
+        return_value=httpx.Response(
+            200, text="User-agent: *\nAllow: /\n", headers={"Set-Cookie": "sess=abc123; Path=/"}
+        )
+    )
+    page = mock_router.get("https://example.com/menu").mock(
+        return_value=httpx.Response(200, html=PAGE_HTML)
+    )
+
+    fetcher = build_fetcher(tmp_path, clock, sleeper)
+    try:
+        await fetcher.fetch("https://example.com/menu", max_age=HOURS_TTL)
+    finally:
+        await fetcher.aclose()
+
+    assert page.called
+    assert "cookie" not in {k.lower() for k in page.calls[0].request.headers}
+
+
+def test_the_no_cookie_jar_refuses_to_store_anything() -> None:
+    """A direct test of the policy, so a future change to the jar fails here with a clear
+    cause rather than somewhere downstream with a confusing one."""
+    cookies = httpx.Cookies(no_cookies())
+    response = httpx.Response(
+        200,
+        headers={"Set-Cookie": "sess=abc123; Path=/"},
+        request=httpx.Request("GET", "https://example.com/"),
+    )
+    cookies.extract_cookies(response)
+    assert len(cookies.jar) == 0

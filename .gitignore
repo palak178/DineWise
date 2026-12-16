@@ -1,6 +1,9 @@
 # Secrets
 .env
 .env.local
+# Any backup of .env is still a file full of live credentials.
+.env.bak*
+.env.*.bak
 
 # Python
 .venv/

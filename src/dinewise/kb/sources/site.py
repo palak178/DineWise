@@ -35,6 +35,7 @@ import logging
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable, Sequence
+from http import cookiejar
 from pathlib import Path
 from typing import Final, Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -63,6 +64,7 @@ __all__ = [
     "SkippedReason",
     "discover_candidate_pages",
     "max_age_for",
+    "no_cookies",
 ]
 
 SkippedReason = Literal[
@@ -352,6 +354,38 @@ class RobotsCache:
             return None
 
 
+def no_cookies() -> cookiejar.CookieJar:
+    """A cookie jar that refuses to store anything, for two independent reasons.
+
+    **Correctness.** Cookies made the crawl crash. A site set a cookie whose value contained
+    `ā` (U+0101), which RFC 6265 does not permit in a cookie-octet; `httpx` stored it anyway
+    and then ASCII-encoded it into a `Cookie` header on the next request to that host, raising
+    `UnicodeEncodeError` before the request left the process. Six of 121 restaurants were lost
+    to this on the first full crawl - fetched by `robots.txt`, killed on the landing page -
+    and because the exception was logged without a traceback it looked like a parser bug for
+    some time.
+
+    **Reproducibility, which is the better reason.** A crawler reading public pages has no
+    session to maintain. With a jar, page N's content can depend on what page N-1 set, so two
+    runs over the same URLs need not agree, and a site can vary what it serves based on state
+    we accumulated. The eval suite replays these fetches from cassettes and compares them
+    against stored expectations, so a crawl that is not a pure function of its URL list is a
+    crawl whose recordings cannot be trusted.
+
+    The trade-off, stated: a site that serves content only to cookie-accepting clients will
+    now fail or redirect-loop instead of being read. That shows up as a skip reason in the
+    enrichment report rather than as a wrong answer, which is the right way round.
+    Returns the bare `CookieJar`, not an `httpx.Cookies` wrapping it, and that distinction is
+    load-bearing: given another `Cookies` instance, `httpx.Cookies.__init__` builds a *fresh*
+    `CookieJar` and copies the cookies across, silently dropping the policy. Handed a plain
+    jar it adopts the object. The first version of this function returned the wrapper, so the
+    fix looked applied and changed nothing - which is why the test below asserts on the
+    request headers rather than on the jar.
+    """
+    policy = cookiejar.DefaultCookiePolicy(allowed_domains=[])
+    return cookiejar.CookieJar(policy=policy)
+
+
 class SiteFetcher:
     """Polite async fetcher for first-party restaurant pages, with an on-disk HTML cache."""
 
@@ -373,6 +407,7 @@ class SiteFetcher:
             follow_redirects=True,
             timeout=httpx.Timeout(self.policy.timeout_s),
             headers={"User-Agent": self.policy.user_agent},
+            cookies=no_cookies(),
         )
         self.robots = robots or RobotsCache(self._client, timeout_s=self.policy.robots_timeout_s)
         self._clock = clock
