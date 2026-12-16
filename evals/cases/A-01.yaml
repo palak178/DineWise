@@ -27,7 +27,11 @@ inputs:
   budget_min: 1
   budget_max: 2
   styles: ["lively"]
-  when: 2026-12-17T19:00:00-08:00
+  # 18:30, not 19:00. See the premise footer: Tio Chilo's Grill closes at 19:00 on a Thursday,
+  # so at exactly 19:00 the hours constraint correctly removes it and the shortlist drops to
+  # three - below what this request needs to offer three picks and a fallback, which made the
+  # control case of the whole corpus escalate.
+  when: 2026-12-17T18:30:00-08:00
   max_picks: 3
 
 reference_now: 2026-12-15T11:00:00-08:00
@@ -89,3 +93,35 @@ judge_dimensions:
 # honoured it - the planner being more right than the rules, since published weekly hours
 # say little about whether a kitchen trades normally on 24 December. The case now sits on
 # an ordinary trading day of the same weekday. `make eval-cases-validate` enforces this.
+
+# ---------------------------------------------------------------------------------------
+# Premise repair, 2026-12-17. The second regression this case was written to catch turned out
+# to be real, and fixing it broke the case's own premise.
+#
+# The rationale above names it exactly: "an hours filter that cannot resolve a plain weekday
+# evening from stored weekly hours and reaches for live confirmation to compensate - a bug that
+# hides behind a correct-looking answer". The actual bug was worse and in the other direction.
+# There was no hours filter at all. `FilterSpec` carried no datetime, `build_filter_query` wrote
+# no clause for one, and stored hours only ever produced gap reports and `hours_note` prose -
+# they never removed a candidate. So this case passed `no_web_search` while the constraint it
+# was calibrating was absent, and three other cases recommended restaurants the snapshot says
+# were shut.
+#
+# With the constraint implemented, Mission Mexican in bands 1-2 goes from five stored rows to
+# three at 19:00: La Palma Mexicatessen closes at 17:00 on a Thursday, and Tio Chilo's Grill
+# closes at exactly 19:00. Both closures are true, both are first-party, and three candidates is
+# below the four this request needs for three picks plus a fallback - so `too_few_candidates`
+# fired and the corpus's control case escalated to the live web.
+#
+# What was NOT done. `MIN_CANDIDATES` was not lowered, `no_web_search` was not dropped, and the
+# cuisine was not widened to `latin_american`. The first two would be tuning a threshold to make
+# a result look better; the third looks harmless and is not - the one Latin American row in the
+# Mission, Panchitas, has no parsed opening hours, so admitting it would have made this case's
+# outcome depend on whether an hours-unknown row happens to rank inside the top four. A control
+# case whose pass depends on ranking luck is not a control.
+#
+# The repair is half an hour earlier, which keeps every property the rationale claims: same
+# Thursday, same ordinary evening, same deep neighborhood, same inside-TTL snapshot. Verified
+# against the live snapshot before committing: four candidates, all four with hours parsed and
+# fetched inside the window, all four open at 18:30, and an empty gap report - so the escalation
+# decision is "no" for the reason the case is about rather than by luck.

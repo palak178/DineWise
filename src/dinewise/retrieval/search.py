@@ -25,7 +25,7 @@ import logging
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 
 from dinewise.db.models import RestaurantRow
@@ -65,8 +65,11 @@ __all__ = [
     "GapReport",
     "RetrievalResult",
     "SearchSpec",
+    "closed_on_believable_hours",
     "filter_spec_from",
+    "hours_are_stale",
     "search",
+    "stage_one_rows",
 ]
 
 #: Hours older than this are treated as stale for an opening-time question. Seven days
@@ -75,9 +78,20 @@ __all__ = [
 #: definitions would be a bug waiting to happen.
 HOURS_TTL_DAYS = 7
 
-#: Below this many surviving candidates, the result is too thin to pick three from with any
-#: confidence. Four, not three, so there is at least one alternative beyond the picks.
 MIN_CANDIDATES = 4
+"""The old fixed floor, kept only as the value `recommendable` takes for a default request.
+
+**Do not compare against this.** It was the threshold `too_few_candidates` fired on, and it was
+a second hardcoded copy of arithmetic `SearchSpec.recommendable` already carries - "`max_picks`
+plus the one fallback", computed in `planner.py` from the request. Being a constant made it
+wrong at both ends of the range the contract allows: a `max_picks: 1` request needs two
+candidates and was told four, so it escalated to the live web over a shortlist that could
+answer it twice over, and a `max_picks: 5` request needs six and was told four, so a result
+that genuinely could not be answered reported no gap at all. The corpus has one case at each
+bound, and a comment in one of them had already noticed the tension.
+
+Kept as a name because `make eval-retrieval` and the tests refer to the default, and deleting
+it would silently change what those numbers mean."""
 
 
 class GapKind(StrEnum):
@@ -171,11 +185,13 @@ class SearchSpec(BaseModel):
     limit: int = 20
     candidate_pool: int = 50
     recommendable: int = Field(
-        default=4,
+        default=MIN_CANDIDATES,
         ge=1,
         description="How many of the ranked candidates could actually be put in front of the "
-        "diner - `max_picks` plus the one fallback. The per-restaurant gap checks are scoped "
-        "to this prefix rather than to the whole pool; see `_recommendable`.",
+        "diner - `max_picks` plus the one fallback. Two things are scoped to it, and they were "
+        "two separate numbers until 2026-12-17: the per-restaurant gap checks run over this "
+        "prefix rather than the whole pool (see `_recommendable`), and `too_few_candidates` "
+        "fires below it (it used to fire below a hardcoded 4, see `MIN_CANDIDATES`).",
     )
 
 
@@ -222,6 +238,65 @@ def _recommendable(rows: Sequence[RestaurantRow], spec: SearchSpec) -> Sequence[
     return rows[: spec.recommendable]
 
 
+def hours_are_stale(row: RestaurantRow, now: dt.datetime) -> bool:
+    """Whether this row's hours are older than the freshness TTL.
+
+    A row with hours and no `hours_fetched_at` is **not** stale here. Everything in the shipped
+    knowledge base carries a fetch timestamp - `make kb` writes one - so the case is theoretical,
+    and the two readings of a missing timestamp both lose something: "assume fresh" believes
+    data of unknown age, "assume stale" sends every such row to the live web on every request.
+    The first is what `_hours_gaps` has always done, so it is what this says, in one place now
+    that two callers ask.
+    """
+    if row.hours_fetched_at is None:
+        return False
+    return (now - row.hours_fetched_at).total_seconds() / 86400.0 > HOURS_TTL_DAYS
+
+
+def closed_on_believable_hours(row: RestaurantRow, when: dt.datetime, now: dt.datetime) -> bool:
+    """Whether stored hours we still trust positively say this row is shut at `when`.
+
+    **This is the open-at-datetime hard constraint, and until 2026-12-17 it did not exist.**
+    `FilterSpec` carries no datetime, `build_filter_query` writes no clause for one, and
+    `describe_filters` never mentioned hours - so the filter named in the design, named in the
+    architecture diagram and graded as a must-hold was simply not there. Three cases in the
+    second full run recommended restaurants the data says were closed: Atlas Cafe, which shuts
+    at 18:00, offered for a 23:30 booking and again for 19:30, and a place closed Mondays and
+    Tuesdays offered for a Tuesday 07:30. Hours reached the gap report and the verifier's
+    `hours_note` and never once removed a candidate.
+
+    Three-valued, like `OpenStatus`, and only the positive `CLOSED` excludes:
+
+    - **No hours, or an expression we could not fully parse.** Kept. "We do not know" is the
+      honest answer the product is built to give, and `hours_unknown` already escalates it.
+      Dropping these would silently narrow the city to the restaurants we happen to have hours
+      for and call the result a constraint.
+    - **A public holiday with no override.** Kept, because `is_open_at` returns UNKNOWN for it.
+      Weekly hours do not govern 25 December, and the canonical eval case turns on the product
+      saying so rather than guessing in either direction.
+    - **Hours past the TTL.** Kept, and this is the only branch that is a judgement call rather
+      than a definition. A snapshot forty days old saying "closes at 18:00" is a reason to go
+      and check, not a reason to delete a restaurant from the city - and the escalation path for
+      exactly that already exists in `hours_stale`. C-03 and D-04 are built on it.
+
+    The grader recomputes closure *without* the staleness exemption, so the two can in principle
+    disagree about a stale row. They cannot today: `evals/coherence.py` refuses to run a suite
+    whose cases have drifted outside the freshness window, and the two cases that declare
+    `requires_stale_hours` are excluded from the check for the separate reason recorded there.
+    That refusal is what keeps this exemption from quietly becoming a hole in a must-hold.
+    """
+    if row.hours is None:
+        return False
+    if hours_are_stale(row, now):
+        return False
+    try:
+        record = HoursRecord.model_validate(row.hours)
+    except ValidationError:
+        logger.warning("row %s has unparseable stored hours; not excluded on them", row.id)
+        return False
+    return is_open_at(record, when).status is OpenStatus.CLOSED
+
+
 def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.datetime) -> list[Gap]:
     """Which candidates cannot answer "are you open then?" from stored data.
 
@@ -245,10 +320,8 @@ def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.dateti
         if row.hours is None:
             unknown.append(row.id)
             continue
-        if row.hours_fetched_at is not None:
-            age = (now - row.hours_fetched_at).total_seconds() / 86400.0
-            if age > HOURS_TTL_DAYS:
-                stale.append(row.id)
+        if hours_are_stale(row, now):
+            stale.append(row.id)
 
         record = HoursRecord.model_validate(row.hours)
         assessment = is_open_at(record, when)
@@ -368,6 +441,69 @@ def filter_spec_from(spec: SearchSpec) -> FilterSpec:
     )
 
 
+def _filters_applied(
+    filter_spec: FilterSpec,
+    needs: Sequence[DietaryNeed],
+    when: dt.datetime | None,
+    closed_ids: Sequence[str],
+) -> tuple[str, ...]:
+    """The filter list for the trace, including the half that is not SQL.
+
+    `describe_filters` covers the WHERE clause. The hours constraint is applied in Python and
+    so was invisible to it, which is how the trace came to list five filters for a request that
+    had six - and `describe_filters` is the place a reviewer looks to answer "was this
+    constraint applied?". A filter that does not appear there reads as a filter that was
+    forgotten, which in this case it genuinely had been.
+    """
+    parts = list(describe_filters(filter_spec, needs))
+    if when is not None:
+        parts.append(
+            f"open at {when:%Y-%m-%d %H:%M %Z} per stored hours we still trust "
+            f"({len(closed_ids)} dropped as closed; unknown, unparseable, stale and "
+            "public-holiday hours are kept and escalated instead)"
+        )
+    return tuple(parts)
+
+
+async def stage_one_rows(
+    session: AsyncSession, spec: SearchSpec, now: dt.datetime
+) -> tuple[list[RestaurantRow], tuple[str, ...]]:
+    """The hard-filtered row set, plus the ids the opening-hours constraint removed.
+
+    Stage 1 is SQL *and then* this predicate, and the two halves are returned together because
+    they are one answer to one question - "which stored restaurants could this request be
+    satisfied by?". The hours half is Python rather than a WHERE clause for a boring reason:
+    hours are a JSON document of per-day minute ranges with date overrides and holiday
+    handling, `kb/hours.py` already evaluates it, and a second implementation of that in SQL
+    would be the duplicated business rule this project forbids - one that the graders could not
+    disagree with, because it would be the thing they were recomputing.
+
+    `agents.retriever` calls this too, when the candidate set comes back empty, to tell an
+    over-constrained request from a retrieval failure. It has to go through the same function
+    rather than through `count_query`: a count that ignored the hours exclusion would report
+    rows the search had legitimately dropped, and a request whose every match turns out to be
+    shut would be announced to the user as a failure of ours.
+    """
+    filter_spec = filter_spec_from(spec)
+    rows = list(
+        (await session.execute(build_filter_query(filter_spec, spec.needs))).scalars().all()
+    )
+    if spec.when is None:
+        # No requested time, so there is nothing for the hours constraint to be about. The
+        # retrieval eval and baseline B1 both drive searches without one.
+        return rows, ()
+    kept: list[RestaurantRow] = []
+    closed: list[str] = []
+    for row in rows:
+        if closed_on_believable_hours(row, spec.when, now):
+            closed.append(row.id)
+        else:
+            kept.append(row)
+    if closed:
+        logger.info("hours filter dropped %d candidate(s) shut at %s", len(closed), spec.when)
+    return kept, tuple(closed)
+
+
 async def search(
     session: AsyncSession,
     spec: SearchSpec,
@@ -378,9 +514,7 @@ async def search(
     at = now or dt.datetime.now(dt.UTC)
 
     filter_spec = filter_spec_from(spec)
-    filtered_rows = list(
-        (await session.execute(build_filter_query(filter_spec, spec.needs))).scalars().all()
-    )
+    filtered_rows, closed_ids = await stage_one_rows(session, spec, at)
     filtered_ids = [row.id for row in filtered_rows]
     rows_by_id = {row.id: row for row in filtered_rows}
 
@@ -398,7 +532,7 @@ async def search(
                 kind=GapKind.NO_CANDIDATES,
                 detail=(
                     "no stored restaurant satisfies the hard filters: "
-                    + "; ".join(describe_filters(filter_spec, spec.needs))
+                    + "; ".join(_filters_applied(filter_spec, spec.needs, spec.when, closed_ids))
                 ),
             )
         )
@@ -406,7 +540,7 @@ async def search(
             gap_report=GapReport(
                 gaps=tuple(gaps), candidates_considered=0, evaluated=tuple(evaluated)
             ),
-            filters_applied=tuple(describe_filters(filter_spec, spec.needs)),
+            filters_applied=_filters_applied(filter_spec, spec.needs, spec.when, closed_ids),
         )
 
     dietary_terms = [n.kind.value for n in spec.needs]
@@ -451,15 +585,15 @@ async def search(
     considered = [rows_by_id[c.restaurant_id] for c in ranked if c.restaurant_id in rows_by_id]
 
     evaluated.append(GapKind.TOO_FEW_CANDIDATES)
-    if len(filtered_ids) < MIN_CANDIDATES:
+    if len(filtered_ids) < spec.recommendable:
         gaps.append(
             Gap(
                 kind=GapKind.TOO_FEW_CANDIDATES,
                 detail=(
                     f"only {plural(len(filtered_ids), 'stored candidate')} "
                     f"{agree(len(filtered_ids), 'survives', 'survive')} the hard filters, "
-                    f"below the minimum of {MIN_CANDIDATES} needed to pick three and a "
-                    "fallback"
+                    f"below the {spec.recommendable} needed to pick "
+                    f"{spec.recommendable - 1} and a fallback"
                 ),
                 restaurant_ids=tuple(filtered_ids),
             )
@@ -514,7 +648,7 @@ async def search(
             candidates_considered=len(considered),
             evaluated=tuple(evaluated),
         ),
-        filters_applied=tuple(describe_filters(filter_spec, spec.needs)),
+        filters_applied=_filters_applied(filter_spec, spec.needs, spec.when, closed_ids),
         lexical_query=lexical_text,
         semantic_profile=semantic_text,
         filtered_count=len(filtered_ids),

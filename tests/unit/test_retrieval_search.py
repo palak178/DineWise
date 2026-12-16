@@ -29,6 +29,8 @@ from dinewise.retrieval.search import (
     _dietary_gaps,
     _hours_gaps,
     _recommendable,
+    closed_on_believable_hours,
+    hours_are_stale,
 )
 from dinewise.schemas import DietaryNeed, DietKind, EvidenceLevel, Severity
 
@@ -276,10 +278,18 @@ class TestSearchSpecDefaults:
         spec = SearchSpec()
         assert spec.candidate_pool > spec.limit
 
-    def test_the_minimum_candidate_count_leaves_room_for_a_fallback(self) -> None:
-        """Three picks plus one alternative. A minimum of three would make every thin result
-        look adequate right up to the point where one pick fails verification."""
-        assert MIN_CANDIDATES == 4
+    def test_the_minimum_candidate_count_is_derived_from_the_request_not_fixed(self) -> None:
+        """`too_few_candidates` fires below `max_picks` plus one alternative, and that figure
+        has to come from the request. As a fixed 4 it was wrong at both ends of the range the
+        contract allows: a one-pick request needs two candidates and was told four, so it went
+        to the live web over a shortlist that could answer it twice over, and a five-pick
+        request needs six and was told four, so a result that genuinely could not be answered
+        reported no gap at all. The corpus has a case at each bound."""
+        assert SearchSpec().recommendable == MIN_CANDIDATES, (
+            "the default request should still need the historical four"
+        )
+        assert SearchSpec(recommendable=2).recommendable == 2
+        assert SearchSpec(recommendable=6).recommendable == 6
 
     def test_a_misspelled_field_is_rejected_rather_than_silently_ignored(self) -> None:
         with pytest.raises(ValueError, match="neighbourhoods"):
@@ -363,3 +373,93 @@ class TestTheGapChecksAreScopedToWhatCouldBeRecommended:
         request = canonical_request(max_picks=3)
         spec = spec_from_plan(RetrievalPlan(reasoning="x"), request)
         assert spec.recommendable == 4
+
+
+# ---------------------------------------------------------------------------
+# The open-at-datetime hard constraint
+# ---------------------------------------------------------------------------
+#
+# It did not exist until 2026-12-17. `FilterSpec` carried no datetime, `build_filter_query`
+# wrote no clause for one, and `describe_filters` never mentioned hours - so the constraint
+# named in the design, drawn in the architecture diagram and graded as a must-hold was simply
+# absent. The second full eval run recommended a cafe that shuts at 18:00 for a 23:30 booking,
+# the same cafe for 19:30, and a restaurant closed Mondays and Tuesdays for a Tuesday 07:30.
+# Hours reached the gap report and the `hours_note` and never once removed a candidate.
+
+CLOSED_EVENINGS: dict[str, Any] = {
+    "weekly": {
+        "days": {
+            str(day): {"ranges": [{"open_min": 8 * 60, "close_min": 18 * 60}]} for day in range(7)
+        },
+        "raw": "Mo-Su 08:00-18:00",
+    },
+    "overrides": [],
+}
+
+SHUT_FRIDAYS: dict[str, Any] = {
+    "weekly": {
+        "days": {
+            str(day): {"ranges": [] if day == 4 else [{"open_min": 11 * 60, "close_min": 22 * 60}]}
+            for day in range(7)
+        },
+        "raw": "Sa-Th 11:00-22:00; Fr off",
+    },
+    "overrides": [],
+}
+
+
+class TestOnlyBelievableHoursExcludeACandidate:
+    def test_a_restaurant_shut_at_the_requested_hour_is_excluded(self) -> None:
+        """The Atlas Cafe case: closes at 18:00, offered for 19:30 and for 23:30."""
+        assert closed_on_believable_hours(_row("a", hours=CLOSED_EVENINGS), FRIDAY_EVENING, NOW)
+
+    def test_a_restaurant_shut_on_the_requested_weekday_is_excluded(self) -> None:
+        """The other shape: not a time outside the window but a day with no window at all."""
+        assert closed_on_believable_hours(_row("a", hours=SHUT_FRIDAYS), FRIDAY_EVENING, NOW)
+
+    def test_a_restaurant_open_then_is_kept(self) -> None:
+        assert not closed_on_believable_hours(_row("a", hours=OPEN_ALL_WEEK), FRIDAY_EVENING, NOW)
+
+    def test_a_restaurant_with_no_hours_is_kept_not_dropped(self) -> None:
+        """ "We do not know" is the answer this product exists to give. Dropping these would
+        silently narrow the city to the restaurants we happen to have hours for and then call
+        the result a constraint - and `hours_unknown` already escalates them."""
+        assert not closed_on_believable_hours(_row("a", hours=None), FRIDAY_EVENING, NOW)
+
+    def test_hours_past_the_ttl_do_not_exclude(self) -> None:
+        """A forty-day-old snapshot saying "closes at 18:00" is a reason to go and check, not a
+        reason to delete a restaurant from the city. `hours_stale` is that path, and C-03 and
+        D-04 are built on it."""
+        stale = _row("a", hours=CLOSED_EVENINGS, hours_age_days=HOURS_TTL_DAYS + 1)
+        assert not closed_on_believable_hours(stale, FRIDAY_EVENING, NOW)
+
+    def test_hours_exactly_at_the_ttl_boundary_still_exclude(self) -> None:
+        """Same boundary as `hours_are_stale`, because it is the same function."""
+        edge = _row("a", hours=CLOSED_EVENINGS, hours_age_days=HOURS_TTL_DAYS)
+        assert closed_on_believable_hours(edge, FRIDAY_EVENING, NOW)
+
+    def test_a_public_holiday_with_no_override_does_not_exclude(self) -> None:
+        """Weekly hours do not govern 25 December. `is_open_at` returns UNKNOWN, and the
+        canonical eval case turns on the product saying so rather than guessing either way."""
+        row = _row("a", hours=CLOSED_EVENINGS)
+        assert not closed_on_believable_hours(row, CHRISTMAS_EVENING, NOW)
+
+    def test_a_published_holiday_closure_does_exclude(self) -> None:
+        """The override is a first-party statement about that date, which is exactly the
+        evidence the unknown case lacks."""
+        row = _row("a", hours=_with_christmas_override(closed=True))
+        assert closed_on_believable_hours(row, CHRISTMAS_EVENING, NOW)
+
+    def test_unparseable_stored_hours_are_kept_rather_than_read_as_closed(self) -> None:
+        """A parse failure is not evidence of anything. Reading it as CLOSED would delete rows
+        on the strength of our own bug."""
+        assert not closed_on_believable_hours(
+            _row("a", hours={"weekly": "not a record"}), FRIDAY_EVENING, NOW
+        )
+
+    def test_the_staleness_rule_has_one_definition(self) -> None:
+        """`_hours_gaps` and the exclusion both ask "are these too old to believe?" and a second
+        copy of the comparison is how the two would come to disagree about a boundary."""
+        assert hours_are_stale(_row("a", hours_age_days=HOURS_TTL_DAYS + 0.1), NOW)
+        assert not hours_are_stale(_row("a", hours_age_days=HOURS_TTL_DAYS), NOW)
+        assert not hours_are_stale(_row("a", hours_age_days=None), NOW)

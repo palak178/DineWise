@@ -19,9 +19,8 @@ import logging
 from typing import TYPE_CHECKING
 
 from dinewise.agents.state import NodeName
-from dinewise.retrieval.filters import count_query
 from dinewise.retrieval.fuse import explain
-from dinewise.retrieval.search import filter_spec_from, search
+from dinewise.retrieval.search import search, stage_one_rows
 from dinewise.schemas import Degradation
 
 if TYPE_CHECKING:
@@ -102,20 +101,26 @@ async def diagnose_empty_result(
     in the direction that matters most: the system told the user something false about the city
     rather than something true about itself, and `status` stayed `complete`.
 
-    So when the set comes back empty this re-counts the same filters directly, **outside**
-    whatever produced the empty result. That independence is the point, and it is the same
-    discipline the deterministic graders use: a component's own report of what it found cannot
-    be the evidence that it found it. The cost is one `count(*)` on a path that by definition
-    has nothing else left to do.
+    So when the set comes back empty this re-runs stage 1 directly, **outside** whatever
+    produced the empty result. That independence is the point, and it is the same discipline the
+    deterministic graders use: a component's own report of what it found cannot be the evidence
+    that it found it. The cost is one query on a path that by definition has nothing else left
+    to do.
+
+    It goes through `stage_one_rows` rather than `count_query` on purpose. Stage 1 is the SQL
+    filters *and* the opening-hours exclusion, and a count that skipped the second half would
+    report rows the search had legitimately dropped as shut - so a request whose every match
+    turns out to be closed at the requested time, which is an ordinary thing to ask for on a
+    Monday morning, would be announced to the user as a failure of ours.
 
     Returns the degradation to attach, or `None` when the filters really do admit nothing.
     A cross-check that cannot run returns a degradation too, naming itself: not knowing which
     sentence is true is its own thing to report, and reporting neither would leave the false
     one standing.
     """
-    filters = filter_spec_from(spec)
     try:
-        admitted = int((await session.execute(count_query(filters, spec.needs))).scalar_one())
+        kept, closed_ids = await stage_one_rows(session, spec, now)
+        admitted = len(kept)
     except Exception as exc:
         logger.exception("empty-result cross-check failed")
         recorder.exception(where="retriever.empty_check", exc=exc, node=NodeName.RETRIEVER.value)
@@ -135,8 +140,13 @@ async def diagnose_empty_result(
     recorder.decision(
         "empty candidate set",
         "the request excludes everything stored" if admitted == 0 else "retrieval failed",
-        f"{admitted} stored restaurant(s) satisfy these filters, and retrieval surfaced none",
-        inputs={"admitted_by_filters": admitted},
+        f"{admitted} stored restaurant(s) satisfy these filters, and retrieval surfaced none"
+        + (
+            f"; {len(closed_ids)} more were dropped as closed at the requested time"
+            if closed_ids
+            else ""
+        ),
+        inputs={"admitted_by_filters": admitted, "dropped_as_closed": len(closed_ids)},
         node=NodeName.RETRIEVER.value,
     )
     if admitted == 0:

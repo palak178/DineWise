@@ -347,13 +347,25 @@ class TestDegradation:
         assert "knowledge base" in state.degradations[0].what_failed
 
 
-class _CountingSession:
-    """A session that answers exactly one question: how many rows the filters admit.
+class _StubRow:
+    """Just enough row for the hours predicate. `hours=None` means "we have no hours", which
+    `closed_on_believable_hours` keeps rather than excludes - so these rows survive stage 1 and
+    the cross-check counts them, which is what each test here is varying."""
 
-    Deliberately not a `NullSession` subclass. The cross-check is the one database call this
-    node makes that is *not* routed through `search`, and that independence is the whole point
-    of it - a fake that served both through one hook would let the two agree by construction,
-    which is the shape of decorative check this project keeps removing.
+    def __init__(self, rid: str) -> None:
+        self.id = rid
+        self.hours = None
+        self.hours_fetched_at = None
+
+
+class _CountingSession:
+    """A session that answers exactly one question: which rows stage 1 admits.
+
+    Deliberately not a `NullSession` subclass, and deliberately *not* wired through the patched
+    `search`. The cross-check is the one database call this node makes that is independent of
+    whatever produced the empty result, and that independence is the whole point of it - a fake
+    that served both through one hook would let the two agree by construction, which is the
+    shape of decorative check this project keeps removing.
     """
 
     def __init__(self, admitted: int | BaseException) -> None:
@@ -364,15 +376,18 @@ class _CountingSession:
         self.queries += 1
         if isinstance(self._admitted, BaseException):
             raise self._admitted
-        return _ScalarResult(self._admitted)
+        return _RowResult([_StubRow(f"osm:node:{i}") for i in range(self._admitted)])
 
 
-class _ScalarResult:
-    def __init__(self, value: int) -> None:
-        self._value = value
+class _RowResult:
+    def __init__(self, rows: list[Any]) -> None:
+        self._rows = rows
 
-    def scalar_one(self) -> int:
-        return self._value
+    def scalars(self) -> _RowResult:
+        return self
+
+    def all(self) -> list[Any]:
+        return self._rows
 
 
 @pytest.mark.asyncio
