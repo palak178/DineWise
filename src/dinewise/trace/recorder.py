@@ -104,6 +104,11 @@ _SECRET_VALUE_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}"),
     re.compile(r"\btvly-[A-Za-z0-9_\-]{10,}"),
+    # Groq and Neon. Last to be added and the two that matter most here, because they are the
+    # credentials this deployment actually holds: a Groq rate-limit error echoes the request
+    # back, and a Neon password is a live database credential rather than a metered API key.
+    re.compile(r"\bgsk_[A-Za-z0-9]{20,}"),
+    re.compile(r"\bnpg_[A-Za-z0-9]{10,}"),
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{8,}"),
     # `API_KEY=...` / `"token": "..."` embedded in free text, e.g. a stack trace or an error
     # message that echoed a request header back at us.

@@ -110,7 +110,23 @@ async def verify_node(state: PlanState, deps: RunDeps) -> PlanState:
                 )
             )
 
-        citations = _citations_for(entailed, deps.now)
+        # Citations cover stored first-party evidence as well as live findings.
+        #
+        # The first version built them from entailed live claims only, which quietly made the
+        # product's best answer unsayable: a KB row whose own allergen page states "our kitchen
+        # is 100% gluten-free" carries a URL, a verbatim snippet and a fetch time - everything a
+        # citation is - but had no citation id, so the citation validator rejected any sentence
+        # stating it and the writer was driven to the template. A system that can only cite what
+        # it learned in the last thirty seconds cannot report the evidence it spent a crawl
+        # collecting.
+        #
+        # Live claims are numbered first so their ids stay stable for the entailment decision
+        # recorded below, and stored evidence is deduplicated by URL so one allergen page cited
+        # for three diets is one citation.
+        citations = _citations_for(entailed, deps.now) + _stored_citations(
+            [rows[c.restaurant_id] for c in state.candidates if c.restaurant_id in rows],
+            start=len(entailed) + 1,
+        )
         recorder.decision(
             "claim entailment",
             f"{len(entailed)} of {len(claims)} claim(s) accepted",
@@ -255,6 +271,39 @@ async def _entail_batch(
     # to the wrong claim.
     asked = {index for index, _ in batch}
     return [v for v in result.verdicts if v.claim_index in asked]
+
+
+def _stored_citations(rows: Sequence[RestaurantRow], *, start: int) -> tuple[Citation, ...]:
+    """Citations for the first-party dietary evidence already in the knowledge base.
+
+    Only evidence that reached `verified` or `likely` is cited: an `unknown` row carries no
+    statement to point at. Deduplicated by URL, because one allergen page answering three
+    dietary questions is one source, and three identical citations would read as three.
+
+    `fetched_at` is the crawl's own timestamp, not now. A citation that claimed to have been
+    fetched at request time would be a small lie about freshness in the one place a reader
+    looks to judge it.
+    """
+    seen: dict[str, Citation] = {}
+    index = start
+    for row in rows:
+        for stored in row.dietary:
+            if stored.level == EvidenceLevel.UNKNOWN.value:
+                continue
+            for raw in stored.evidence:
+                evidence = Provenanced[str].model_validate(raw)
+                url = evidence.source_url
+                if not url or url in seen:
+                    continue
+                seen[url] = Citation(
+                    id=f"c{index}",
+                    url=url,
+                    snippet=(evidence.snippet or evidence.value)[:600],
+                    source="site",
+                    fetched_at=evidence.fetched_at,
+                )
+                index += 1
+    return tuple(seen.values())
 
 
 def _citations_for(claims: Sequence[Claim], fetched_at: dt.datetime) -> tuple[Citation, ...]:

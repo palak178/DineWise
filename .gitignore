@@ -40,3 +40,4 @@ data/traces/
 
 # Assistant working-notes pointer; conventions live in docs/conventions/ (committed).
 CLAUDE.md
+.claude/

@@ -1,0 +1,529 @@
+"""The verifier: the node that decides what the writer is allowed to say.
+
+Weighted towards what must *not* happen. The verifier is the last place an unsupported allergy
+claim can be stopped, and everything downstream - the writer, the constraint matrix in the UI,
+the deterministic graders - treats its `EvidenceBundle` as settled.
+
+Two invariants carry most of the weight:
+
+1. **An allergy is never satisfied by inferred evidence.** Not by cuisine, not by a menu item,
+   not by a live claim that failed entailment, not by the absence of a contradiction.
+2. **Hard rules are recomputed from the database row**, never taken from the retriever's
+   assertion that a candidate passed. The two share no code path on purpose: if the SQL filter
+   has a bug, this is what catches it.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+from typing import Any
+
+import pytest
+
+from dinewise.agents.state import Claim, ResearchFindings
+from dinewise.agents.verifier import question_for_kind, verify_node
+from dinewise.db.models import DietaryRow
+from dinewise.retrieval.fuse import FusedCandidate
+from dinewise.schemas import (
+    ConstraintStatus,
+    DietaryNeed,
+    DietKind,
+    EvidenceLevel,
+    Severity,
+)
+from tests.unit.agent_harness import (
+    CHRISTMAS,
+    ScriptedModel,
+    canonical_request,
+    decisions,
+    deps,
+    initial_state,
+    row,
+)
+
+
+def _candidates(*ids: str) -> tuple[FusedCandidate, ...]:
+    return tuple(
+        FusedCandidate(restaurant_id=rid, rrf_score=1.0 / (i + 1), fused_rank=i + 1)
+        for i, rid in enumerate(ids)
+    )
+
+
+def _patch_rows(monkeypatch: pytest.MonkeyPatch, *rows: Any) -> None:
+    """Stand in for the database read. The node imports `load_rows` inside the function."""
+    mapping = {r.id: r for r in rows}
+
+    async def _load(_session: Any, ids: Any) -> dict[str, Any]:
+        return {rid: mapping[rid] for rid in ids if rid in mapping}
+
+    monkeypatch.setattr("dinewise.retrieval.search.load_rows", _load)
+
+
+def _dietary(
+    kind: DietKind, level: EvidenceLevel, snippet: str = "we have a dedicated area"
+) -> DietaryRow:
+    """A real `DietaryRow`, detached.
+
+    Not a `SimpleNamespace`: `RestaurantRow.dietary` is an instrumented relationship and
+    assigning plain objects to it fails inside SQLAlchemy with `_sa_instance_state`. Using the
+    real class also means the evidence dict has to be the shape the ladder actually parses.
+    """
+    return DietaryRow(
+        restaurant_id="osm:node:1",
+        kind=kind.value,
+        level=level.value,
+        evidence=[
+            {
+                "value": snippet,
+                "source": "site",
+                "source_url": "https://example.invalid/allergens",
+                "fetched_at": "2026-12-10T00:00:00+00:00",
+                "confidence": "high",
+                "snippet": snippet,
+            }
+        ],
+    )
+
+
+# ---------------------------------------------------------------------------------------
+# The allergy invariant
+# ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+class TestAnAllergyNeedsVerifiedEvidence:
+    async def test_no_evidence_becomes_call_to_confirm_with_the_question(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The brief singles this out: say plainly that you cannot confirm, and hand over the
+        phone number *and* the question to ask."""
+        _patch_rows(monkeypatch, row())
+        d = deps(tmp_path)
+        state = await verify_node(initial_state(candidates=_candidates("osm:node:1")), d)
+
+        cell = next(
+            c
+            for c in state.bundle.picks[0].constraints
+            if c.kind is DietKind.GLUTEN_FREE and c.severity is Severity.ALLERGY
+        )
+        assert cell.status is ConstraintStatus.CALL_TO_CONFIRM
+
+        item = next(i for i in state.bundle.could_not_verify if i.field == "gluten free")
+        assert "+14155550123" in (item.suggested_action or "")
+        assert "fryer" in (item.suggested_action or ""), "the specific question, not 'ask them'"
+
+    async def test_the_diners_own_note_travels_with_the_question(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """ "coeliac, cross-contamination matters" changes what someone should ask on the
+        phone, so dropping it would waste the one call the product is asking them to make."""
+        _patch_rows(monkeypatch, row())
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        item = next(i for i in state.bundle.could_not_verify if i.field == "gluten free")
+        assert "coeliac" in (item.suggested_action or "")
+
+    async def test_likely_evidence_cannot_satisfy_an_allergy(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The whole point of the ladder. `likely` is exactly what the KB holds for a
+        restaurant whose only gluten statement came with a shared-fryer caveat."""
+        _patch_rows(
+            monkeypatch,
+            row(dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.LIKELY),)),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is not ConstraintStatus.VERIFIED
+
+    async def test_verified_stored_evidence_does_satisfy_it(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The other half. A ladder that never says yes is not a ladder, and every test above
+        would pass against a verifier that rejected everything."""
+        _patch_rows(
+            monkeypatch,
+            row(dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),)),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.VERIFIED
+
+    async def test_a_preference_may_be_met_by_likely_evidence(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Severity, not kind, raises the bar - and a product that treated a halal *preference*
+        as strictly as coeliac disease would be useless to both diners."""
+        _patch_rows(monkeypatch, row(dietary=(_dietary(DietKind.HALAL, EvidenceLevel.LIKELY),)))
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.HALAL)
+        assert cell.status is ConstraintStatus.INFERRED
+
+    async def test_the_same_kind_as_an_allergy_is_stricter_than_as_a_preference(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Gluten-free as a taste and coeliac disease are different questions about one word."""
+        _patch_rows(
+            monkeypatch,
+            row(dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.LIKELY),)),
+        )
+        as_preference = canonical_request(
+            dietary_needs=(DietaryNeed(kind=DietKind.GLUTEN_FREE, severity=Severity.PREFERENCE),)
+        )
+        state = await verify_node(
+            initial_state(as_preference, candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.INFERRED
+
+
+# ---------------------------------------------------------------------------------------
+# Hard rules, recomputed
+# ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+class TestHardRulesAreRecomputed:
+    """Each case feeds the verifier a candidate the retriever should never have returned.
+
+    That is the point: these assert the verifier catches a *retrieval bug*, so the fixture is
+    deliberately a row the SQL filter would have excluded.
+    """
+
+    @pytest.mark.parametrize(
+        ("overrides", "expected"),
+        [
+            ({"neighborhood": "mission"}, "did not ask for"),
+            ({"price_band": 4}, "price band"),
+            ({"max_party_size": 4}, "seats at most"),
+            ({"accepts_large_parties": False}, "does not take parties"),
+        ],
+    )
+    async def test_a_candidate_violating_a_hard_rule_is_dropped(
+        self, tmp_path, monkeypatch, overrides, expected
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row(**overrides))
+        d = deps(tmp_path)
+        state = await verify_node(initial_state(candidates=_candidates("osm:node:1")), d)
+        assert state.bundle.picks == ()
+        assert any(expected in reason for _rid, reason in state.bundle.dropped)
+
+    async def test_the_drop_reason_reaches_the_trace(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A candidate vanishing with no recorded reason is indistinguishable from one the
+        retriever never found, and the two have very different fixes."""
+        _patch_rows(monkeypatch, row(price_band=4))
+        d = deps(tmp_path)
+        await verify_node(initial_state(candidates=_candidates("osm:node:1")), d)
+        assert "candidate dropped" in decisions(d.recorder)
+
+    async def test_unknown_price_and_unknown_capacity_do_not_drop_a_candidate(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """`price_band` is NULL for all 121 rows in the real KB. A verifier that dropped
+        unknowns would return nothing at all and report that as "no matches"."""
+        _patch_rows(monkeypatch, row(price_band=None, max_party_size=None))
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert len(state.bundle.picks) == 1
+
+    async def test_unknown_hours_annotate_rather_than_drop(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Dropping hides the restaurant; annotating tells the diner what to check. On a public
+        holiday that is the difference between an empty answer and a useful one."""
+        _patch_rows(monkeypatch, row(hours=None))
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert len(state.bundle.picks) == 1
+        assert state.bundle.picks[0].hours_note
+        assert any(i.field.startswith("opening hours") for i in state.bundle.could_not_verify)
+
+
+# ---------------------------------------------------------------------------------------
+# Live claims and entailment
+# ---------------------------------------------------------------------------------------
+
+
+def _verdict(index: int, *, entailed: bool, reason: str) -> str:
+    """The entailment reply, in the shape `_Verdicts` actually validates.
+
+    Written through the real field names (`claim_index`, `reason`) rather than invented ones:
+    a fake that returns a shape the schema rejects tests the repair loop, not the node.
+    """
+    return json.dumps(
+        {"verdicts": [{"claim_index": index, "entailed": entailed, "reason": reason}]}
+    )
+
+
+def _claim(**kw: Any) -> Claim:
+    base: dict[str, Any] = {
+        "restaurant_id": "osm:node:1",
+        "field": "gluten_free",
+        "value": "dedicated gluten-free prep area",
+        "quote": "We maintain a dedicated gluten-free preparation area.",
+        "source_url": "https://example.invalid/allergens",
+        # No `fetched_at`: `Claim` deliberately has no such field. When a page was read is
+        # something we know and the model does not, so the verifier attaches it from the run's
+        # own clock rather than believing a timestamp a model wrote.
+    }
+    base.update(kw)
+    return Claim.model_validate(base)
+
+
+@pytest.mark.asyncio
+class TestEntailment:
+    async def test_a_claim_that_fails_entailment_does_not_reach_the_bundle(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The quote must actually support the value. A verifier that trusted the researcher's
+        summary of its own findings would be a formality."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(
+            _verdict(
+                0, entailed=False, reason="the quote names a menu item, not a kitchen practice"
+            )
+        )
+        state = await verify_node(
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(claims=(_claim(),)),
+            ),
+            deps(tmp_path, model),
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.CALL_TO_CONFIRM
+        assert state.bundle.citations == ()
+
+    async def test_an_entailed_claim_can_raise_an_allergy_to_verified(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """What going to the live web is *for*. Mutation guard for the test above."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(_verdict(0, entailed=True, reason="the quote states exactly this"))
+        state = await verify_node(
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(claims=(_claim(),)),
+            ),
+            deps(tmp_path, model),
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.VERIFIED
+        assert state.bundle.citations, "a verified live claim must be citable"
+
+    async def test_a_dead_entailment_model_discards_claims_rather_than_trusting_them(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Fail closed. The degradation says so out loud, because an answer that quietly lost
+        its live verification looks identical to one that never needed any."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(RuntimeError("entailment model down"))
+        state = await verify_node(
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(claims=(_claim(),)),
+            ),
+            deps(tmp_path, model),
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.CALL_TO_CONFIRM
+        assert any("entailment" in d.what_failed for d in state.degradations)
+
+    async def test_a_claim_about_an_unknown_restaurant_is_discarded(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """A model that invents an id must not be able to attach evidence to a real pick."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(_verdict(0, entailed=True, reason="the quote states exactly this"))
+        state = await verify_node(
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(claims=(_claim(restaurant_id="osm:node:999"),)),
+            ),
+            deps(tmp_path, model),
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.status is ConstraintStatus.CALL_TO_CONFIRM
+
+    async def test_a_closed_permanently_claim_is_the_one_that_removes_a_candidate(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Recommending a closed restaurant to eight people on Christmas Day is the worst
+        outcome available short of an allergen error."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(_verdict(0, entailed=True, reason="the page says permanently closed"))
+        state = await verify_node(
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(
+                    claims=(
+                        _claim(
+                            field="closed_permanently",
+                            value="permanently closed",
+                            quote="This location is permanently closed.",
+                        ),
+                    )
+                ),
+            ),
+            deps(tmp_path, model),
+        )
+        assert state.bundle.picks == ()
+        assert any("closed" in reason for _rid, reason in state.bundle.dropped)
+
+
+# ---------------------------------------------------------------------------------------
+# Ranking and shape
+# ---------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+class TestBundleShape:
+    async def test_three_picks_plus_one_fallback(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, *(row(f"osm:node:{i}", name=f"R{i}") for i in range(1, 7)))
+        state = await verify_node(
+            initial_state(candidates=_candidates(*(f"osm:node:{i}" for i in range(1, 7)))),
+            deps(tmp_path),
+        )
+        assert len(state.bundle.picks) == 4
+        assert [p.is_fallback for p in state.bundle.picks] == [False, False, False, True]
+
+    async def test_fewer_candidates_than_asked_for_is_not_padded(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Bayview holds six rows. Returning three when two survive would mean inventing one."""
+        _patch_rows(monkeypatch, row("osm:node:1"), row("osm:node:2", name="Second"))
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1", "osm:node:2")), deps(tmp_path)
+        )
+        assert len(state.bundle.picks) == 2
+
+    async def test_an_empty_candidate_set_yields_an_empty_bundle_not_an_error(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """ "I found nothing" is a real answer and must survive to the writer intact."""
+        _patch_rows(monkeypatch)
+        d = deps(tmp_path)
+        state = await verify_node(initial_state(candidates=()), d)
+        assert state.bundle.picks == ()
+        assert not state.failed, "nothing to recommend is not a failed run"
+
+    async def test_every_pick_carries_a_website_and_a_phone(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The brief's verifiability requirement, asserted at the last point it could be lost."""
+        _patch_rows(monkeypatch, row())
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        for pick in state.bundle.picks:
+            assert pick.restaurant_id
+
+
+def test_every_allergen_kind_has_a_question_to_ask() -> None:
+    """A `call_to_confirm` with no question is advice to phone someone and improvise, which is
+    exactly what a diner with coeliac disease cannot afford to do."""
+    from dinewise.schemas import PREFERENCE_ONLY_KINDS
+
+    for kind in DietKind:
+        if kind in PREFERENCE_ONLY_KINDS:
+            continue
+        state = initial_state(
+            canonical_request(dietary_needs=(DietaryNeed(kind=kind, severity=Severity.ALLERGY),))
+        )
+        question = question_for_kind(kind, state)
+        assert question and question.strip().endswith("?"), f"{kind} has no question"
+
+
+def test_the_reference_time_is_the_runs_own(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Frozen per run. Two nodes disagreeing about "now" would make a holiday case incoherent
+    and an eval with a fixed `reference_now` unreproducible."""
+    assert deps(tmp_path).now == CHRISTMAS
+
+
+@pytest.mark.asyncio
+class TestStoredEvidenceIsCitable:
+    """The knowledge base's own first-party statements must be citable.
+
+    Citations were built from live findings only, which made the product's best answer
+    unsayable: a row whose allergen page states "our kitchen is 100% gluten-free" carries a
+    URL, a verbatim snippet and a fetch time - everything a citation is - but had no id, so the
+    citation validator rejected any sentence stating it and the writer fell back to the
+    template. A system that can only cite what it learned in the last thirty seconds cannot
+    report the evidence a whole crawl was run to collect.
+    """
+
+    async def test_a_verified_stored_statement_becomes_a_citation(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(
+            monkeypatch,
+            row(
+                dietary=(
+                    _dietary(
+                        DietKind.GLUTEN_FREE,
+                        EvidenceLevel.VERIFIED,
+                        "Our kitchen is 100% gluten-free.",
+                    ),
+                )
+            ),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert state.bundle.citations, "a verified stored statement must be citable"
+        assert "100% gluten-free" in state.bundle.citations[0].snippet
+        assert state.bundle.citations[0].source == "site"
+
+    async def test_the_cell_references_the_citation(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Matched on URL rather than on a passed-in id, so a cell can never cite something
+        that is not in the response's own citation list."""
+        _patch_rows(
+            monkeypatch,
+            row(dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),)),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        cell = next(c for c in state.bundle.picks[0].constraints if c.kind is DietKind.GLUTEN_FREE)
+        assert cell.citation_ids, "a verified cell with no citation cannot be written about"
+        assert set(cell.citation_ids) <= {c.id for c in state.bundle.citations}
+
+    async def test_the_crawls_own_fetch_time_is_kept_not_now(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A citation claiming it was fetched at request time would be a small lie about
+        freshness, in the one field a reader checks to judge it."""
+        _patch_rows(
+            monkeypatch,
+            row(dietary=(_dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),)),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert state.bundle.citations[0].fetched_at.date() == dt.date(2026, 12, 10)
+        assert state.bundle.citations[0].fetched_at != CHRISTMAS
+
+    async def test_one_page_answering_several_diets_is_one_citation(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Three identical citations would read as three independent sources."""
+        _patch_rows(
+            monkeypatch,
+            row(
+                dietary=(
+                    _dietary(DietKind.GLUTEN_FREE, EvidenceLevel.VERIFIED),
+                    _dietary(DietKind.HALAL, EvidenceLevel.VERIFIED),
+                )
+            ),
+        )
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert len(state.bundle.citations) == 1
+
+    async def test_a_row_with_no_evidence_adds_no_citation(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Mutation guard. A citation list that fills up regardless would make every dangling
+        reference look resolvable."""
+        _patch_rows(monkeypatch, row())
+        state = await verify_node(
+            initial_state(candidates=_candidates("osm:node:1")), deps(tmp_path)
+        )
+        assert state.bundle.citations == ()

@@ -153,7 +153,7 @@ async def complete_structured[T: BaseModel](
     except AllModelsFailed as exc:
         raise StructuredOutputError(step, schema.__name__, str(exc)) from exc
 
-    parsed, error = _try_parse(result.text, schema)
+    parsed, error = try_parse(result.text, schema)
     if parsed is not None:
         return parsed
 
@@ -188,7 +188,7 @@ async def complete_structured[T: BaseModel](
     except AllModelsFailed as exc:
         raise StructuredOutputError(step, schema.__name__, str(exc), result.text) from exc
 
-    parsed, error2 = _try_parse(repaired.text, schema)
+    parsed, error2 = try_parse(repaired.text, schema)
     if parsed is not None:
         return parsed
     raise StructuredOutputError(
@@ -196,7 +196,15 @@ async def complete_structured[T: BaseModel](
     )
 
 
-def _try_parse[T: BaseModel](text: str, schema: type[T]) -> tuple[T | None, str | None]:
+def try_parse[T: BaseModel](text: str, schema: type[T]) -> tuple[T | None, str | None]:
+    """Parse model text into `schema`, returning either the object or why it failed.
+
+    Public because the researcher's tool loop reads a free-text turn that may or may not be
+    the findings JSON, and needs the same forgiveness this module already applies: fences,
+    preambles, and a readable validation error rather than a bare exception. It had its own
+    copy, which passed `extract_json`'s *string* to `model_validate` and so never parsed
+    anything - the node burned its whole turn budget on every run before falling back.
+    """
     candidate = extract_json(text)
     if not candidate:
         return None, "empty response"

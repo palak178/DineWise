@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any
 from dinewise.agents.state import Claim, NodeName, ResearchFindings
 from dinewise.llm.prompts import load_prompt
 from dinewise.llm.router import AllModelsFailed, Step
-from dinewise.llm.structured import StructuredOutputError, complete_structured, extract_json
+from dinewise.llm.structured import StructuredOutputError, complete_structured, try_parse
 from dinewise.safety.injection import new_envelope_nonce, wrap_untrusted
 from dinewise.schemas import Degradation
 from dinewise.tools.web_fetch import web_fetch_tool_definition
@@ -423,13 +423,16 @@ async def _dispatch(name: str, args: Mapping[str, Any], deps: RunDeps, *, nonce:
 
 
 def _parse_findings(text: str, rows: Mapping[str, RestaurantRow]) -> ResearchFindings | None:
-    """Parse a findings object out of free text, or return None."""
+    """Parse a findings object out of free text, or return None.
+
+    Returning None rather than raising is deliberate: a turn that is not the findings JSON is
+    an ordinary event in a tool loop, and the loop answers it by asking again.
+    """
     if not text.strip():
         return None
-    try:
-        payload = extract_json(text)
-        findings = ResearchFindings.model_validate(payload)
-    except Exception:
+    findings, error = try_parse(text, ResearchFindings)
+    if findings is None:
+        logger.debug("researcher turn was not findings JSON: %s", error)
         return None
     return _filter_claims(findings, rows)
 

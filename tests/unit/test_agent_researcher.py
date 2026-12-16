@@ -1,0 +1,347 @@
+"""The researcher: the only node that touches the open web.
+
+Two things are being tested, and they pull in opposite directions.
+
+The first is that it is genuinely agentic - the model picks the tools, writes the queries,
+reads the results and decides when it is done, within a budget. A test suite that only checked
+"did it call search once" would pass against an if-statement, which is the accusation this node
+exists to answer.
+
+The second is that nothing it reads can become an instruction. Page content is wrapped as
+untrusted and claims are structured, so the worst a hijacked page can do is make the researcher
+assert something the verifier will refuse.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+
+from dinewise.agents.researcher import MAX_TURNS, research_node
+from dinewise.retrieval.fuse import FusedCandidate
+from dinewise.retrieval.search import Gap, GapKind, GapReport
+from dinewise.safety.injection import UntrustedContent
+from dinewise.schemas import Degradation
+from dinewise.tools.web_fetch import FetchOutcome
+from dinewise.tools.web_search import SearchBackend, SearchLimits, SearchResponse, SearchResult
+from tests.unit.agent_harness import (
+    ORDINARY,
+    ScriptedModel,
+    decisions,
+    deps,
+    initial_state,
+    row,
+    tool_reply,
+)
+
+NOW = ORDINARY
+
+
+def _escalated(**kw: Any) -> Any:
+    """A state the retriever would have produced: candidates plus a non-empty gap report."""
+    base: dict[str, Any] = {
+        "escalated": True,
+        "candidates": (FusedCandidate(restaurant_id="osm:node:1", fused_rank=1),),
+        "gap_report": GapReport(
+            gaps=(
+                Gap(
+                    kind=GapKind.ALLERGY_UNVERIFIED,
+                    detail="no first-party gluten-free statement",
+                    restaurant_ids=("osm:node:1",),
+                ),
+            )
+        ),
+    }
+    base.update(kw)
+    return initial_state(**base)
+
+
+def _patch_rows(monkeypatch: pytest.MonkeyPatch, *rows: Any) -> None:
+    mapping = {r.id: r for r in rows}
+
+    async def _load(_session: Any, ids: Any) -> dict[str, Any]:
+        return {rid: mapping[rid] for rid in ids if rid in mapping}
+
+    monkeypatch.setattr("dinewise.retrieval.search.load_rows", _load)
+
+
+FINDINGS = json.dumps(
+    {
+        "claims": [
+            {
+                "restaurant_id": "osm:node:1",
+                "field": "gluten_free",
+                "value": "dedicated gluten-free prep area",
+                "quote": "We maintain a dedicated gluten-free preparation area.",
+                "source_url": "https://example.invalid/osm-node-1",
+            }
+        ],
+        "unresolved": [],
+    }
+)
+
+EMPTY_FINDINGS = json.dumps(
+    {"claims": [], "unresolved": ["no gluten-free statement found"], "notes": "nothing published"}
+)
+
+
+class FakeSearcher:
+    """Returns a fixed result set and records the queries the model chose."""
+
+    def __init__(self, urls: tuple[str, ...] = ("https://example.invalid/osm-node-1",)) -> None:
+        self.queries: list[str] = []
+        self._urls = urls
+        self.degradations: tuple[Degradation, ...] = ()
+        # The real `SearchLimits`, not a stand-in: the node reads several fields off it to
+        # build the tool definition it hands the model, and a fake that happened to carry the
+        # wrong ones would describe a different tool to the model than production does.
+        self.limits = SearchLimits()
+
+    async def search(self, query: str, **_kw: Any) -> SearchResponse:
+        self.queries.append(query)
+        return SearchResponse(
+            results=tuple(
+                SearchResult(
+                    title=f"Result {i + 1}",
+                    url=u,
+                    snippet="A snippet.",
+                    rank=i + 1,
+                    source=SearchBackend.DUCKDUCKGO,
+                    fetched_at=NOW,
+                )
+                for i, u in enumerate(self._urls)
+            ),
+            queries=(query,),
+            backend=SearchBackend.DUCKDUCKGO,
+        )
+
+
+class _FakeGuard:
+    """Stands in for the fetch guard, recording every widening of the allowlist.
+
+    Only the recording is fake. The allowlist's own behaviour - that a URL search did not
+    return cannot be fetched - is the real guard's job and is tested in the web_fetch suite;
+    here the point is that the node widens it from the search results and from the candidates'
+    own websites, and from nowhere else.
+    """
+
+    def __init__(self, sink: list[str]) -> None:
+        self._sink = sink
+
+    def allow_urls(self, urls: Any) -> None:
+        self._sink.extend(urls)
+
+
+class FakeFetcher:
+    """Records what was fetched and what the allowlist was widened with.
+
+    The outcome is a real `FetchOutcome` carrying a real `UntrustedContent`, because the node
+    hands `outcome.content` straight to `wrap_untrusted`, which reads `source_url` off it. A
+    bare string here would have passed a test that production cannot run.
+    """
+
+    def __init__(self, content: str = "We maintain a dedicated gluten-free preparation area."):
+        self.fetched: list[str] = []
+        self.allowed: list[str] = []
+        self._content = content
+        self.guard = _FakeGuard(self.allowed)
+
+    def allow_urls(self, urls: Any) -> None:
+        self.allowed.extend(urls)
+
+    async def fetch(self, url: str) -> FetchOutcome:
+        self.fetched.append(url)
+        return FetchOutcome(
+            url=url,
+            at=NOW,
+            final_url=url,
+            content=UntrustedContent(text=self._content, source_url=url),
+            status=200,
+            requested=True,
+        )
+
+
+def _deps(tmp_path: Any, model: Any, **kw: Any) -> Any:
+    return deps(
+        tmp_path,
+        model,
+        searcher=kw.pop("searcher", FakeSearcher()),
+        fetcher=kw.pop("fetcher", FakeFetcher()),
+        **kw,
+    )
+
+
+@pytest.mark.asyncio
+class TestEscalationGate:
+    async def test_it_does_nothing_when_there_is_no_gap(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Class A must not over-escalate. A node that searched anyway would make the
+        no-escalation eval criterion unmeasurable and spend money proving it."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel()
+        d = _deps(tmp_path, model)
+        await research_node(initial_state(escalated=False), d)
+        assert model.calls == [], "the model was called for a run with nothing to research"
+
+    async def test_the_skip_is_recorded_rather_than_silent(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """ "the KB sufficed" and "the researcher crashed" look identical in a trace that says
+        nothing, and they are graded differently."""
+        _patch_rows(monkeypatch, row())
+        d = _deps(tmp_path, ScriptedModel())
+        await research_node(initial_state(escalated=False), d)
+        assert decisions(d.recorder), "no decision recorded for skipping research"
+
+    async def test_it_runs_when_a_gap_exists(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(FINDINGS)
+        await research_node(_escalated(), _deps(tmp_path, model))
+        assert model.calls, "a gap was reported and nothing was researched"
+
+
+@pytest.mark.asyncio
+class TestTheToolLoop:
+    async def test_the_model_chooses_the_tools_and_the_queries(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The agentic claim, in its checkable form: the query is not a template we filled in."""
+        _patch_rows(monkeypatch, row())
+        searcher = FakeSearcher()
+        model = ScriptedModel(
+            tool_reply("web_search", query="Test Taqueria gluten free bayview"),
+            tool_reply("web_fetch", url="https://example.invalid/osm-node-1"),
+            FINDINGS,
+        )
+        state = await research_node(_escalated(), _deps(tmp_path, model, searcher=searcher))
+        assert searcher.queries == ["Test Taqueria gluten free bayview"]
+        assert state.findings is not None and len(state.findings.claims) == 1
+
+    async def test_search_results_widen_the_fetch_allowlist(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """The allowlist grows only from what a search returned, so a model cannot talk the
+        fetcher into an arbitrary host by naming it."""
+        _patch_rows(monkeypatch, row())
+        fetcher = FakeFetcher()
+        model = ScriptedModel(
+            tool_reply("web_search", query="anything"),
+            FINDINGS,
+        )
+        await research_node(_escalated(), _deps(tmp_path, model, fetcher=fetcher))
+        assert "https://example.invalid/osm-node-1" in fetcher.allowed
+
+    async def test_candidate_websites_are_allowed_before_the_loop_starts(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Found live: the researcher was refused its own candidate's site, so the most
+        authoritative source for an allergen question was the one it could not open. These URLs
+        come from the KB, never from model output or page content."""
+        _patch_rows(monkeypatch, row())
+        fetcher = FakeFetcher()
+        await research_node(_escalated(), _deps(tmp_path, ScriptedModel(FINDINGS), fetcher=fetcher))
+        assert "https://example.invalid/osm-node-1" in fetcher.allowed
+
+    async def test_fetched_content_is_wrapped_as_untrusted(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Everything a page says arrives inside a nonce envelope. Without it the page is just
+        more text in the conversation, which is the whole injection surface."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(
+            tool_reply("web_fetch", url="https://example.invalid/osm-node-1"),
+            FINDINGS,
+        )
+        await research_node(_escalated(), _deps(tmp_path, model))
+        tool_messages = [
+            m
+            for call in model.calls
+            for m in call.get("messages", [])
+            if isinstance(m, dict) and m.get("role") == "tool"
+        ]
+        assert tool_messages, "the fetch result never reached the model"
+        assert "UNTRUSTED" in tool_messages[0]["content"].upper()
+
+    async def test_an_unknown_tool_name_is_answered_not_raised(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A model inventing a tool is a recoverable mistake, and telling it so costs one turn
+        where failing the run costs the whole answer."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(tool_reply("book_a_table", when="19:00"), FINDINGS)
+        state = await research_node(_escalated(), _deps(tmp_path, model))
+        assert state.findings is not None
+
+    async def test_the_turn_budget_is_enforced(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A model that never returns findings must not loop forever on someone's dinner."""
+        _patch_rows(monkeypatch, row())
+        searcher = FakeSearcher()
+        # Two more tool replies are scripted than the budget allows, so a loop that kept going
+        # would find them waiting rather than running out and failing for the wrong reason.
+        model = ScriptedModel(
+            *([tool_reply("web_search", query="again")] * (MAX_TURNS + 2)),
+            EMPTY_FINDINGS,
+            EMPTY_FINDINGS,
+        )
+        d = _deps(tmp_path, model, searcher=searcher)
+        state = await research_node(_escalated(), d)
+        assert state.findings is not None
+        # The bound is on *tool-using turns*, which is what spends money and wall time. The
+        # total model-call count is MAX_TURNS plus the closing structured ask and its one-shot
+        # repair, and asserting on that number would be asserting on `complete_structured`'s
+        # internals from the wrong suite.
+        assert len(searcher.queries) <= MAX_TURNS, "the budget did not bound the loop"
+        assert "research loop" in decisions(d.recorder), (
+            "spending the budget must be recorded; an answer assembled from a truncated "
+            "conversation reads exactly like a complete one otherwise"
+        )
+
+    async def test_spending_the_budget_still_asks_for_what_it_gathered(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """Rather than discarding six turns of real tool work. The honest `unresolved` answer is
+        the one the product wants anyway, and it is only available if we ask for it."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(
+            *([tool_reply("web_search", query="again")] * MAX_TURNS), EMPTY_FINDINGS
+        )
+        state = await research_node(_escalated(), _deps(tmp_path, model))
+        assert state.findings is not None
+        assert state.findings.unresolved
+
+
+@pytest.mark.asyncio
+class TestDegradation:
+    async def test_no_tools_degrades_honestly(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """Without a searcher there is no live verification, and the answer must say so rather
+        than looking like a run that did not need any."""
+        _patch_rows(monkeypatch, row())
+        d = deps(tmp_path, ScriptedModel(), searcher=None, fetcher=None)
+        state = await research_node(_escalated(), d)
+        assert state.degradations, "losing the web must be visible to the user"
+
+    async def test_a_dead_model_leaves_the_gaps_open_and_says_so(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        state = await research_node(
+            _escalated(), _deps(tmp_path, ScriptedModel(RuntimeError("researcher down")))
+        )
+        assert state.findings is not None
+        assert state.findings.claims == (), "a failed researcher must assert nothing"
+        assert state.findings.unresolved, "the gaps it could not close must survive"
+        assert any("researcher" in deg.stage for deg in state.degradations)
+
+    async def test_a_claim_about_an_unlisted_restaurant_is_dropped(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The researcher may only speak about candidates it was given. A model that invents an
+        id must not be able to introduce a restaurant, even one that exists."""
+        _patch_rows(monkeypatch, row())
+        findings = json.loads(FINDINGS)
+        findings["claims"][0]["restaurant_id"] = "osm:node:999"
+        state = await research_node(
+            _escalated(), _deps(tmp_path, ScriptedModel(json.dumps(findings)))
+        )
+        assert state.findings is not None
+        assert state.findings.claims == ()
+
+    async def test_unparseable_output_is_asked_for_again_before_giving_up(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel("here is a lovely paragraph about tacos", FINDINGS)
+        state = await research_node(_escalated(), _deps(tmp_path, model))
+        assert state.findings is not None and len(state.findings.claims) == 1
+        assert len(model.calls) == 2

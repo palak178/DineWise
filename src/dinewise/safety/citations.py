@@ -30,6 +30,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dinewise.safety.hedging import is_hedged
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
@@ -253,36 +255,6 @@ def validate_response(
 # Every entry below "not verified" was added because a test caught a real false positive on
 # prose the product should be producing. They are kept individually rather than collapsed
 # into a regex so each one stays greppable to whoever next wonders why it is here.
-_NEGATIVE_MARKERS = (
-    "could not",
-    "couldn't",
-    "cannot",
-    "can't",
-    "unable to",
-    "no information",
-    "not confirmed",
-    "unconfirmed",
-    "we don't know",
-    "we do not know",
-    "not verified",
-    "ask ",
-    "call ",
-    "none of",
-    "no first-party",
-    "no evidence",
-    "no statement",
-    "nothing stated",
-    "not stated",
-    "does not publish",
-    "do not publish",
-    "publishes an allergen statement",
-    "did not find",
-    "didn't find",
-    "no allergen",
-    "either way",
-    "worth confirming",
-    "indicative rather than",
-)
 
 
 def _asserts(lowered_sentence: str) -> bool:
@@ -291,8 +263,12 @@ def _asserts(lowered_sentence: str) -> bool:
     "We could not confirm whether the fryer is shared" mentions a safety term and asserts
     nothing. Requiring a citation for it would penalise exactly the honesty the product is
     built to produce, which would be a perverse validator.
+
+    The phrase list lives in `safety/hedging.py` because the writer's own summary check needs
+    the same predicate, and the two maintained separate, differently-incomplete copies until
+    both failed on the same live run.
     """
-    return not any(marker in lowered_sentence for marker in _NEGATIVE_MARKERS)
+    return not is_hedged(lowered_sentence)
 
 
 def find_unknown_entities(text: str, picks: Sequence[Pick]) -> tuple[str, ...]:

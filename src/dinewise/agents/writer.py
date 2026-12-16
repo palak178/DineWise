@@ -34,6 +34,7 @@ from dinewise.llm.structured import StructuredOutputError, complete_structured
 from dinewise.llm.voice import with_voice
 from dinewise.neighborhoods import load_neighborhood_config
 from dinewise.safety.citations import validate_response
+from dinewise.safety.hedging import is_hedged
 from dinewise.schemas import ConstraintStatus, Degradation, Pick, PriceBand, Severity
 
 if TYPE_CHECKING:
@@ -225,92 +226,17 @@ def _allergy_unconfirmed(bundle: EvidenceBundle) -> bool:
 #: Phrases that count as plainly flagging uncertainty. Deliberately a small, concrete list:
 #: a looser check ("does the summary sound hedged") would pass prose that hedges about the
 #: wrong thing, and this is the one place where a false pass is dangerous.
-#: Phrasings that count as saying "we do not know this".
-#:
-#: A keyword list is a blunt instrument for a semantic question, and the narrow first version
-#: proved it: on the canonical run the writer produced two drafts that *did* state the
-#: uncertainty, matched none of twenty-three markers, and were both rejected - so the answer
-#: fell back to the deterministic template and the model's prose was thrown away for nothing.
-#: A safety gate that fires on correct output is not a safety gate, it is a bug with good
-#: intentions.
-#:
-#: It stays deterministic rather than becoming a second LLM call: this sits in the writer's
-#: critical path on every request, and a safety check that can itself hallucinate is worse
-#: than a blunt one. The answer is breadth, grouped by what each group means, so that a
-#: reviewer can see what is covered and add to the right group.
-_UNCERTAINTY_MARKERS = (
-    # "we could not establish this"
-    "could not confirm",
-    "couldn't confirm",
-    "cannot confirm",
-    "can't confirm",
-    "not confirmed",
-    "unconfirmed",
-    "could not verify",
-    "couldn't verify",
-    "cannot verify",
-    "can't verify",
-    "not verified",
-    "unverified",
-    "could not be verified",
-    "could not be confirmed",
-    "unable to confirm",
-    "unable to verify",
-    "we were unable",
-    "no confirmation",
-    "not able to confirm",
-    "not able to verify",
-    # "nobody has stated it"
-    "no statement",
-    "no published",
-    "nothing published",
-    "haven't published",
-    "has not published",
-    "have not published",
-    "no first-party",
-    "no information",
-    "nothing on file",
-    "not on file",
-    "no evidence",
-    "does not say",
-    "do not say",
-    "doesn't say",
-    "don't say",
-    # "we do not know"
-    "we don't know",
-    "we do not know",
-    "cannot be sure",
-    "can't be sure",
-    "not certain",
-    "uncertain",
-    # "go and ask them" - which is the action the product actually wants
-    "call ahead",
-    "call them",
-    "call the restaurant",
-    "call first",
-    "call and ask",
-    "call each",
-    "worth calling",
-    "you should call",
-    "please call",
-    "ring ahead",
-    "phone them",
-    "phone ahead",
-    "phone the",
-    "ask them",
-    "ask the restaurant",
-    "ask when you call",
-    "check with",
-    "confirm with",
-    "confirm directly",
-    "before you book",
-    "before booking",
-)
 
 
 def _summary_mentions_uncertainty(summary: str) -> bool:
-    lowered = summary.lower()
-    return any(marker in lowered for marker in _UNCERTAINTY_MARKERS)
+    """Does the summary say plainly that something could not be confirmed?
+
+    Shares `safety/hedging.py` with the citation validator. The narrow list this replaced
+    rejected two drafts on the live canonical run that did exactly what the prompt asked, so
+    the answer fell back to the template and the model's prose was discarded for nothing. A
+    safety gate that fires on correct output is a bug with good intentions.
+    """
+    return is_hedged(summary)
 
 
 def _bundle_brief(
