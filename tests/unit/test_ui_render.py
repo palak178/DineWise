@@ -712,3 +712,79 @@ def test_a_submission_that_never_starts_a_run_says_so_rather_than_looking_hung(
     assert not at.exception
     assert at.session_state["ui_run_id"] is None
     assert "The run could not be started" in " ".join(e.value for e in at.error)
+
+
+# ---- the trace pane must not depend on class identity ---------------------------------
+#
+# FOUND IN THE BROWSER, not here. The pane went down with
+# `AttributeError: 'RunStartEvent' object has no attribute 'where'`: every `isinstance` branch
+# in `headline` missed, dispatch fell through to the `ErrorEvent` case, and it read a field the
+# event does not have. The same cause zeroed the cost readout in the same screenshot, because
+# `running_cost` could not recognise a `ModelCallEvent` either - 45 events listed, `$0.0000`
+# next to them.
+#
+# `streamlit run` reloads changed modules and a reloaded module defines NEW class objects. With
+# `src/dinewise/schemas/trace.py` being edited, events arrived built from the reloaded classes
+# while this renderer - untouched, so never reloaded - still held the originals. `isinstance`
+# across two generations of one class is False, and no amount of correct schema or correct
+# rendering code prevents it.
+#
+# The first attempted fix was wrong and these tests are written the way they are because of it:
+# re-validating the stored events makes them come from the *newest* classes, which is the
+# failing direction when the renderer is the stale side. Only dropping class identity from the
+# dispatch fixes both directions, which is what `kind`-based `TypeGuard`s do.
+
+
+def _reloaded_trace_module() -> object:
+    """A second generation of `dinewise.schemas.trace`, as Streamlit's watcher produces."""
+    import importlib
+
+    import dinewise.schemas.trace as original
+
+    return importlib.reload(original)
+
+
+def test_an_event_from_a_reloaded_schema_module_still_renders() -> None:
+    """The exact crash. The event is a `RunStartEvent` by every name you can print, and is
+    not an instance of the `RunStartEvent` this module imported."""
+    reloaded = _reloaded_trace_module()
+    event = reloaded.RunStartEvent(  # type: ignore[attr-defined]
+        trace_id="t",
+        seq=0,
+        at=dt.datetime(2026, 12, 16, 19, 0, tzinfo=dt.UTC),
+        request_digest="sha256:abc",
+    )
+    assert not isinstance(event, RunStartEvent), (
+        "this test asserts nothing unless the two class generations really differ"
+    )
+    assert trace_pane.headline(event) == "Run started"
+
+
+def test_cost_is_counted_for_a_model_call_from_a_reloaded_module() -> None:
+    """The silent half of the same defect: a wrong headline is visible, a wrong cost is not."""
+    reloaded = _reloaded_trace_module()
+    event = reloaded.ModelCallEvent(  # type: ignore[attr-defined]
+        trace_id="t",
+        seq=1,
+        at=dt.datetime(2026, 12, 16, 19, 0, tzinfo=dt.UTC),
+        purpose="planner",
+        model="bedrock/us.anthropic.claude-haiku-5-5",
+        tokens_in=1000,
+        tokens_out=100,
+        cost_usd=0.25,
+        latency_ms=900,
+    )
+    summary = trace_pane.running_cost([event])
+    assert summary.total_usd == pytest.approx(0.25)
+    assert (summary.total_tokens_in, summary.total_tokens_out) == (1000, 100)
+
+
+def test_the_dispatch_carries_no_isinstance_on_an_event() -> None:
+    """Pins the mechanism rather than the symptom.
+
+    The symptom tests above only fire when a reload has happened. This one holds always: the
+    union declares `kind` as its discriminator, so dispatching on the class as well is a second
+    encoding of the same fact, and it is the fragile one.
+    """
+    source = (Path(__file__).resolve().parents[2] / "ui/components/trace_pane.py").read_text()
+    assert "isinstance(event" not in source

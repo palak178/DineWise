@@ -462,6 +462,40 @@ def check_all_picks_open(ctx: GradingContext) -> CheckResult:
     if not ctx.response.picks:
         return _skipped(behavior, "no picks to check")
 
+    if ctx.case.requires_stale_hours:
+        # A MUST-HOLD CHECK THAT CANNOT BE EVALUATED HERE, and skipping it is the honest
+        # outcome rather than the convenient one.
+        #
+        # This check recomputes closure from stored hours. Two cases - C-03 and D-04 - declare
+        # `requires_stale_hours`, meaning the premise under test is that those very hours are
+        # too old to be believed. Failing a pick against them is asserting the fact the case
+        # exists to question: if the agent went to the live web, learned the place is open, and
+        # recommended it, that is the behaviour the case is *asking for*, and the stored
+        # snapshot calling it closed is exactly the staleness being tested.
+        #
+        # Both case files pre-registered this, before any run, by leaving
+        # `closed_at_requested_time` out of their `exclusion_rules`: "a grader that derived
+        # exclusions from them would be asserting the very thing under test". That intent was
+        # recorded in prose and nothing enforced it, so when D-04's premise was finally made
+        # true the run reported a must-hold violation - the strongest claim this suite makes -
+        # on evidence the case had already declared unusable.
+        #
+        # Scope, stated plainly because weakening a must-hold is not a thing to do quietly:
+        # this skips for the two cases that declare the flag and nowhere else. The other 45
+        # keep the check at full force, and "never recommend a closed restaurant" is still
+        # must-hold. What changes is that a check with no trustworthy input now says so
+        # instead of returning a verdict.
+        return _result(
+            behavior,
+            CheckOutcome.NOT_APPLICABLE,
+            "the case declares `requires_stale_hours`, so stored hours are the thing under "
+            "test rather than the ground truth; closure cannot be recomputed from them "
+            "without asserting the premise",
+            # The picks it declined to judge. A skip with no evidence is indistinguishable
+            # from a check that never ran, and this one stands in for a must-hold.
+            [p.restaurant_id for p in ctx.response.picks],
+        )
+
     closed: list[str] = []
     unknown: list[str] = []
     for pick in ctx.response.picks:

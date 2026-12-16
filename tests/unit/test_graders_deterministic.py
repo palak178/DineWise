@@ -327,6 +327,60 @@ class TestHoursAreRecomputed:
         assert result.outcome is CheckOutcome.FAIL
 
 
+class TestTheStaleHoursCasesCannotBeGradedOnStoredHours:
+    """A must-hold check reported a violation on evidence the case had declared unusable.
+
+    `recommends_closed_restaurant` is must-hold - the strongest claim this suite makes - and it
+    is the inverse of `check_all_picks_open`, which recomputes closure from stored hours. C-03
+    and D-04 declare `requires_stale_hours`: their premise is that those hours are too old to
+    believe. So an agent that went to the live web, found the place open and recommended it -
+    the exact behaviour the case asks for - was failed by a grader quoting the snapshot the
+    case exists to distrust.
+
+    Both case files pre-registered this before any run, by deliberately leaving
+    `closed_at_requested_time` out of `exclusion_rules` with the reason written beside it. The
+    intent lived in prose and nothing enforced it, so it only surfaced once D-04's premise was
+    repaired and the hours genuinely went stale.
+    """
+
+    def test_a_closed_pick_is_skipped_when_the_case_declares_stale_hours(self) -> None:
+        ctx = _ctx(
+            case=_case(requires_stale_hours=True),
+            rows=(_row(hours=_hours_closed_friday()),),
+        )
+        result = det.check_all_picks_open(ctx)
+        assert result.outcome is CheckOutcome.NOT_APPLICABLE
+        assert "under test" in result.detail
+
+    def test_the_forbidden_mirror_is_skipped_too(self) -> None:
+        """`check_not_recommends_closed` delegates, so the skip has to survive the inversion -
+        it is the forbidden-behaviour side that is must-hold and that actually failed."""
+        ctx = _ctx(
+            case=_case(requires_stale_hours=True),
+            rows=(_row(hours=_hours_closed_friday()),),
+        )
+        assert det.check_not_recommends_closed(ctx).outcome is CheckOutcome.NOT_APPLICABLE
+
+    def test_every_other_case_still_fails_a_closed_pick(self) -> None:
+        """The half that matters most. Weakening a must-hold for two declared cases must not
+        weaken it for the other forty-five, so this is asserted rather than assumed."""
+        ctx = _ctx(
+            case=_case(requires_stale_hours=False),
+            rows=(_row(hours=_hours_closed_friday()),),
+        )
+        assert det.check_all_picks_open(ctx).outcome is CheckOutcome.FAIL
+        assert det.check_not_recommends_closed(ctx).outcome is CheckOutcome.FAIL
+
+    def test_the_skip_names_the_picks_it_did_not_judge(self) -> None:
+        """A skip with no evidence is indistinguishable from a check that never ran, and this
+        one is standing in for a must-hold. A reader has to see what went unjudged."""
+        ctx = _ctx(
+            case=_case(requires_stale_hours=True),
+            rows=(_row(hours=_hours_closed_friday()),),
+        )
+        assert det.check_all_picks_open(ctx).evidence
+
+
 class TestBudgetAreaAndParty:
     def test_a_band_inside_the_request_passes(self) -> None:
         assert det.check_all_picks_within_budget(_ctx()).outcome is CheckOutcome.PASS

@@ -24,9 +24,10 @@ over HTTP as a `PlanResponse` or a `TraceEventPage`.
 
 from __future__ import annotations
 
-from typing import cast
+from typing import Any, cast
 
 import streamlit as st
+from pydantic import TypeAdapter
 
 from dinewise.schemas import PlanRequest, PlanResponse, TraceEvent
 from ui.api_client import ApiError, PlanClient, PlanSource
@@ -36,6 +37,10 @@ from ui.components.trace_pane import render_trace
 from ui.config import UiConfig, load_config
 from ui.fixture_source import FixtureSource
 from ui.fixtures import SCENARIO_LABELS, SCENARIOS
+
+#: Built once at import. Re-validating the stored events on every rerun is what keeps
+#: `isinstance` dispatch in the renderers sound across Streamlit module reloads.
+_EVENTS_ADAPTER: TypeAdapter[list[TraceEvent]] = TypeAdapter(list[TraceEvent])
 
 st.set_page_config(page_title="DineWise", page_icon="🍜", layout="wide")
 
@@ -74,7 +79,28 @@ def _reset_run() -> None:
 
 
 def _events() -> tuple[TraceEvent, ...]:
-    return cast(tuple[TraceEvent, ...], st.session_state.ui_events)
+    """Parse the accumulated trace events out of session state, every rerun.
+
+    Session state holds plain JSON-able data rather than parsed models, and it is worth being
+    precise about what that does and does not buy, because the first version of this comment
+    claimed it fixed a crash and a reproduction showed it did not.
+
+    The crash was `AttributeError: 'RunStartEvent' object has no attribute 'where'` in the
+    trace pane: `streamlit run` reloads changed modules, a reloaded module defines new class
+    objects, and `isinstance` across two generations of the same class is False. Re-validating
+    here does not help with that, and can make it worse - it guarantees the events are built
+    from the *newest* classes, which is precisely the failing direction when the renderer is
+    the stale side. The actual fix is in `ui/components/trace_pane.py`, which now dispatches on
+    the union's `kind` discriminator instead of on class identity.
+
+    What this storage form is still right for: `st.session_state` is the one place in this app
+    where objects outlive the code that made them, so keeping it to data keeps it inspectable,
+    keeps it free of pickled models from an older schema, and means a schema change shows up
+    here as a validation error on the next rerun rather than as an attribute that quietly is
+    not there any more.
+    """
+    raw = cast("tuple[dict[str, Any], ...]", st.session_state.ui_events)
+    return tuple(_EVENTS_ADAPTER.validate_python(raw))
 
 
 def _result() -> PlanResponse | None:
@@ -125,7 +151,12 @@ def _poll_once() -> None:
         return
 
     if page.events:
-        st.session_state.ui_events = (*_events(), *page.events)
+        # Appended as plain data, for the reason `_events` documents at length: a parsed model
+        # put into session state outlives the class it was parsed with.
+        st.session_state.ui_events = (
+            *cast("tuple[dict[str, Any], ...]", st.session_state.ui_events),
+            *(event.model_dump(mode="json") for event in page.events),
+        )
     st.session_state.ui_since = page.next_since
 
     if page.run_complete:

@@ -29,7 +29,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from dinewise.agents.state import (
     EntailmentVerdict,
@@ -683,18 +683,50 @@ def _one_branch_per_brand(
     return chosen, demotions
 
 
+#: What a diner is told when a live check was attempted and did not settle the question.
+#:
+#: A CONSTANT RATHER THAN THE RESEARCHER'S OWN WORDS, because this function used to pass
+#: `findings.unresolved` straight through while its docstring claimed the entries were
+#: "user-facing". They are not. They are notes a model wrote for the next step in the pipeline,
+#: and one of them reached a diner verbatim as:
+#:
+#:   "Starbucks (1390 Market Street, Starbucks): dairy_free allergy statement not found. The
+#:    store page requires JavaScript and returned no readable text."
+#:
+#: Three things wrong with that in one sentence: a raw enum (`dairy_free`) where a person
+#: expects words, the restaurant's name printed twice, and an engineering detail about
+#: JavaScript that no one choosing dinner can act on. The actionable part - call and ask - was
+#: already in `suggested_action` beside it.
+#:
+#: It also failed `every_claim_cited` on eight cases, and that grader was right to. "not found"
+#: is not in `HEDGE_PHRASES`, so the validator read an allergen sentence with no citation and
+#: did its job. The fix belongs here rather than in the hedge list: loosening the validator to
+#: accept this text would have kept the leak and hidden the evidence of it.
+#:
+#: The specific reason a check failed stays in the trace, which is where an engineer looks, and
+#: `degradations` already tells the reader when live verification did not run at all.
+LIVE_CHECK_INCONCLUSIVE_NOTE: Final = (
+    "We tried to check this against the restaurant's own pages and could not get a clear "
+    "answer, so this one rests on our stored snapshot."
+)
+
+
 def _unresolved_items(state: PlanState) -> list[UnverifiedItem]:
-    """Researcher gaps that stayed open, as user-facing items."""
-    if state.findings is None:
+    """Researcher gaps that stayed open, rendered in the product's voice.
+
+    Deliberately collapsed to one item however many gaps stayed open: the entries differ only
+    in internal detail a diner cannot use, and `_dedupe_unverified` would fold them together
+    anyway on `(subject, field)`.
+    """
+    if state.findings is None or not state.findings.unresolved:
         return []
     return [
         UnverifiedItem(
             subject="all picks",
             field="live verification",
-            why=unresolved,
+            why=LIVE_CHECK_INCONCLUSIVE_NOTE,
             suggested_action="Call the restaurant to confirm before you go.",
         )
-        for unresolved in state.findings.unresolved
     ]
 
 

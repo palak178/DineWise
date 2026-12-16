@@ -21,10 +21,12 @@ from typing import Any
 
 import pytest
 
+from dinewise.agents import verifier
 from dinewise.agents.state import Claim, ResearchFindings
 from dinewise.agents.verifier import _brand_key, question_for_kind, verify_node
 from dinewise.db.models import DietaryRow
 from dinewise.retrieval.fuse import FusedCandidate
+from dinewise.safety.hedging import is_hedged
 from dinewise.schemas import (
     ConstraintStatus,
     DietaryNeed,
@@ -802,3 +804,66 @@ class TestOneBranchPerBrand:
         diner could have gone to, and does it silently, so the key stays deliberately dumb."""
         assert _brand_key("Tacos El Gordo") != _brand_key("Taco El Gordo")
         assert _brand_key("Starbucks") != _brand_key("Starbucks Reserve")
+
+
+class TestTheUnresolvedGapsAreSpokenNotForwarded:
+    """`_unresolved_items` forwarded the researcher's own notes to the diner verbatim.
+
+    Its docstring said the entries were "user-facing". They were notes a model wrote for the
+    next step in the pipeline, and one of them was shown to a user as:
+
+      "Starbucks (1390 Market Street, Starbucks): dairy_free allergy statement not found. The
+       store page requires JavaScript and returned no readable text."
+
+    A raw enum where a person expects words, the restaurant's name twice, and an engineering
+    detail about JavaScript that nobody choosing dinner can act on. It also failed
+    `every_claim_cited` on eight cases of the 2026-12-16 suite, correctly: "not found" is not a
+    hedge phrase, so the validator saw an uncited allergen sentence and said so.
+
+    The leaked string is used verbatim below so these tests cannot pass vacuously.
+    """
+
+    LEAKED = (
+        "Starbucks (1390 Market Street, Starbucks): dairy_free allergy statement not found. "
+        "The store page requires JavaScript and returned no readable text."
+    )
+
+    def test_the_leaked_text_does_not_reach_the_item(self) -> None:
+        items = verifier._unresolved_items(
+            initial_state(findings=ResearchFindings(unresolved=(self.LEAKED,)))
+        )
+        assert len(items) == 1
+        assert self.LEAKED not in items[0].why
+        assert items[0].why == verifier.LIVE_CHECK_INCONCLUSIVE_NOTE
+
+    def test_no_raw_identifier_survives_into_the_prose(self) -> None:
+        """The specific tell. `dairy_free` is a `DietKind` value, not something a person says."""
+        items = verifier._unresolved_items(
+            initial_state(findings=ResearchFindings(unresolved=(self.LEAKED,)))
+        )
+        assert "dairy_free" not in items[0].why
+        assert "JavaScript" not in items[0].why
+
+    def test_the_note_reads_as_a_disclaimer_to_the_citation_validator(self) -> None:
+        """The property that stops the grader failing honest abstention. Asserted through
+        `is_hedged` rather than by eye, because the leaked string looked like a disclaimer to a
+        human and did not to the validator - which is the whole defect."""
+        assert is_hedged(verifier.LIVE_CHECK_INCONCLUSIVE_NOTE.lower())
+        assert not is_hedged(self.LEAKED.lower()), (
+            "if the leaked string ever reads as hedged, this test no longer proves anything"
+        )
+
+    def test_many_open_gaps_still_produce_one_item(self) -> None:
+        """They differ only in detail a diner cannot use, and `_dedupe_unverified` would fold
+        them on `(subject, field)` regardless. Three identical lines read as a bug."""
+        items = verifier._unresolved_items(
+            initial_state(findings=ResearchFindings(unresolved=(self.LEAKED, "another", "a third")))
+        )
+        assert len(items) == 1
+
+    def test_no_gaps_produce_no_item(self) -> None:
+        """An empty `unresolved` must not yield a caveat about nothing."""
+        assert verifier._unresolved_items(initial_state(findings=ResearchFindings())) == []
+
+    def test_no_findings_at_all_produce_no_item(self) -> None:
+        assert verifier._unresolved_items(initial_state(findings=None)) == []

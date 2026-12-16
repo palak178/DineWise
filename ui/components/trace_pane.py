@@ -27,6 +27,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 from collections.abc import Iterable, Sequence
+from typing import TypeGuard
 
 import streamlit as st
 
@@ -97,30 +98,101 @@ def elapsed_ms(event: TraceEvent, origin: dt.datetime | None) -> int:
 
 def duration_ms(event: TraceEvent) -> int | None:
     """How long this event itself took, where the schema records it."""
-    if isinstance(event, StepEndEvent | RunEndEvent):
+    if is_step_end(event) or is_run_end(event):
         return event.duration_ms
-    if isinstance(event, ModelCallEvent | ToolCallEvent):
+    if is_model_call(event) or is_tool_call(event):
         return event.latency_ms
     return None
 
 
+# ---------------------------------------------------------------------------
+# Dispatch on the discriminator, not on the class
+# ---------------------------------------------------------------------------
+#
+# These exist because the trace pane crashed in front of a user with
+# `AttributeError: 'RunStartEvent' object has no attribute 'where'` - every `isinstance` branch
+# in `headline` missed, so dispatch fell through to the `ErrorEvent` case and read a field the
+# event does not have. The same cause zeroed the cost readout at the same time, because
+# `running_cost` could not recognise a `ModelCallEvent` either: 45 events on screen, `$0.0000`
+# beside them.
+#
+# Nothing was wrong with the events or with this module. `streamlit run` watches the source
+# tree and reloads changed modules, and a reloaded module defines *new class objects*. While
+# `src/dinewise/schemas/trace.py` was being edited, events arrived built from the reloaded
+# classes while this module - untouched, so never reloaded - still held the originals. The
+# object's type is `RunStartEvent` by every name you can print, and `isinstance` against the
+# other generation of that class is False.
+#
+# `TraceEvent` is a discriminated union: `kind` is the tag, the schema already declares it, and
+# `isinstance` was a second, redundant, fragile encoding of the same fact. Comparing `kind`
+# cannot care which generation of a class an object came from, because `EventKind` is a
+# `StrEnum` and compares by value. `TypeGuard` keeps mypy's narrowing, so the renderers below
+# are typed exactly as before.
+#
+# The line `e.kind in ALARMING_KINDS` further down was already doing this. The rest of the file
+# simply had not followed it.
+
+
+def is_run_start(event: TraceEvent) -> TypeGuard[RunStartEvent]:
+    return event.kind == EventKind.RUN_START
+
+
+def is_run_end(event: TraceEvent) -> TypeGuard[RunEndEvent]:
+    return event.kind == EventKind.RUN_END
+
+
+def is_step_start(event: TraceEvent) -> TypeGuard[StepStartEvent]:
+    return event.kind == EventKind.STEP_START
+
+
+def is_step_end(event: TraceEvent) -> TypeGuard[StepEndEvent]:
+    return event.kind == EventKind.STEP_END
+
+
+def is_model_call(event: TraceEvent) -> TypeGuard[ModelCallEvent]:
+    return event.kind == EventKind.MODEL_CALL
+
+
+def is_tool_call(event: TraceEvent) -> TypeGuard[ToolCallEvent]:
+    return event.kind == EventKind.TOOL_CALL
+
+
+def is_decision(event: TraceEvent) -> TypeGuard[DecisionEvent]:
+    return event.kind == EventKind.DECISION
+
+
+def is_degradation(event: TraceEvent) -> TypeGuard[DegradationEvent]:
+    return event.kind == EventKind.DEGRADATION
+
+
+def is_error(event: TraceEvent) -> TypeGuard[ErrorEvent]:
+    return event.kind == EventKind.ERROR
+
+
 def headline(event: TraceEvent) -> str:
     """One-line name for the event, used as the row title."""
-    if isinstance(event, RunStartEvent):
+    if is_run_start(event):
         return "Run started"
-    if isinstance(event, RunEndEvent):
+    if is_run_end(event):
         return f"Run finished — {event.status}"
-    if isinstance(event, StepStartEvent | StepEndEvent):
+    if is_step_start(event) or is_step_end(event):
         return event.label
-    if isinstance(event, ModelCallEvent):
+    if is_model_call(event):
         return f"{event.purpose} · {event.model}"
-    if isinstance(event, ToolCallEvent):
+    if is_tool_call(event):
         return event.tool
-    if isinstance(event, DecisionEvent):
+    if is_decision(event):
         return f"{event.decision} → {event.chosen}"
-    if isinstance(event, DegradationEvent):
+    if is_degradation(event):
         return f"{event.stage}: {event.what_failed}"
-    return f"{event.where}: {event.error_type}"
+    if is_error(event):
+        return f"{event.where}: {event.error_type}"
+    # Reached only if a new `EventKind` is added without a branch here. Naming the kind beats
+    # both a crash and a blank row, and it is how the original defect would have presented if
+    # the final branch had never been an unguarded `ErrorEvent` assumption: the fall-through
+    # read `event.where` off whatever arrived, which is exactly how a `RunStartEvent` came to be
+    # asked for a field it does not have.
+    return str(event.kind)
 
 
 def running_cost(events: Iterable[TraceEvent]) -> CostSummary:
@@ -135,7 +207,7 @@ def running_cost(events: Iterable[TraceEvent]) -> CostSummary:
     tokens_out = 0
     by_node: dict[str, float] = {}
     for event in events:
-        if not isinstance(event, ModelCallEvent):
+        if not is_model_call(event):
             continue
         total_usd += event.cost_usd
         tokens_in += event.tokens_in
@@ -182,15 +254,15 @@ def _render_row(event: TraceEvent, origin: dt.datetime | None) -> None:
         if event.node:
             st.caption(f"node: {event.node} · seq {event.seq}")
 
-        if isinstance(event, ModelCallEvent):
+        if is_model_call(event):
             _render_model_call(event)
-        elif isinstance(event, ToolCallEvent):
+        elif is_tool_call(event):
             _render_tool_call(event)
-        elif isinstance(event, DecisionEvent):
+        elif is_decision(event):
             _render_decision(event)
-        elif isinstance(event, StepEndEvent) and event.summary:
+        elif is_step_end(event) and event.summary:
             st.markdown(event.summary)
-        elif isinstance(event, RunStartEvent) and event.kb_snapshot_at:
+        elif is_run_start(event) and event.kb_snapshot_at:
             st.caption(f"KB snapshot: {event.kb_snapshot_at:%Y-%m-%d %H:%M %Z}")
 
 
@@ -265,13 +337,13 @@ def render_trace(
     origin = trace_origin(events)
     with st.container(height=height, border=False):
         for event in events:
-            if isinstance(event, DegradationEvent):
+            if is_degradation(event):
                 st.warning(
                     f"**Degraded — {event.stage}** &nbsp; `+{elapsed_ms(event, origin)}ms`\n\n"
                     f"{event.what_failed}\n\n**Consequence:** {event.consequence}",
                     icon="⚠️",
                 )
-            elif isinstance(event, ErrorEvent):
+            elif is_error(event):
                 recovery = (
                     "Recovered by a retry or fallback." if event.recovered else "**Not recovered.**"
                 )
