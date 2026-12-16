@@ -169,6 +169,13 @@ class SearchSpec(BaseModel):
     occasion: str | None = None
     limit: int = 20
     candidate_pool: int = 50
+    recommendable: int = Field(
+        default=4,
+        ge=1,
+        description="How many of the ranked candidates could actually be put in front of the "
+        "diner - `max_picks` plus the one fallback. The per-restaurant gap checks are scoped "
+        "to this prefix rather than to the whole pool; see `_recommendable`.",
+    )
 
 
 class RetrievalResult(BaseModel):
@@ -184,6 +191,34 @@ class RetrievalResult(BaseModel):
     @property
     def ids(self) -> tuple[str, ...]:
         return tuple(c.restaurant_id for c in self.candidates)
+
+
+def _recommendable(rows: Sequence[RestaurantRow], spec: SearchSpec) -> Sequence[RestaurantRow]:
+    """The ranked prefix that could actually be recommended.
+
+    The per-restaurant gap checks run over this, not over the whole candidate pool, and that
+    is a correctness fix rather than a tuning knob. `spec.limit` is 20 while a request asks
+    for three picks and a fallback, so before this existed a single row at **rank 18** with
+    no stored hours sent the entire run to the live web - over a restaurant that could never
+    have been recommended, for a question nobody would ask about it. A-05 failed
+    `over_escalates` in the first full run for exactly that, and A-02 and A-04 came within
+    one rank of the same thing.
+
+    That is the brief's fallback rule stated wrongly. "The knowledge base cannot answer this"
+    has to mean the restaurants we would put in front of the diner, not the deepest tail of a
+    pool that exists only to give the reranker something to sort.
+
+    **The limitation, stated rather than hidden.** `agents/verifier.py` takes
+    `kept[: max_picks + 1]` *after* dropping hard-rule failures, so attrition can promote a
+    row from just outside this window into the picks, and its hours will not have been
+    checked here. Headroom is deliberately zero anyway: the hard rules the verifier
+    re-applies were already applied in `filters.py`, so attrition is normally nil, and when
+    it is not, `_resolve_pick` emits an honest `could_not_verify` entry for the promoted row.
+    The product degrades into saying so; it never asserts hours it does not have.
+
+    Allergies are deliberately **not** scoped this way - see `_dietary_gaps`.
+    """
+    return rows[: spec.recommendable]
 
 
 def _hours_gaps(rows: Sequence[RestaurantRow], when: dt.datetime, now: dt.datetime) -> list[Gap]:
@@ -275,6 +310,14 @@ def _dietary_gaps(rows: Sequence[RestaurantRow], needs: Sequence[DietaryNeed]) -
     constraint this system refuses to satisfy by inference, so if nobody has published a
     statement the only honest moves are to go and look, or to say plainly that it could not be
     confirmed. Both require noticing first.
+
+    Unlike the hours checks, this runs over the **whole** candidate pool rather than the
+    recommendable prefix, and the asymmetry is deliberate. Scoping it would be defensible on
+    the same logic - we only recommend four - but the two errors are not comparable. A missed
+    hours gap costs a diner a wasted trip they can pre-empt with the phone number we hand
+    them. A missed allergy gap is the one failure this product exists to prevent, and the
+    cost of over-searching is a few cents and a second. When the two sides of a trade are that
+    unequal, the cheap side wins; `safety/dietary.py` makes the same argument about inference.
     """
     gaps: list[Gap] = []
     for need in needs:
@@ -446,7 +489,7 @@ async def search(
                 GapKind.PUBLIC_HOLIDAY,
             )
         )
-        gaps.extend(_hours_gaps(considered, spec.when, at))
+        gaps.extend(_hours_gaps(_recommendable(considered, spec), spec.when, at))
     evaluated.append(GapKind.ALLERGY_UNVERIFIED)
     gaps.extend(_dietary_gaps(considered, spec.needs))
 

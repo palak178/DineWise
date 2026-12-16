@@ -547,3 +547,81 @@ class TestWhatOnlyRealDataExposes:
             f"{row.name} is tagged {row.cuisines} but querying its own cuisines did not "
             "return it; the query composer and the indexed document have drifted apart"
         )
+
+
+class TestTheGapScopeIsWiredIntoSearchItself:
+    """The unit tests pin `_recommendable`; these pin that `search` actually calls it.
+
+    Two mutants survived the unit suite - one removing the scoping from `search` entirely,
+    one applying it to allergies as well - because `_hours_gaps` and `_dietary_gaps` are
+    tested as pure functions and nothing exercised the wiring between them. A fix nobody
+    calls is not a fix.
+    """
+
+    async def test_widening_the_window_can_only_add_gaps(self, session, kb_is_populated) -> None:  # type: ignore[no-untyped-def]
+        """The same request at two window sizes against the same rows.
+
+        A pool-wide window must find at least as many hours gaps as a narrow one. If the
+        scoping were not wired in, both calls would return identical reports and this would
+        be the test that says so.
+        """
+        narrow = await search(
+            session,
+            SearchSpec(neighborhoods=["mission"], when=ORDINARY_EVENING, limit=20, recommendable=2),
+            now=ORDINARY_EVENING,
+        )
+        wide = await search(
+            session,
+            SearchSpec(
+                neighborhoods=["mission"], when=ORDINARY_EVENING, limit=20, recommendable=20
+            ),
+            now=ORDINARY_EVENING,
+        )
+        hours_kinds = {
+            GapKind.HOURS_UNKNOWN,
+            GapKind.HOURS_STALE,
+            GapKind.HOURS_NOT_AUTHORITATIVE,
+            GapKind.PUBLIC_HOLIDAY,
+        }
+        narrow_ids = {
+            rid for g in narrow.gap_report.gaps if g.kind in hours_kinds for rid in g.restaurant_ids
+        }
+        wide_ids = {
+            rid for g in wide.gap_report.gaps if g.kind in hours_kinds for rid in g.restaurant_ids
+        }
+        assert narrow_ids <= wide_ids
+        assert len(narrow.candidates) == len(wide.candidates), (
+            "the window must not change what is retrieved, only what is flagged"
+        )
+
+    async def test_every_flagged_restaurant_is_inside_the_window(
+        self, session, kb_is_populated
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The property that makes the fallback rule mean what it says: a gap never names a
+        restaurant the diner would not have been shown."""
+        spec = SearchSpec(
+            neighborhoods=["mission", "bayview"], when=ORDINARY_EVENING, limit=20, recommendable=4
+        )
+        result = await search(session, spec, now=ORDINARY_EVENING)
+        window = {c.restaurant_id for c in result.candidates[: spec.recommendable]}
+        for gap in result.gap_report.gaps:
+            if gap.kind is GapKind.HOURS_UNKNOWN or gap.kind is GapKind.HOURS_NOT_AUTHORITATIVE:
+                assert set(gap.restaurant_ids) <= window, (
+                    f"{gap.kind.value} named a restaurant outside the recommendable window"
+                )
+
+    async def test_an_allergy_gap_still_reaches_past_the_window(
+        self, session, kb_is_populated
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The deliberate asymmetry, asserted against real rows rather than argued for in a
+        docstring. If allergies were scoped like hours this would fail."""
+        need = DietaryNeed(kind=DietKind.GLUTEN_FREE, severity=Severity.ALLERGY)
+        spec = SearchSpec(neighborhoods=["mission"], needs=[need], limit=20, recommendable=2)
+        result = await search(session, spec, now=ORDINARY_EVENING)
+        allergy = [g for g in result.gap_report.gaps if g.kind is GapKind.ALLERGY_UNVERIFIED]
+        if not allergy:
+            pytest.skip("no gluten-free allergy gap in the Mission at this snapshot")
+        named = {rid for g in allergy for rid in g.restaurant_ids}
+        assert len(named) > spec.recommendable, (
+            "the allergy check should examine the whole pool, not the recommendable prefix"
+        )

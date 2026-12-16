@@ -167,6 +167,10 @@ def spec_from_plan(plan: RetrievalPlan, request: PlanRequest, *, limit: int = 20
         free_text=plan.free_text,
         occasion=plan.occasion,
         limit=limit,
+        # `max_picks` picks plus the one fallback - the same arithmetic
+        # `agents/verifier.py` uses to slice `kept`. Taken from the request, never from the
+        # plan: how many restaurants the diner asked for is a requirement, not advice.
+        recommendable=request.max_picks + 1,
     )
 
 

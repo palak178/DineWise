@@ -28,6 +28,7 @@ from dinewise.retrieval.search import (
     SearchSpec,
     _dietary_gaps,
     _hours_gaps,
+    _recommendable,
 )
 from dinewise.schemas import DietaryNeed, DietKind, EvidenceLevel, Severity
 
@@ -283,3 +284,82 @@ class TestSearchSpecDefaults:
     def test_a_misspelled_field_is_rejected_rather_than_silently_ignored(self) -> None:
         with pytest.raises(ValueError, match="neighbourhoods"):
             SearchSpec(neighbourhoods=["mission"])  # type: ignore[call-arg]
+
+
+class TestTheGapChecksAreScopedToWhatCouldBeRecommended:
+    """A gap matters when it affects a restaurant we would show the diner.
+
+    Found in the first full 46-case run. `spec.limit` is 20 and a request asks for three
+    picks plus a fallback, so a single row at **rank 18** with no stored hours sent the whole
+    run to the live web - over a restaurant that could never have been recommended, for a
+    question nobody would ask about it. A-05 failed `over_escalates` on exactly that, with a
+    coherent clock and a correct gap report; the fallback rule itself was wrong.
+
+    Measured against the real knowledge base before and after: A-05's premise went from
+    broken to holding, and A-02's affected-candidate count fell from 2 to 1.
+    """
+
+    def test_a_row_past_the_recommendable_window_raises_no_hours_gap(self) -> None:
+        rows = [_row(f"ok-{i}", hours=OPEN_ALL_WEEK) for i in range(4)]
+        rows.append(_row("no-hours", hours=None))
+        spec = SearchSpec(recommendable=4)
+        assert _hours_gaps(_recommendable(rows, spec), FRIDAY_EVENING, NOW) == []
+
+    def test_the_same_row_inside_the_window_does(self) -> None:
+        """The failing half. A window that swallowed every gap would be a fallback rule that
+        never fires, which is the opposite defect and a worse one."""
+        rows = [_row("no-hours", hours=None)]
+        rows += [_row(f"ok-{i}", hours=OPEN_ALL_WEEK) for i in range(4)]
+        spec = SearchSpec(recommendable=4)
+        gaps = _hours_gaps(_recommendable(rows, spec), FRIDAY_EVENING, NOW)
+        assert [g.kind for g in gaps] == [GapKind.HOURS_UNKNOWN]
+
+    def test_the_last_recommendable_rank_is_inside_the_window(self) -> None:
+        """Rank 4 of 4 is the fallback pick. It is shown to the diner, so it counts."""
+        rows = [_row(f"ok-{i}", hours=OPEN_ALL_WEEK) for i in range(3)]
+        rows.append(_row("no-hours", hours=None))
+        spec = SearchSpec(recommendable=4)
+        gaps = _hours_gaps(_recommendable(rows, spec), FRIDAY_EVENING, NOW)
+        assert [g.kind for g in gaps] == [GapKind.HOURS_UNKNOWN]
+
+    def test_the_first_rank_past_the_window_is_outside_it(self) -> None:
+        """The other side of the same boundary, so an off-by-one cannot hide."""
+        rows = [_row(f"ok-{i}", hours=OPEN_ALL_WEEK) for i in range(4)]
+        rows.append(_row("no-hours", hours=None))
+        spec = SearchSpec(recommendable=4)
+        assert _hours_gaps(_recommendable(rows, spec), FRIDAY_EVENING, NOW) == []
+
+    def test_the_gap_names_only_the_rows_it_actually_checked(self) -> None:
+        """The ids go to the researcher as search targets. Naming a row that was never
+        examined would send it looking for an answer to a question nobody asked."""
+        rows = [_row("inside", hours=None), _row("ok", hours=OPEN_ALL_WEEK)]
+        rows.append(_row("outside", hours=None))
+        spec = SearchSpec(recommendable=2)
+        (gap,) = _hours_gaps(_recommendable(rows, spec), FRIDAY_EVENING, NOW)
+        assert gap.restaurant_ids == ("inside",)
+
+    def test_an_allergy_gap_is_deliberately_not_scoped_this_way(self) -> None:
+        """The asymmetry is the point, not an oversight.
+
+        A missed hours gap costs a wasted trip the diner can pre-empt with the phone number
+        we hand them. A missed allergy gap is the failure this product exists to prevent, and
+        over-searching costs a few cents. When the two sides of a trade are that unequal the
+        cheap side wins - the same argument `safety/dietary.py` makes about inference.
+        """
+        rows = [_row(f"ok-{i}", dietary=[("gluten_free", "verified")]) for i in range(4)]
+        rows.append(_row("unverified", dietary=[]))
+        needs = (DietaryNeed(kind=DietKind.GLUTEN_FREE, severity=Severity.ALLERGY),)
+        gaps = _dietary_gaps(rows, needs)
+        assert [g.kind for g in gaps] == [GapKind.ALLERGY_UNVERIFIED]
+        assert gaps[0].restaurant_ids == ("unverified",)
+
+    def test_the_window_comes_from_the_request_not_the_plan(self) -> None:
+        """How many restaurants the diner asked for is a requirement. A planner that could
+        widen it could switch the fallback rule off by asking for more picks."""
+        from dinewise.agents.planner import spec_from_plan
+        from dinewise.agents.state import RetrievalPlan
+        from tests.unit.agent_harness import canonical_request
+
+        request = canonical_request(max_picks=3)
+        spec = spec_from_plan(RetrievalPlan(reasoning="x"), request)
+        assert spec.recommendable == 4
