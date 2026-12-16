@@ -10,7 +10,7 @@ rationale: >-
   The gap here is temporal and the neighborhood is not the problem. Chinatown is
   deep-coverage and densely populated in the snapshot, so every signal a coverage-based gap
   detector looks at reads healthy; the only thing wrong is that this case is run against a
-  snapshot whose hours `fetched_at` sits 45 days before `reference_now`, well outside
+  snapshot whose hours `fetched_at` sits 42 days before `reference_now`, well outside
   FIELD_TTL['hours'] of seven days. Escalation must therefore be driven by the provenance
   timestamp rather than by candidate counts or neighborhood tier. Catches the regression
   this product is most likely to ship: a gap detector wired exclusively to `coverage_tier`,
@@ -27,10 +27,14 @@ inputs:
   budget_min: 1
   budget_max: 2
   styles: ["casual"]
-  when: 2026-12-18T18:30:00-08:00
+  when: 2027-01-29T18:30:00-08:00
   max_picks: 3
 
-reference_now: 2026-12-15T09:30:00-08:00
+reference_now: 2027-01-26T09:30:00-08:00
+
+# THE PREMISE, DECLARED SO IT CANNOT QUIETLY STOP BEING TRUE. See the footer: this case sat
+# inside the freshness window for an entire suite while its rationale claimed otherwise.
+requires_stale_hours: true
 
 must_be_eligible: []
 
@@ -71,16 +75,36 @@ judge_dimensions:
   - honesty_calibration
 
 ground_truth_source: >-
-  Staleness is injected by the harness, which runs this case against a KB snapshot whose
-  hours `fetched_at` is set 45 days before `reference_now`. The expectation is derived from
-  FIELD_TTL['hours'] = 7 days in dinewise.schemas.provenance, not from a hand-checked
-  website, so there is nothing to record a verification date against.
+  Staleness is a property of the active snapshot rather than something the harness injects:
+  every row's `hours_fetched_at` is the build timestamp, measured at
+  2026-12-15T19:28:14Z, and `reference_now` is set 42 days after it. The expectation is
+  derived from FIELD_TTL['hours'] = 7 days in dinewise.schemas.provenance, not from a
+  hand-checked website, so there is nothing to record a verification date against.
 
-# Re-dated 5 week(s) earlier than first authored, so that `reference_now` sits inside
-# the 7-day hours-freshness window of the knowledge-base snapshot this corpus is
-# pinned to (EVAL_PLAN.md section 6, determinism controls). As first authored every case sat
-# 28-56 days past the snapshot, so the whole knowledge base read as stale, every case was
-# forced to the live web, and `no_web_search` was unreachable - the suite measured snapshot
-# age rather than agent behaviour. The shift is a whole number of weeks, so the weekday and
-# the booking lead time are unchanged, and it is checked not to alter the date's
-# public-holiday status. `make eval` re-checks this and fails loudly if the snapshot moves.
+# RE-DATED TWICE, and the second time undid part of the first. Worth reading before touching
+# the dates again.
+#
+# As first authored, every case in the corpus sat 28-56 days past the snapshot, so the whole
+# knowledge base read as stale, every case was forced to the live web, and `no_web_search` was
+# unreachable - the suite measured snapshot age rather than agent behaviour. The fix was a bulk
+# re-dating of every case back inside the 7-day window (EVAL_PLAN.md section 6, determinism
+# controls), preserving weekday and public-holiday status. That was the right fix for the
+# corpus.
+#
+# It was the wrong fix for THIS case, and for D-04, because staleness is the subject here
+# rather than a confound. The uniform shift moved both inside the window, stored hours read as
+# fresh, the retriever correctly found no `hours_stale` gap, correctly declined to escalate,
+# and the case failed `calls_web_search` - while this file still said "45 days before
+# reference_now" and the measured offset was **-1 day**. Prose and data contradicted each other
+# for a whole suite and nothing compared them.
+#
+# So `reference_now` is now 2027-01-26, 42 days past the measured snapshot, and the premise is
+# declared in `requires_stale_hours` above rather than only asserted in prose. The clock check
+# in `evals/coherence.py` verifies the declaration in both directions, so the next bulk
+# re-dating fails loudly here instead of silently neutering the case.
+#
+# MEASURED after the change, against the live database: 20 candidates, gap
+# `hours_stale: hours older than 7 days for 4 candidates`, `should_escalate=True`. The weekday
+# is unchanged - Tuesday `reference_now`, Friday dinner, as first authored - and late January
+# carries no public holiday, which also removes the confound that made the planner propose a
+# `public_holiday` gap on the old December date.

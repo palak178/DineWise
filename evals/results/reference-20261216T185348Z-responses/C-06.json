@@ -1,0 +1,99 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "business hours table reservations are available between: 5:00 p.m. and 9:00 p.m, wednesday - sunday . we are closed mondays and tuesdays.",
+      "source": "web",
+      "url": "https://www.chapeausf.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "we are closed on the following holidays, and may adjust our weekly schedule: \u2022 July 4th \u2022 Christmas Day \u2022 New Year\u2019s Day",
+      "source": "web",
+      "url": "https://www.chapeausf.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "or you can call us at: +1 (415) 750 9787",
+      "source": "web",
+      "url": "https://www.chapeausf.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000908,
+      "researcher": 0.131403,
+      "verifier": 0.022079,
+      "writer": 0.037259
+    },
+    "total_tokens_in": 54695,
+    "total_tokens_out": 7049,
+    "total_usd": 0.19165
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "too_few_candidates: Only 1 candidate (Chapeau!) survives the hard filters and 4 are needed. Researching this one restaurant cannot close that gap, and no other restaurants were named to research."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:59:06.482163Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:00:09.098915Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "126 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french"
+      ],
+      "hours_note": "Regular weekly hours: table reservations are available 5:00-9:00 p.m., Wednesday to Sunday; closed Mondays and Tuesdays. The page says nothing explicit about 26 December. (checked on https://www.chapeausf.com/ today)",
+      "is_fallback": false,
+      "name": "Chapeau!",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153870408",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:way:275081071",
+      "website": "https://www.chapeausf.com/",
+      "why": "Chapeau! is a French place in Inner Richmond and the only one that fit your area and budget. Their site says table reservations are available 5:00 p.m. to 9:00 p.m., Wednesday to Sunday [c1], which covers 19:30 on a Saturday in a regular week. The same site says they are closed on Christmas Day and may adjust their weekly schedule on holidays [c2], and it does not mention 26 December. Their site lists a phone number for calls [c3]; ask whether they have a table for two at 19:30 that night."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [
+      "french"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "romantic",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-26T19:30:00-08:00"
+  },
+  "run_id": "eval_d0303b4a8181",
+  "started_at": "2026-12-16T18:59:06.482430Z",
+  "status": "degraded",
+  "summary": "Only one restaurant survived the filters, Chapeau! in Inner Richmond, and four were needed, so this is a single option rather than a shortlist. I could not confirm that Chapeau! is open on Saturday 26 December. Their site gives regular weekly hours but says nothing explicit about that date, so call them before you plan around it.",
+  "trace_id": "trace_c62a149164b6"
+}

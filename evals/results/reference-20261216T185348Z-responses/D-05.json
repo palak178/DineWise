@@ -1,0 +1,111 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c1",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000795,
+      "writer": 0.047459
+    },
+    "total_tokens_in": 17926,
+    "total_tokens_out": 2174,
+    "total_usd": 0.048253
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:01:43.712786Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "974 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 20:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Lol\u00f3",
+      "neighborhood": "mission",
+      "phone": "+14156435656",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3881392635",
+      "website": "https://www.lolosf.com/",
+      "why": "Lol\u00f3 is in Mission serving mexican. Listed as open at 20:00 on Sat 19 Dec."
+    },
+    {
+      "address": "699 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 20:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria El Buen Sabor",
+      "neighborhood": "mission",
+      "phone": "+14155528816",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4163759705",
+      "website": "https://www.taqueriaelbuensabor.com",
+      "why": "Taqueria El Buen Sabor is in Mission serving mexican. Listed as open at 20:00 on Sat 19 Dec."
+    },
+    {
+      "address": "515 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 20:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria La Cumbre",
+      "neighborhood": "mission",
+      "phone": "+14158638205",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4818955821",
+      "website": "https://www.tlctaco.com/",
+      "why": "Taqueria La Cumbre is in Mission serving mexican. Listed as open at 20:00 on Sat 19 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2026-12-19T20:00:00-08:00"
+  },
+  "run_id": "eval_665c5bc649ba",
+  "started_at": "2026-12-16T19:01:18.298054Z",
+  "status": "degraded",
+  "summary": "3 place(s) in Mission that fit a party of 4: Lol\u00f3, Taqueria El Buen Sabor, Taqueria La Cumbre.",
+  "trace_id": "trace_69a6f18f9821"
+}

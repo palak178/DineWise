@@ -174,6 +174,19 @@ class EvalCase(BaseModel):
         "rots within days and 'known right answer' stops being true."
     )
 
+    requires_stale_hours: bool = Field(
+        default=False,
+        description="This case's premise is that the stored hours are PAST their TTL at "
+        "`reference_now`, so staleness is the thing under test rather than a confound. "
+        "Declared because the corpus-wide clock check otherwise treats any case outside the "
+        "freshness window as incoherent - which is right for every case whose subject is "
+        "something else, and exactly wrong for the two whose subject is staleness itself. "
+        "`evals/coherence.py` checks the declaration against the real snapshot in BOTH "
+        "directions: a case that declares it must genuinely be stale, and a case that does not "
+        "must genuinely be fresh. Without the first half the premise can quietly become false "
+        "and the case then measures nothing while still reporting a verdict.",
+    )
+
     must_be_eligible: tuple[str, ...] = Field(
         default=(),
         description="Restaurant ids that must survive filtering into the candidate set. "

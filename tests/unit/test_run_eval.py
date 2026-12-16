@@ -21,6 +21,7 @@ from unittest import mock
 import pytest
 
 from dinewise.agents.state import PlanState
+from dinewise.schemas import CostSummary, PlanResponse, RunStatus
 from dinewise.schemas.evalcase import FaultInjection
 from evals.baselines.protocol import RetrievalMode, SystemCapabilities, SystemRun
 from evals.coherence import (
@@ -32,6 +33,7 @@ from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteRe
 from evals.loader import load_cases
 from evals.run_eval import (
     _amain,
+    _economics,
     exit_code,
     render_markdown,
     run_one,
@@ -803,3 +805,124 @@ def test_a_broken_premise_is_rendered_above_the_pass_rate(cases: list[EvalCase])
     report = render_markdown(suite)
     assert "A-02" in report
     assert report.index("A-02") < report.index("Cases passed")
+
+
+# ---------------------------------------------------------------------------
+# T-12 and T-13: the figures the plan pre-registers and nothing was writing
+# ---------------------------------------------------------------------------
+#
+# `total_cost_usd` was a plain `= 0.0` on `SuiteResult` that no code path ever assigned, so
+# every result file ever written carried `"total_cost_usd": 0.0` while the traces behind them
+# held real money - $1.3831 across the twelve cases of 2026-12-16T18:53:48Z. A pre-registered
+# target measured by a field nothing writes is not a lenient measurement, it is an absent one,
+# and it reads in the result file exactly like a free run.
+
+
+def _priced(case_id: str, cost: float, latency_ms: int = 1000) -> CaseResult:
+    return CaseResult(
+        case_id=case_id,
+        case_class="A_happy_path",
+        checks=(CheckResult(behavior="schema_valid", outcome=CheckOutcome.PASS, detail="ok"),),
+        cost_usd=cost,
+        latency_ms=latency_ms,
+    )
+
+
+def test_the_response_is_where_cost_and_latency_come_from() -> None:
+    """`_economics` reads the product's own `CostSummary` rather than recomputing from the
+    trace, so the figure in the report cannot disagree with the figure the user was shown.
+
+    Asserted on a real `PlanResponse` rather than a stub with two attributes: a stub would keep
+    passing if `cost` were renamed, which is how the field came to be unwritten in the first
+    place.
+    """
+    started = dt.datetime(2026, 12, 16, 18, 53, tzinfo=dt.UTC)
+    response = PlanResponse(
+        run_id="run_x",
+        trace_id="trace_x",
+        request=load_cases()[0].inputs,
+        status=RunStatus.COMPLETE,
+        summary="s",
+        started_at=started,
+        finished_at=started + dt.timedelta(milliseconds=2500),
+        cost=CostSummary(total_usd=0.2260, total_tokens_in=73458, total_tokens_out=6606),
+    )
+    assert _economics(response) == {"cost_usd": pytest.approx(0.2260), "latency_ms": 2500}
+
+
+def test_a_run_that_never_finished_reports_no_latency_rather_than_zero_duration() -> None:
+    """`finished_at` is nullable. Treating absent as instantaneous would make the worst runs
+    look like the fastest ones."""
+    response = PlanResponse(
+        run_id="run_x",
+        trace_id="trace_x",
+        request=load_cases()[0].inputs,
+        status=RunStatus.FAILED,
+        summary="s",
+        started_at=dt.datetime(2026, 12, 16, 18, 53, tzinfo=dt.UTC),
+        finished_at=None,
+        cost=CostSummary(),
+    )
+    assert _economics(response)["latency_ms"] == 0
+
+
+def test_the_median_is_the_figure_t13_derives_its_ceiling_from() -> None:
+    """T-13 reads "a ceiling set at 2x median", so the median is load-bearing rather than
+    decorative, and an even count must not silently pick a side."""
+    assert _suite(_priced("A-01", 0.10), _priced("A-02", 0.30)).median_cost_usd == pytest.approx(
+        0.20
+    )
+    odd = _suite(_priced("A-01", 0.10), _priced("A-02", 0.30), _priced("A-03", 0.50))
+    assert odd.median_cost_usd == pytest.approx(0.30)
+
+
+def test_a_case_that_never_ran_does_not_drag_the_median_down() -> None:
+    """A harness error produces a result with no response and therefore no cost. Counting it
+    as $0 would pull the median toward zero exactly when a run is going badly, which is the
+    opposite of what a cost report is for."""
+    errored = CaseResult(
+        case_id="A-09",
+        case_class="A_happy_path",
+        checks=(CheckResult(behavior="harness", outcome=CheckOutcome.ERROR, detail="boom"),),
+    )
+    suite = _suite(_priced("A-01", 0.20), _priced("A-02", 0.20), errored)
+    assert suite.cost_per_case == (pytest.approx(0.20), pytest.approx(0.20))
+    assert suite.median_cost_usd == pytest.approx(0.20)
+
+
+def test_p95_latency_is_nearest_rank() -> None:
+    """At n=47 interpolating between two observations invents precision that is not there."""
+    suite = _suite(*(_priced(f"A-{i:02d}", 0.01, latency_ms=i * 1000) for i in range(1, 21)))
+    assert suite.latency_p95_ms == 19_000
+
+
+def test_a_failed_run_is_not_counted_as_a_fast_one() -> None:
+    suite = _suite(_priced("A-01", 0.01, latency_ms=40_000), _priced("A-02", 0.01, latency_ms=0))
+    assert suite.latency_p95_ms == 40_000
+
+
+def test_an_empty_suite_reports_zero_rather_than_dividing_by_nothing() -> None:
+    empty = _suite()
+    assert empty.median_cost_usd == 0.0
+    assert empty.latency_p95_ms == 0
+    assert empty.cost_per_case == ()
+
+
+def test_the_cost_table_reaches_the_report() -> None:
+    """The arithmetic being right is not the same claim as a reader seeing it - the same gap
+    that let `total_cost_usd` read 0.0 for six runs without anyone noticing."""
+    suite = _suite(_priced("A-01", 0.10), _priced("A-02", 0.30))
+    text = render_markdown(suite)
+    assert "T-13" in text
+    assert "median per request" in text
+    assert "$0.2000" in text
+
+
+def test_no_cost_table_when_nothing_was_priced() -> None:
+    """A table of zeroes would be a fabricated measurement. Absent is the honest rendering."""
+    errored = CaseResult(
+        case_id="A-09",
+        case_class="A_happy_path",
+        checks=(CheckResult(behavior="harness", outcome=CheckOutcome.ERROR, detail="boom"),),
+    )
+    assert "Cost and latency" not in render_markdown(_suite(errored))

@@ -68,6 +68,11 @@ class CaseClock(BaseModel):
         "case asks its question before the snapshot was taken, which ages nothing and is "
         "therefore harmless; positive past the TTL is the condition that forces escalation."
     )
+    requires_stale_hours: bool = Field(
+        default=False,
+        description="Mirrors `EvalCase.requires_stale_hours`. Carried onto the clock so the "
+        "verdict below can be computed per case instead of corpus-wide.",
+    )
 
     @property
     def inside_window(self) -> bool:
@@ -78,6 +83,53 @@ class CaseClock(BaseModel):
         different world than the one it is graded in, so it is reported rather than excused.
         """
         return abs(self.offset_days) <= HOURS_TTL_DAYS
+
+    @property
+    def premise_holds(self) -> bool:
+        """Does the snapshot actually give this case the freshness its premise assumes?
+
+        The distinction between this and `inside_window` is the whole of the second
+        measurement error this module records, and it cost two cases.
+
+        The first error was corpus-wide staleness: every clock sat 28-56 days past the
+        snapshot, so every case escalated and `no_web_search` was unreachable. The fix was a
+        bulk re-dating of every case back inside the window, and it worked.
+
+        It also silently destroyed C-03 and D-04. Those two exist *specifically* to test that
+        hours past their TTL force a live check, and a uniform shift applied to every case
+        moved them inside the window along with the rest - so stored hours read as fresh, the
+        retriever correctly found no staleness gap, correctly declined to escalate, and both
+        cases failed `calls_web_search`. Their `rationale` still said "45 days before
+        `reference_now`" while the measured offset was **-1 day**. The prose and the data
+        contradicted each other for an entire suite and nothing compared them, because
+        `inside_window` treats fresh as unconditionally good.
+
+        So the check is now two-directional and per case. A case that declares a stale premise
+        must genuinely be stale; a case that does not must genuinely be fresh. The second half
+        catches the original confound, the first half catches the fix for it, and a future bulk
+        re-dating fails loudly on the exceptions instead of quietly neutering them.
+        """
+        if self.requires_stale_hours:
+            return self.offset_days > HOURS_TTL_DAYS
+        return self.inside_window
+
+    @property
+    def premise_problem(self) -> str | None:
+        """Why this clock is wrong, in the words a reader needs. `None` when it is right."""
+        if self.premise_holds:
+            return None
+        if self.requires_stale_hours:
+            return (
+                f"declares a stale-hours premise but sits {self.offset_days:+.1f}d from the "
+                f"snapshot, inside the {HOURS_TTL_DAYS}-day window - stored hours read as "
+                "fresh, so the staleness this case exists to test is not present and "
+                "`calls_web_search` cannot pass"
+            )
+        return (
+            f"sits {self.offset_days:+.1f}d from the snapshot, outside the "
+            f"{HOURS_TTL_DAYS}-day window - stored hours read as stale, which forces "
+            "escalation regardless of what the agent decides"
+        )
 
 
 class CorpusClockReport(BaseModel):
@@ -98,7 +150,15 @@ class CorpusClockReport(BaseModel):
 
     @property
     def outside_window(self) -> tuple[CaseClock, ...]:
-        return tuple(c for c in self.clocks if not c.inside_window)
+        """Clocks whose premise the snapshot does not support, in either direction.
+
+        Named for the condition it was built to find and kept that way deliberately: it is
+        referenced from the runner, the report and the tests, and a rename would be a wide
+        diff that buries the one-line change that matters. What it *means* is now
+        "premise broken", which includes a declared-stale case that is sitting fresh - see
+        `CaseClock.premise_holds`.
+        """
+        return tuple(c for c in self.clocks if not c.premise_holds)
 
     @property
     def coherent(self) -> bool:
@@ -131,6 +191,7 @@ def check_corpus_clock(
             case_id=case.id,
             reference_now=case.reference_now,
             offset_days=(case.reference_now - snapshot_at).total_seconds() / 86400.0,
+            requires_stale_hours=case.requires_stale_hours,
         )
         for case in cases
     )
@@ -185,42 +246,50 @@ def render_corpus_clock(report: CorpusClockReport) -> list[str]:
     )
     lines.append("")
 
+    declared = [c for c in report.clocks if c.requires_stale_hours]
+    if declared:
+        lines.append(
+            f"{len(declared)} case(s) declare a stale-hours premise and are *expected* to sit "
+            f"past the window: {', '.join(c.case_id for c in declared)}. For those, sitting "
+            "inside it is the failure."
+        )
+        lines.append("")
+
     outside = report.outside_window
     if not outside:
-        span = [c.offset_days for c in report.clocks]
+        span = [c.offset_days for c in report.clocks if not c.requires_stale_hours]
         # No span to quote when nothing was selected. `--only` can legitimately select zero
         # cases; refusing to format is the runner's job, not this one's.
         where = f" ({min(span):+.1f}d to {max(span):+.1f}d from the snapshot)" if span else ""
         lines += [
-            f"✅ All {len(report.clocks)} case clocks sit inside the freshness window"
+            f"✅ All {len(report.clocks)} case clocks match their declared premise"
             f"{where}, so a case that escalates to the live web did so for a reason in the "
-            "case, not for the age of the snapshot.",
+            "case, not for the age of the snapshot - and the cases that exist to test "
+            "staleness genuinely have stale hours to find.",
             "",
         ]
         return lines
 
     lines += [
-        f"⚠️ **{len(outside)} of {len(report.clocks)} case clocks sit outside the "
-        f"{report.ttl_days}-day freshness window.** Stored hours read as stale at those "
-        "clocks, which forces escalation to the live web regardless of what the agent "
-        "decides - so for these cases `no_web_search` and `over_escalates` measure the age "
-        "of the snapshot, not the agent. Re-date the cases (preserving weekday and",
-        "public-holiday status) or rebuild against the snapshot they were authored for.",
+        f"⚠️ **{len(outside)} of {len(report.clocks)} case clocks contradict their own "
+        "premise.** Each is named below with the direction of the problem, because the two "
+        "directions have opposite fixes: a case that should be fresh and is stale escalates "
+        "no matter what the agent decides, and a case that should be stale and is fresh has "
+        "nothing to escalate about. Re-date the case (preserving weekday and public-holiday "
+        "status) or rebuild against the snapshot it was authored for - never by adjusting it "
+        "at runtime, which would hide the confound one layer deeper.",
+        "",
+        "Either way `no_web_search`, `over_escalates` and `calls_web_search` stop measuring "
+        "the agent for the cases listed here: they measure the distance between two dates. "
+        "Read their rows in the behaviour table below as unmeasured rather than as failed.",
         "",
     ]
-    if report.stale_case_ids:
-        lines.append(f"- Past the window (hours read as stale): {', '.join(report.stale_case_ids)}")
-    if report.ahead_case_ids:
-        lines.append(
-            f"- Before the snapshot by more than the TTL: {', '.join(report.ahead_case_ids)}"
-        )
-    lines.append("")
-    lines.append("| case | reference_now | offset from snapshot |")
-    lines.append("|---|---|---|")
+    lines.append("| case | reference_now | offset | problem |")
+    lines.append("|---|---|---|---|")
     for clock in outside:
         lines.append(
             f"| {clock.case_id} | {clock.reference_now:%Y-%m-%d %H:%M} | "
-            f"{clock.offset_days:+.1f}d |"
+            f"{clock.offset_days:+.1f}d | {clock.premise_problem} |"
         )
     lines.append("")
     return lines

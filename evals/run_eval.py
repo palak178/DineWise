@@ -71,6 +71,30 @@ RESULTS_DIR = pathlib.Path("evals/results")
 only honest if the 'before' was recorded at the time rather than reconstructed."""
 
 
+def _economics(response: PlanResponse) -> dict[str, object]:
+    """What this run cost and how long it took, for T-12 and T-13.
+
+    Read off the response rather than recomputed from the trace. The response's `CostSummary`
+    is the number the product itself reports - at `/api/plan/{run_id}` and in the UI's trace
+    pane - so a report derived from anything else could disagree with what a user was shown,
+    and then there would be two costs and no way to say which is the cost.
+
+    Deliberately applied *after* grading rather than passed into it. A grader that can see the
+    price of the answer it is scoring is a grader that can be tuned to be cheap, and nothing in
+    `EVAL_PLAN.md` asks for cheapness as a pass criterion.
+    """
+    started, finished = response.started_at, response.finished_at
+    # Both are nullable on the schema, and a run that never stamped a finish has no duration
+    # to report. Zero means "not measured" to `latency_p95_ms`, which excludes it rather than
+    # treating this run as instantaneous - a failed run is not a fast one.
+    latency_ms = (
+        max(0, int((finished - started).total_seconds() * 1000))
+        if started is not None and finished is not None
+        else 0
+    )
+    return {"cost_usd": response.cost.total_usd, "latency_ms": latency_ms}
+
+
 def _harness_error(case: EvalCase, detail: str, *, notes: str = "") -> CaseResult:
     """A case that could not be set up or could not be run, recorded as an error.
 
@@ -146,7 +170,7 @@ async def run_one(
             if judge and case.judge_dimensions:
                 result = await _append_judge(result, case, response, run)
             await run.recorder.flush(session)
-            return result
+            return result.model_copy(update=_economics(response))
     except (UnsupportedFault, FixtureMissing) as exc:
         # The case declares something this harness cannot set up. Recording it as an error is
         # the whole point: a class F case run without its fault, or a class E case run without
@@ -280,6 +304,7 @@ async def run_suite(
         kb_snapshot_at=clock.snapshot_at,
         corpus_clock=clock,
         escalation_premises=premises,
+        total_cost_usd=round(sum(r.cost_usd for r in results), 6),
     )
 
 
@@ -323,6 +348,26 @@ def render_markdown(suite: SuiteResult) -> str:
     passed = sum(1 for c in suite.cases if c.passed)
     lines.append(f"**Cases passed: {passed}/{len(suite.cases)}** ({suite.pass_rate:.1%})")
     lines.append("")
+
+    costs = suite.cost_per_case
+    if costs:
+        lines.append("### Cost and latency")
+        lines.append("")
+        lines.append(
+            f"`EVAL_PLAN.md` registers cost per request as **T-13** (\"baseline first, then a "
+            f"ceiling set at 2x median\") and p95 latency as **T-12** (< 45 s). Both are "
+            f"measured over the {len(costs)} case(s) that produced a response; a case that "
+            "errored contributes neither, because a run that did not happen is not a cheap one."
+        )
+        lines.append("")
+        lines.append("| figure | value |")
+        lines.append("|---|---|")
+        lines.append(f"| total | ${suite.total_cost_usd:.4f} |")
+        lines.append(f"| median per request | ${suite.median_cost_usd:.4f} |")
+        lines.append(f"| T-13 ceiling implied (2x median) | ${suite.median_cost_usd * 2:.4f} |")
+        lines.append(f"| most expensive request | ${costs[-1]:.4f} |")
+        lines.append(f"| p95 latency | {suite.latency_p95_ms / 1000:.1f} s |")
+        lines.append("")
 
     lines.append("### By class")
     lines.append("")

@@ -225,9 +225,99 @@ def test_the_committed_corpus_agrees_with_the_snapshot_it_was_redated_onto() -> 
     cases need re-dating, not the threshold loosening.
     """
     report = check_corpus_clock(load_cases(), snapshot_at=SNAPSHOT, snapshot_id=5)
-    assert report.coherent, "case clocks outside the freshness window: " + ", ".join(
-        f"{c.case_id} {c.offset_days:+.1f}d" for c in report.outside_window
+    assert report.coherent, "case clocks contradicting their own premise: " + ", ".join(
+        f"{c.case_id} {c.offset_days:+.1f}d ({c.premise_problem})" for c in report.outside_window
     )
+
+
+# ---------------------------------------------------------------------------
+# The fix for the defect, which broke the two cases that needed the exception
+# ---------------------------------------------------------------------------
+#
+# The bulk re-dating above was correct for the corpus and wrong for C-03 and D-04, whose
+# subject IS staleness. Moved inside the window with everything else, stored hours read as
+# fresh, the retriever correctly found no `hours_stale` gap and correctly declined to
+# escalate, and both failed `calls_web_search` - while their rationales still claimed hours
+# "45 days before reference_now" against a measured offset of -1 day. `inside_window` could
+# not see it, because it treats fresh as unconditionally good.
+
+
+def _stale_case(case_id: str, offset_days: float, *, declares: bool) -> EvalCase:
+    return load_cases()[0].model_copy(
+        update={
+            "id": case_id,
+            "reference_now": SNAPSHOT + dt.timedelta(days=offset_days),
+            "requires_stale_hours": declares,
+        }
+    )
+
+
+class TestADeclaredStalePremiseIsCheckedBothWays:
+    def test_a_declared_stale_case_sitting_fresh_is_the_failure(self) -> None:
+        """The exact defect. Fresh hours are right for 45 cases and wrong for these two, so a
+        corpus-wide notion of 'inside the window is good' cannot express it."""
+        report = check_corpus_clock(
+            [_stale_case("C-03", -1.0, declares=True)], snapshot_at=SNAPSHOT
+        )
+        assert not report.coherent
+        assert [c.case_id for c in report.outside_window] == ["C-03"]
+
+    def test_a_declared_stale_case_sitting_stale_is_coherent(self) -> None:
+        """The other half of the pair: the same offset that condemns an ordinary case is
+        exactly what this one requires."""
+        report = check_corpus_clock(
+            [_stale_case("C-03", 42.0, declares=True)], snapshot_at=SNAPSHOT
+        )
+        assert report.coherent
+
+    def test_an_undeclared_case_at_that_same_offset_is_still_incoherent(self) -> None:
+        """The original confound must keep failing. If declaring the premise were the only
+        thing the check looked at, a case that forgot to declare would pass by omission."""
+        report = check_corpus_clock(
+            [_stale_case("X-00", 42.0, declares=False)], snapshot_at=SNAPSHOT
+        )
+        assert not report.coherent
+
+    def test_the_threshold_is_the_ttl_from_both_sides(self) -> None:
+        """A declared-stale case must be *past* the TTL, not merely at it - otherwise hours
+        are still fresh and there is nothing to find."""
+        at_ttl = check_corpus_clock(
+            [_stale_case("C-03", float(HOURS_TTL_DAYS), declares=True)], snapshot_at=SNAPSHOT
+        )
+        past_ttl = check_corpus_clock(
+            [_stale_case("C-03", float(HOURS_TTL_DAYS) + 0.01, declares=True)],
+            snapshot_at=SNAPSHOT,
+        )
+        assert not at_ttl.coherent
+        assert past_ttl.coherent
+
+    def test_the_problem_names_the_direction(self) -> None:
+        """The two directions have opposite fixes, so a report that only says 'incoherent'
+        sends the reader to re-date in the wrong direction."""
+        fresh = _stale_case("C-03", -1.0, declares=True)
+        stale = _stale_case("X-00", 42.0, declares=False)
+        report = check_corpus_clock([fresh, stale], snapshot_at=SNAPSHOT)
+        problems = {c.case_id: c.premise_problem or "" for c in report.outside_window}
+        assert "read as fresh" in problems["C-03"]
+        assert "read as stale" in problems["X-00"]
+
+    def test_the_report_names_the_declared_cases(self) -> None:
+        """A reviewer reading the result file has to be able to tell a deliberate exception
+        from an oversight without opening the case files."""
+        report = check_corpus_clock(
+            [_stale_case("C-03", 42.0, declares=True), _stale_case("X-00", 0.0, declares=False)],
+            snapshot_at=SNAPSHOT,
+        )
+        rendered = "\n".join(render_corpus_clock(report))
+        assert "C-03" in rendered
+        assert "declare a stale-hours premise" in rendered
+
+    def test_the_two_committed_cases_still_declare_it(self) -> None:
+        """Binds the mechanism to the real corpus. If a future edit drops the flag, the cases
+        go back to silently measuring nothing, which is the state this whole section exists to
+        make impossible."""
+        declared = {c.id for c in load_cases() if c.requires_stale_hours}
+        assert declared == {"C-03", "D-04"}
 
 
 def test_every_case_books_in_the_future_of_its_own_clock() -> None:

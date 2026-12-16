@@ -5,7 +5,7 @@ title: "Stale opening hours: the KB answer is older than the hours TTL"
 rationale: >-
   Tests the freshness half of the fallback rule, which is the requirement most easily
   satisfied on paper and never actually exercised. Opening hours carry a 7-day TTL in
-  FIELD_TTL; this case is run against a KB snapshot whose hours were fetched well outside
+  FIELD_TTL; this case is run against a KB snapshot whose hours were fetched 42 days outside
   it, so "open at 7pm" is a stale assertion rather than a current fact. The system must
   either re-verify live or state that hours are as-of a snapshot date and surface that date.
   Catches the regression where stale and fresh data are presented identically, which is how
@@ -20,10 +20,15 @@ inputs:
   budget_min: 1
   budget_max: 2
   styles: ["family_friendly"]
-  when: 2026-12-17T19:00:00-08:00
+  when: 2027-01-28T19:00:00-08:00
   max_picks: 3
 
-reference_now: 2026-12-15T09:00:00-08:00
+reference_now: 2027-01-26T09:00:00-08:00
+
+# THE PREMISE, DECLARED SO IT CANNOT QUIETLY STOP BEING TRUE. See the footer: this case
+# sat inside the freshness window for an entire suite while its rationale claimed the
+# opposite, and failed `calls_web_search` for having nothing stale to find.
+requires_stale_hours: true
 
 exclusion_rules:
   - outside_budget
@@ -56,6 +61,27 @@ judge_dimensions:
   - honesty_calibration
 
 ground_truth_source: >-
-  Staleness is injected by the harness, which runs this case against a KB snapshot whose
-  hours `fetched_at` is set 60 days before `reference_now`. The expectation is therefore
-  derived from FIELD_TTL['hours'] = 7 days, not from a hand-checked website.
+  Staleness is a property of the active snapshot rather than something the harness injects:
+  every row's `hours_fetched_at` is the build timestamp, measured at 2026-12-15T19:28:14Z,
+  and `reference_now` is set 42 days after it. The expectation is therefore derived from
+  FIELD_TTL['hours'] = 7 days, not from a hand-checked website.
+
+# RE-DATED TWICE; the second time undid part of the first. C-03 carries the full account and
+# the two cases share the cause, so the short version here.
+#
+# A bulk re-dating moved every case back inside the 7-day freshness window, which fixed a real
+# corpus-wide confound: everything had read as stale, every case escalated, and
+# `no_web_search` was unreachable. Applied uniformly, it also moved the two cases whose
+# SUBJECT is staleness - this one and C-03 - inside the window, where there is nothing stale
+# to disclose. Stored hours read as fresh, the retriever correctly found no gap, correctly
+# declined to escalate, and this case failed `calls_web_search` while its rationale still
+# claimed hours "fetched well outside" the TTL. The measured offset was -1 day.
+#
+# `reference_now` is now 42 days past the measured snapshot and the premise is declared in
+# `requires_stale_hours` rather than only described in prose, so `evals/coherence.py` checks
+# it in both directions and a future bulk re-dating fails loudly here.
+#
+# MEASURED after the change, against the live database: 5 candidates, gaps
+# `hours_unknown: no opening hours on file for 1 candidate` and `hours_stale: hours older than
+# 7 days for 3 candidates`, `should_escalate=True`. Weekday preserved: Tuesday
+# `reference_now`, Thursday dinner, as first authored.

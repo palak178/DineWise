@@ -95,8 +95,15 @@ _TRANSFER_HEADERS: Final[frozenset[str]] = frozenset(
 
 # Value-shaped detection, for keys that arrive somewhere we did not anticipate. Covers the
 # common vendor prefixes (Tavily `tvly-`, OpenAI/Anthropic `sk-`, Groq `gsk_`, GitHub `ghp_`).
+#
+# Google is a SEPARATE alternative with no separator, and the first version of this pattern got
+# that wrong: `AIza` was folded in with the prefixes above and so required `[-_]` after it.
+# Real Google keys are `AIzaSy...` with nothing between, so that alternative had never matched
+# a key in its life. Found when five recorded cassettes turned out to carry live Google Maps
+# keys lifted from restaurants' own page source - see `RecordedInteraction.from_exchange`.
 _KEY_SHAPED: Final = re.compile(
-    r"\b(?:tvly|sk|sk-ant|gsk|ghp|gho|pplx|xai|AIza)[-_][A-Za-z0-9_\-]{8,}\b"
+    r"\b(?:tvly|sk|sk-ant|gsk|ghp|gho|pplx|xai)[-_][A-Za-z0-9_\-]{8,}\b"
+    r"|\bAIza[A-Za-z0-9_\-]{30,}\b"
 )
 
 
@@ -298,8 +305,22 @@ class RecordedInteraction(BaseModel):
         recorded_at: dt.datetime,
     ) -> RecordedInteraction:
         try:
-            text, encoding = body.decode("utf-8"), "text"
+            # The RESPONSE body is redacted too, which is not obvious and is the point.
+            # Headers and request bodies were already covered because that is where *our* keys
+            # live. A response body holds a third party's page, and it turns out those carry
+            # credentials: five cassettes recorded on 2026-12-16 each contained a live Google
+            # Maps key (`AIzaSy...`) embedded in a restaurant's own HTML, and those files are
+            # committed to a repository that gets submitted.
+            #
+            # Not our secret, but that is not the test. Re-publishing someone else's
+            # browser-embedded key in a public artifact is careless regardless of how
+            # semi-public it already was, and a cassette is exactly the kind of file nobody
+            # re-reads before committing. Keys are never restaurant facts, so nothing a grader
+            # or the researcher depends on is lost by blanking them.
+            text, encoding = redact_text(body.decode("utf-8")), "text"
         except UnicodeDecodeError:
+            # Base64 of a binary body: not text, so there is nothing for a text pattern to
+            # match, and the bodies that reach here are images rather than pages.
             text, encoding = base64.b64encode(body).decode("ascii"), "base64"
         canonical_request_body = canonical_body(request_body, content_type)
         return cls(

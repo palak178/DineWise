@@ -42,7 +42,7 @@ import logging
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any, Final, Literal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -72,6 +72,7 @@ __all__ = [
     "RefusalReason",
     "WebFetchTool",
     "allowlist_from_search_results",
+    "normalise_fetch_url",
     "web_fetch_tool_definition",
 ]
 
@@ -91,7 +92,66 @@ RefusalReason = Literal[
     "too_large",
     "network_error",
     "fetch_budget_exhausted",
+    "unencodable_url",
 ]
+
+
+def normalise_fetch_url(url: str) -> str:
+    """Make a URL harvested from a web page safe to put on the wire.
+
+    FOUND IN A REAL RUN, as a crash rather than a refusal. Eval case C-02 asks for Turkish food
+    in Hayes Valley, which the knowledge base does not hold, so the researcher escalated to the
+    live web and followed a link from a search result. The run then died with
+    `UnicodeEncodeError: 'ascii' codec can't encode character '\\u0101' in position 721` and the
+    case was recorded as a harness error - no picks, no answer, nothing graded.
+
+    The cause is not a bug in Python. An HTTP request line must be ASCII, so `http.client`
+    encodes it as ASCII, and a URL containing `ā` cannot be encoded. Such URLs are
+    perfectly legal as IRIs (RFC 3987) and appear routinely in links to pages about food, which
+    is the entire subject of this product: a Māori, Latvian or Latin-American restaurant name in
+    a path is normal, not exotic. The fix is to encode rather than to reject - percent-encoding
+    for the path and query, IDNA for the host - which is what a browser does with the same link.
+
+    Only the parts that need it are touched. `safe=` keeps the reserved delimiters that give a
+    URL its structure intact, because quoting `?`, `&` or `=` would turn one URL into a
+    different, valid, wrong one - a silent corruption, which is worse than the crash it would
+    be replacing. Already-encoded input survives unchanged because `%` is in the safe set, so
+    normalising twice is not double-encoding.
+    """
+    parsed = urlsplit(url)
+
+    # The netloc is left **byte-for-byte alone** unless the host genuinely needs IDNA, and that
+    # restraint is load-bearing rather than lazy. Two existing security tests caught the first
+    # version of this function rebuilding it from `hostname` and `port`:
+    #
+    #   * `https://example.test@attacker.test/collect` lost its userinfo, so the guard never
+    #     saw the credentials it exists to refuse - and because the rewritten host was on the
+    #     allowlist in that test, a URL designed to disguise its host became an allowed fetch.
+    #   * `http://[::1]/admin` came back as `http://::1/admin`, because `hostname` strips the
+    #     brackets an IPv6 literal needs, and the private-address check stopped matching.
+    #
+    # Both were introduced by reassembling something that did not need reassembling. The lesson
+    # is the general one for this file: every rewrite of a URL before the allowlist check is a
+    # chance to make the guard inspect a different URL than the transport dials.
+    netloc = parsed.netloc
+    host = parsed.hostname or ""
+    if any(ord(ch) > 127 for ch in host):
+        # Raises UnicodeError for a host IDNA cannot represent; the caller turns that into a
+        # refusal rather than letting it reach the transport.
+        encoded = host.encode("idna").decode("ascii")
+        # Replace only the host substring, so userinfo, port and brackets all survive whatever
+        # shape they were in.
+        netloc = netloc.replace(host, encoded, 1)
+
+    return urlunsplit(
+        (
+            parsed.scheme,
+            netloc,
+            quote(parsed.path, safe="/%:@!$&'()*+,;=~"),
+            quote(parsed.query, safe="/%:@!$&'()*+,;=?~"),
+            quote(parsed.fragment, safe="/%:@!$&'()*+,;=?~"),
+        )
+    )
 
 # `SiteFetcher` already classifies why it declined; this maps its vocabulary onto ours rather
 # than re-deriving the reason from a status code.
@@ -481,6 +541,21 @@ class WebFetchTool:
                 )
             )
 
+        # Normalised BEFORE the allowlist check, which is the security-relevant ordering: the
+        # guard has to inspect the same host the transport will dial. Checking the raw URL and
+        # fetching an IDNA-encoded one would let `xn--`-decoding differences open a gap between
+        # what was approved and what was requested.
+        try:
+            url = normalise_fetch_url(url)
+        except (UnicodeError, ValueError) as exc:
+            return self._refuse(
+                Refusal(
+                    reason="unencodable_url",
+                    url=url,
+                    detail=f"the URL cannot be put on the wire ({type(exc).__name__}: {exc})",
+                )
+            )
+
         refusal = self.guard.check(url)
         if refusal is not None:
             return self._refuse(refusal)
@@ -493,6 +568,20 @@ class WebFetchTool:
             # A redirect left the allowlist. The hop was refused inside the transport, so
             # nothing was sent to the off-list host.
             return self._refuse(exc.refusal)
+        except UnicodeError as exc:
+            # The belt to normalisation's braces, and it earns its place: a *redirect* target
+            # is chosen by the server, not by us, so it never passes through the normaliser
+            # above. This method's docstring promises it never raises for a failed fetch, and
+            # before this clause that promise was false in exactly the situation it matters -
+            # one unencodable link from an untrusted page aborted a whole run (C-02) instead of
+            # costing one fetch.
+            return self._refuse(
+                Refusal(
+                    reason="unencodable_url",
+                    url=url,
+                    detail=f"the request could not be encoded ({type(exc).__name__}: {exc})",
+                )
+            )
 
         from_cassette = bool(self._cassette and self._cassette.replayed_count > replayed_before)
         return self._to_outcome(url, result, from_cassette=from_cassette)

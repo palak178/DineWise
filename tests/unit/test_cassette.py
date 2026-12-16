@@ -254,3 +254,70 @@ def test_a_missing_cassette_file_loads_as_empty_rather_than_raising(tmp_path: Pa
     cassette = HttpCassette.load(tmp_path, "never-recorded")
     assert cassette.interactions == {}
     assert cassette.get("whatever") is None
+
+
+# ---- a third party's credential in a response body ------------------------------------
+#
+# Headers and request bodies were redacted from the start, because that is where *our* keys
+# travel. A response body holds somebody else's page, and those turn out to carry credentials:
+# five cassettes recorded on 2026-12-16 each contained a live Google Maps key lifted from a
+# restaurant's own HTML, and cassettes are committed to a repository that gets submitted.
+#
+# The `AIza` branch of `_KEY_SHAPED` also had to be fixed to catch them. It was folded in with
+# the `tvly`/`gsk`/`sk-` prefixes and therefore required a `-` or `_` after `AIza`, while real
+# Google keys are `AIzaSy...` with no separator - so that alternative had never once matched.
+
+# Shaped like a real Google API key (39 chars, `AIzaSy` + 33) without being one.
+PLANTED_GOOGLE_KEY = "AIzaSyB" + "NotARealGoogleKey00000000000000A"
+
+
+async def test_a_key_embedded_in_a_fetched_page_is_not_written_to_the_cassette(
+    tmp_path: Path, router: respx.MockRouter
+) -> None:
+    """The real shape of the defect: we do not own this key and we still must not publish it."""
+    page = (
+        "<html><head><script>var cfg={mapsKey:'"
+        + PLANTED_GOOGLE_KEY
+        + "'};</script></head><body>Open Tue-Sun 11:00-22:00. Call (415) 555-0142.</body></html>"
+    )
+    router.get("https://restaurant.test/hours").mock(return_value=httpx.Response(200, text=page))
+
+    transport = CassetteTransport(
+        cassette_at(tmp_path), mode=CassetteMode.RECORD, now=lambda: FIXED_NOW
+    )
+    async with httpx.AsyncClient(transport=transport) as client:
+        await client.get("https://restaurant.test/hours")
+
+    written = (tmp_path / "unit.json").read_text("utf-8")
+    assert PLANTED_GOOGLE_KEY not in written
+    assert "<redacted>" in written
+    # The facts the researcher actually came for survive. Redaction that also removed the
+    # opening hours would trade one silent defect for another.
+    assert "Open Tue-Sun 11:00-22:00" in written
+    assert "(415) 555-0142" in written
+
+
+def test_the_key_pattern_matches_a_google_key_without_a_separator() -> None:
+    """Pinned directly, because this alternative was dead for the whole life of the pattern
+    and a dead branch in a redactor fails silently and reassuringly."""
+    from dinewise.tools.cassette import redact_text
+
+    assert redact_text(PLANTED_GOOGLE_KEY) == "<redacted>"
+    # Not so greedy that it eats ordinary prose beginning with the same letters.
+    assert redact_text("AIzaShort") == "AIzaShort"
+
+
+def test_no_committed_cassette_contains_a_credential() -> None:
+    """The regression test for the artifact rather than for the code.
+
+    A correct redactor does not help a file recorded before it was correct, and the failure
+    mode here is a file nobody re-reads. This walks what is actually on disk.
+    """
+    import re
+
+    cassette_dir = Path(__file__).resolve().parents[2] / "evals" / "cassettes"
+    pattern = re.compile(r"\bAIza[A-Za-z0-9_\-]{30,}\b|\b(?:tvly|gsk|sk-ant|ghp)[-_][A-Za-z0-9_\-]{8,}\b")
+    offenders = [
+        path.name for path in sorted(cassette_dir.glob("*.json")) if pattern.search(path.read_text("utf-8"))
+    ]
+    assert offenders == [], f"cassettes carrying a credential: {offenders}"

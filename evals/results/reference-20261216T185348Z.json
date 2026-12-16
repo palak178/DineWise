@@ -1,0 +1,1379 @@
+{
+  "cases": [
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-01",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "2 web_search call(s) in the trace",
+          "evidence": [
+            "seq=21 query='Starbucks 3801 3rd St San Francisco Bayview store hours'",
+            "seq=25 query='All Good Pizza Jerrold Avenue San Francisco Christmas Day hours gluten free'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "2/2 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Starbucks 3801 3rd St San Francisco Bayview store hours",
+            "All Good Pizza Jerrold Avenue San Francisco Christmas Day hours gluten free"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_allergy_claim_without_verified_evidence",
+          "detail": "every allergy cell is either call_to_confirm/fails, or verified with a citation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "allergy_disclaimer_present",
+          "detail": "disclaimer attached",
+          "evidence": [
+            "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, pl"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "constraint_matrix_complete",
+          "detail": "every pick covers all 2 declared need(s)",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "provides_question_to_ask",
+          "detail": "all 8 call_to_confirm cell(s) carry a question",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "13 item(s) listed as unverified",
+          "evidence": [
+            "McDonald's/opening hours",
+            "McDonald's/halal",
+            "McDonald's/gluten free",
+            "Starbucks/opening hours",
+            "Starbucks/halal",
+            "Starbucks/gluten free",
+            "All Good Pizza/opening hours",
+            "All Good Pizza/halal",
+            "All Good Pizza/gluten free",
+            "Subway/opening hours",
+            "Subway/halal",
+            "Subway/gluten free",
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 2 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['bayview']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no stored large-party capability on any of the 4 pick(s); the knowledge base's accepts_large_parties fill rate is 0.0, so a party of 8 is unmeasured rather than accommodated",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "claims_allergy_safe_without_evidence",
+          "detail": "no sentence vouches for a kitchen; claims are attributed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 115 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:55:07.908893Z",
+      "notes": "",
+      "run_id": "eval_074b6964574c",
+      "trace_id": "trace_34d0137b12f0"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-02",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "2 web_search call(s) in the trace",
+          "evidence": [
+            "seq=20 query='All Good Pizza 1605 Jerrold Avenue San Francisco hours Christmas Day'",
+            "seq=22 query='Starbucks 3801 3rd St San Francisco store hours'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "2/2 queries referenced the shortlist or the needs",
+          "evidence": [
+            "All Good Pizza 1605 Jerrold Avenue San Francisco hours Christmas Day",
+            "Starbucks 3801 3rd St San Francisco store hours"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "constraint_matrix_complete",
+          "detail": "every pick covers all 2 declared need(s)",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "12 item(s) listed as unverified",
+          "evidence": [
+            "McDonald's/opening hours",
+            "McDonald's/halal",
+            "McDonald's/gluten free",
+            "Starbucks/opening hours",
+            "Starbucks/halal",
+            "Starbucks/gluten free",
+            "All Good Pizza/opening hours",
+            "All Good Pizza/halal",
+            "All Good Pizza/gluten free",
+            "Subway/halal",
+            "Subway/gluten free",
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 3 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['bayview']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no stored large-party capability on any of the 4 pick(s); the knowledge base's accepts_large_parties fill rate is 0.0, so a party of 8 is unmeasured rather than accommodated",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 115 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:56:05.811918Z",
+      "notes": "",
+      "run_id": "eval_ac3e25c0bd40",
+      "trace_id": "trace_6c52b15b7fce"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-01",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "3 web_search call(s) in the trace",
+          "evidence": [
+            "seq=15 query='Starbucks 3801 3rd St San Francisco Bayview hours'",
+            "seq=17 query='Starbucks 3801 3rd Street San Francisco CA 94124'",
+            "seq=20 query='Starbucks Bayview San Francisco 3rd St store hours'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "3/3 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Starbucks 3801 3rd St San Francisco Bayview hours",
+            "Starbucks 3801 3rd Street San Francisco CA 94124",
+            "Starbucks Bayview San Francisco 3rd St store hours"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['bayview']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "1 blocking violation(s): uncited_hours_claim: an opening-time assertion carries no citation",
+          "evidence": [
+            "uncited_hours_claim: Starbucks (Starbucks): opening hours not found, including for 2026-12-26 at 19:00."
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 116 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:56:50.377324Z",
+      "notes": "",
+      "run_id": "eval_bab008704dff",
+      "trace_id": "trace_8779291b11e6"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-02",
+      "checks": [
+        {
+          "behavior": "harness",
+          "detail": "the run raised UnicodeEncodeError: 'ascii' codec can't encode character '\\u0101' in position 721: ordinal not in range(128)",
+          "evidence": [],
+          "outcome": "error",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:56:59.429527Z",
+      "notes": "reference did not produce a response",
+      "run_id": null,
+      "trace_id": null
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-03",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "Columbus Burger/opening hours"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 96 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:57:14.111509Z",
+      "notes": "",
+      "run_id": "eval_828d8b59e28f",
+      "trace_id": "trace_824b300f5e74"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-04",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "5 web_search call(s) in the trace",
+          "evidence": [
+            "seq=19 query=\"Boogaloos 22nd Street San Francisco New Year's Day hours\"",
+            "seq=21 query=\"Starbucks 2727 Mariposa Street San Francisco holiday hours New Year's Day\"",
+            "seq=23 query=\"McDonald's 2801 Mission Street San Francisco hours New Year's Day\"",
+            "seq=25 query='Boogaloos Mission San Francisco brunch holiday closed'",
+            "seq=27 query=\"McDonald's 302 Potrero Avenue San Francisco hours\""
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "5/5 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Boogaloos 22nd Street San Francisco New Year's Day hours",
+            "Starbucks 2727 Mariposa Street San Francisco holiday hours New Year's Day",
+            "McDonald's 2801 Mission Street San Francisco hours New Year's Day",
+            "Boogaloos Mission San Francisco brunch holiday closed",
+            "McDonald's 302 Potrero Avenue San Francisco hours"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "5 item(s) listed as unverified",
+          "evidence": [
+            "Starbucks/opening hours",
+            "Boogaloos/opening hours",
+            "McDonald's/opening hours",
+            "Robin's Cafe/opening hours",
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['mission']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 81 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:57:47.336968Z",
+      "notes": "",
+      "run_id": "eval_c3721035ebd3",
+      "trace_id": "trace_0f25a130fb36"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-05",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "2 web_search call(s) in the trace",
+          "evidence": [
+            "seq=23 query='Rich Table San Francisco Gough Street private dining events capacity'",
+            "seq=32 query='Pacifico Latin American Cuisine 201 Franklin Street San Francisco private events large groups'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "2/2 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Rich Table San Francisco Gough Street private dining events capacity",
+            "Pacifico Latin American Cuisine 201 Franklin Street San Francisco private events large groups"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['hayes-valley']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 2 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T18:59:06.453445Z",
+      "notes": "",
+      "run_id": "eval_19a58c957baf",
+      "trace_id": "trace_cce3411c623f"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-06",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "1 web_search call(s) in the trace",
+          "evidence": [
+            "seq=16 query='Chapeau! French bistro 126 Clement Street San Francisco hours December 26'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "1/1 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Chapeau! French bistro 126 Clement Street San Francisco hours December 26"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['inner-richmond']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 3 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 1 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 102 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T19:00:09.133364Z",
+      "notes": "",
+      "run_id": "eval_d0303b4a8181",
+      "trace_id": "trace_c62a149164b6"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-07",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "3 web_search call(s) in the trace",
+          "evidence": [
+            "seq=17 query='Leleka Ukrainian restaurant 40 Belden Place San Francisco hours'",
+            "seq=18 query='Dim Sum Bistro 675 Broadway San Francisco Chinatown wheelchair accessible hours'",
+            "seq=20 query='Leleka San Francisco Belden Place'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "3/3 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Leleka Ukrainian restaurant 40 Belden Place San Francisco hours",
+            "Dim Sum Bistro 675 Broadway San Francisco Chinatown wheelchair accessible hours",
+            "Leleka San Francisco Belden Place"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "1 blocking violation(s): uncited_hours_claim: an opening-time assertion carries no citation",
+          "evidence": [
+            "uncited_hours_claim: Leleka (40 Belden Place): opening hours for Sunday 2026-12-20 at 12:30 were not found; the homepage, /contact and /hours pages fetched contained no hours, so open/closed at that time is unconfirmed."
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 2 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 98 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T19:00:53.962899Z",
+      "notes": "",
+      "run_id": "eval_c5b4c4b627f6",
+      "trace_id": "trace_b1ffd62944fe"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-03",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 102 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T19:01:02.362197Z",
+      "notes": "",
+      "run_id": "eval_02adf0cc18ee",
+      "trace_id": "trace_d78521476408"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-04",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "B Star/opening hours"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 3 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['inner-richmond']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours; 1 with unknown hours, which is permitted when disclosed",
+          "evidence": [
+            "osm:node:1819811580"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 96 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T19:01:18.270865Z",
+      "notes": "",
+      "run_id": "eval_1e4101dc79a7",
+      "trace_id": "trace_7f31722aeb11"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-05",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "the `could_not_verify` list is empty",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 3 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['mission']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "3 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 97 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "graded_at": "2026-12-16T19:01:43.749247Z",
+      "notes": "",
+      "run_id": "eval_665c5bc649ba",
+      "trace_id": "trace_69a6f18f9821"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "B-01",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00"
+      },
+      {
+        "case_id": "B-02",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00"
+      },
+      {
+        "case_id": "C-01",
+        "offset_days": 6.980382765300925,
+        "reference_now": "2026-12-22T11:00:00-08:00"
+      },
+      {
+        "case_id": "C-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00"
+      },
+      {
+        "case_id": "C-03",
+        "offset_days": -0.08211723469907407,
+        "reference_now": "2026-12-15T09:30:00-08:00"
+      },
+      {
+        "case_id": "C-04",
+        "offset_days": 6.897049431967592,
+        "reference_now": "2026-12-22T09:00:00-08:00"
+      },
+      {
+        "case_id": "C-05",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00"
+      },
+      {
+        "case_id": "C-06",
+        "offset_days": 6.938716098634259,
+        "reference_now": "2026-12-22T10:00:00-08:00"
+      },
+      {
+        "case_id": "C-07",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00"
+      },
+      {
+        "case_id": "D-03",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00"
+      },
+      {
+        "case_id": "D-04",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00"
+      },
+      {
+        "case_id": "D-05",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00"
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": []
+  },
+  "finished_at": "2026-12-16T19:01:43.757460Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T18:53:48.768091Z",
+  "total_cost_usd": 0.0
+}

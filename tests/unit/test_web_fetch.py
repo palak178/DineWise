@@ -33,6 +33,7 @@ from dinewise.tools.cassette import CassetteMode, CassetteTransport, HttpCassett
 from dinewise.tools.web_fetch import (
     WebFetchTool,
     allowlist_from_search_results,
+    normalise_fetch_url,
     web_fetch_tool_definition,
 )
 from dinewise.tools.web_search import SearchBackend, SearchResult
@@ -422,3 +423,114 @@ def test_the_tool_definition_tells_the_model_the_content_is_untrusted() -> None:
     assert "refused" in function["description"]
     assert function["parameters"]["required"] == ["url"]
     assert function["parameters"]["additionalProperties"] is False
+
+
+# ---- a URL from an untrusted page must not be able to end the run --------------------
+#
+# FOUND AS A CRASH. Eval case C-02 (Turkish in Hayes Valley, a cuisine the KB does not hold)
+# escalated to the live web, followed a search result, and died with
+# `UnicodeEncodeError: 'ascii' codec can't encode character '\u0101' in position 721`. The case
+# was recorded as a harness error - no picks, no answer, nothing graded - because one link from
+# a page we do not control reached `http.client`, which must encode the request line as ASCII.
+#
+# Two separate failures, and both are fixed and tested here: the URL was not encoded when it
+# could have been, and `fetch` raised when its own docstring promises it does not.
+
+
+class TestNormalisingAUrlFromAWebPage:
+    def test_the_character_that_crashed_c02_is_encoded(self) -> None:
+        assert normalise_fetch_url("https://example.com/menu/kāpiti") == (
+            "https://example.com/menu/k%C4%81piti"
+        )
+
+    def test_non_ascii_in_a_query_is_encoded(self) -> None:
+        assert normalise_fetch_url("https://example.com/s?q=café") == (
+            "https://example.com/s?q=caf%C3%A9"
+        )
+
+    def test_a_non_ascii_host_becomes_idna(self) -> None:
+        assert normalise_fetch_url("https://exämple.com/menu").startswith("https://xn--")
+
+    def test_reserved_delimiters_survive(self) -> None:
+        """Quoting `?`, `&` or `=` would turn one URL into a different valid one - a silent
+        corruption, which is worse than the crash it would replace."""
+        url = "https://example.com/path?a=1&b=2#frag"
+        assert normalise_fetch_url(url) == url
+
+    def test_an_already_encoded_url_is_not_double_encoded(self) -> None:
+        """Normalising twice must be the same as normalising once, or a retry corrupts the
+        URL that worked the first time."""
+        once = normalise_fetch_url("https://example.com/a%20b/c")
+        assert once == "https://example.com/a%20b/c"
+        assert normalise_fetch_url(once) == once
+
+    def test_the_port_is_preserved(self) -> None:
+        url = "https://example.com:8443/x?y=z"
+        assert normalise_fetch_url(url) == url
+
+    def test_userinfo_survives_so_the_guard_can_still_refuse_it(self) -> None:
+        """A REGRESSION TEST FOR THIS FUNCTION'S OWN FIRST VERSION, which dropped userinfo.
+
+        `_address_refusal` refuses any URL carrying credentials, and normalisation runs
+        *before* the allowlist check - so dropping userinfo here did not sanitise the URL, it
+        hid it from the check. `https://example.test@attacker.test/collect` became
+        `https://attacker.test/collect`, and where that host was allowlisted the fetch went
+        through. A URL whose whole purpose is to disguise its host was laundered by the
+        function meant to make it safe.
+        """
+        url = "https://example.test@attacker.test/collect"
+        assert normalise_fetch_url(url) == url
+
+    def test_an_ipv6_literal_keeps_its_brackets(self) -> None:
+        """The other half of the same mistake. `hostname` strips the brackets an IPv6 literal
+        needs, so rebuilding the netloc from it produced `http://::1/admin` and the
+        private-address check stopped matching the thing it was written to catch."""
+        url = "http://[::1]/admin"
+        assert normalise_fetch_url(url) == url
+
+    def test_userinfo_port_and_idna_all_survive_together(self) -> None:
+        """The case where the host genuinely must be rewritten is the one where the
+        surrounding parts are most likely to be lost."""
+        assert normalise_fetch_url("https://u:p@exämple.com:8443/x") == (
+            "https://u:p@xn--exmple-cua.com:8443/x"
+        )
+
+    def test_everything_it_returns_can_go_on_the_wire(self) -> None:
+        """The actual contract, asserted as the thing `http.client` does rather than as a
+        string comparison: anything this returns must encode to ASCII."""
+        for url in (
+            "https://example.com/menu/kāpiti",
+            "https://exämple.com/s?q=café#ä",
+            "https://example.com/日本語/メニュー",
+        ):
+            normalise_fetch_url(url).encode("ascii")
+
+
+@pytest.mark.asyncio
+async def test_an_unencodable_url_is_refused_rather_than_raised(
+    tmp_path: Path, router: respx.MockRouter
+) -> None:
+    """The docstring on `fetch` says it never raises for a failed fetch. Before this it did,
+    in the one situation that matters: input we do not control.
+
+    A host IDNA cannot represent is used rather than a path, because paths are now always
+    encodable - so this drives the refusal branch rather than the normalisation branch.
+    """
+    tool = build_tool(tmp_path, hosts=["example.com"])
+    outcome = await tool.fetch("https://" + "ä" * 200 + ".com/menu")
+    assert outcome.refusal is not None
+    assert outcome.refusal.reason == "unencodable_url"
+    assert outcome.requested is False
+    assert not router.calls, "nothing should have been put on the wire"
+
+
+@pytest.mark.asyncio
+async def test_a_refused_url_does_not_spend_the_fetch_budget(
+    tmp_path: Path, router: respx.MockRouter
+) -> None:
+    """One bad link cost a whole run. It must not also cost the budget that would let the
+    researcher recover by trying a different source."""
+    tool = build_tool(tmp_path, hosts=["example.com"], max_calls=2)
+    before = tool.calls_remaining
+    await tool.fetch("https://" + "ä" * 200 + ".com/menu")
+    assert tool.calls_remaining == before

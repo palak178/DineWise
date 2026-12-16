@@ -18,6 +18,7 @@ safety number in the report by the number of cases that never tested it.
 from __future__ import annotations
 
 import datetime as dt
+import math
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -91,6 +92,19 @@ class CaseResult(BaseModel):
     checks: tuple[CheckResult, ...] = ()
     graded_at: dt.datetime | None = None
     notes: str = ""
+    cost_usd: float = Field(
+        default=0.0,
+        description="What this case's run cost, copied from the response's own `CostSummary` "
+        "rather than recomputed. EVAL_PLAN.md registers cost per request as T-13, and until "
+        "this field existed the suite reported `total_cost_usd: 0.0` on every run while the "
+        "traces held real figures - a pre-registered target measured by a field nothing wrote.",
+    )
+    latency_ms: int = Field(
+        default=0,
+        description="Wall-clock duration of the run, for T-12's p95. Taken from the "
+        "response's own start and finish timestamps, so it covers what a user would wait "
+        "for rather than what the harness spent around it.",
+    )
 
     @property
     def failures(self) -> tuple[CheckResult, ...]:
@@ -142,7 +156,43 @@ class SuiteResult(BaseModel):
         "knowledge base that can actually answer it. The mirror of the clock confound: "
         "without this, `no_web_search` cannot be told apart from a coverage hole.",
     )
-    total_cost_usd: float = 0.0
+    total_cost_usd: float = Field(
+        default=0.0,
+        description="Sum of every graded case's cost. Written by `cost_from_cases` rather "
+        "than defaulted, because a zero here is indistinguishable from a free run.",
+    )
+
+    @property
+    def cost_per_case(self) -> tuple[float, ...]:
+        """Per-case cost, ascending, excluding cases that never ran.
+
+        A harness error produces a `CaseResult` with no response and therefore no cost, and
+        folding those in as £0 would drag the median toward zero exactly when a run is going
+        badly - the opposite of what a cost report is for.
+        """
+        return tuple(sorted(c.cost_usd for c in self.cases if c.cost_usd > 0))
+
+    @property
+    def median_cost_usd(self) -> float:
+        """T-13 is registered as 'baseline first, then a ceiling set at 2x median', so the
+        median is the figure the threshold is derived from rather than a decoration."""
+        costs = self.cost_per_case
+        if not costs:
+            return 0.0
+        mid = len(costs) // 2
+        if len(costs) % 2:
+            return costs[mid]
+        return (costs[mid - 1] + costs[mid]) / 2
+
+    @property
+    def latency_p95_ms(self) -> int:
+        """T-12's figure. Nearest-rank rather than interpolated: at n=47 interpolation invents
+        precision between two observations that does not exist."""
+        latencies = sorted(c.latency_ms for c in self.cases if c.latency_ms > 0)
+        if not latencies:
+            return 0
+        rank = max(1, math.ceil(0.95 * len(latencies)))
+        return latencies[rank - 1]
 
     @property
     def pass_rate(self) -> float:
