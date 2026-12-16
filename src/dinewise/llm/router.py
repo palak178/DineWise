@@ -730,7 +730,68 @@ class LLMRouter:
             import litellm
 
             fn = litellm.acompletion
-        return await fn(**kwargs)
+        return await fn(**_without_unsupported_params(kwargs))
+
+
+#: Keys LiteLLM consumes itself rather than forwarding to the provider, so no provider can
+#: declare them unsupported. Listed explicitly because the filter below is deny-by-default:
+#: a key that is neither here nor in the provider's supported set is dropped, and silently
+#: dropping `messages` would be a spectacular bug.
+_LITELLM_LEVEL_PARAMS: Final[frozenset[str]] = frozenset(
+    {"model", "messages", "timeout", "metadata"}
+)
+
+#: Parameters whose removal changes what the answer *means*, not merely how it is sampled.
+#: Dropping one of these is never acceptable - better a loud failure on this rung and a fall
+#: through to the next model than a silent downgrade to unstructured prose.
+_LOAD_BEARING_PARAMS: Final[frozenset[str]] = frozenset({"response_format", "tools"})
+
+
+def _without_unsupported_params(kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Drop sampling parameters the target model does not accept.
+
+    This exists because the cross-provider fallback rung could only ever fail. Groq's
+    `gpt-oss-120b` hit its hundred-request daily cap mid-eval-run and every call to the
+    Gemini rung behind it then raised `UnsupportedParamsError: gemini does not support
+    parameters: ['temperature']` - so the whole researcher node died on classes C and D, and
+    nine cases recorded "no web_search call in the trace". A fallback that cannot succeed is
+    worse than no fallback: it buys a timeout and a misleading trace.
+
+    Gemini 3.x flash is a thinking model and pins its own sampling temperature, which is a
+    real fact about the provider rather than a LiteLLM quirk - `get_supported_openai_params`
+    genuinely does not list `temperature` for it.
+
+    Deliberately **not** `litellm.drop_params = True`. That global drops anything unsupported
+    anywhere, including `response_format` and `tools`, which would turn a structured-output
+    failure into unstructured prose that `llm/structured.py` would then try to repair - a
+    loud failure converted into a quiet wrong answer. Here the load-bearing parameters are
+    never dropped; if a model cannot take them the call fails and the ladder moves on, which
+    is the behaviour we want.
+
+    The cost of this fix is honest and belongs in the write-up: **temperature cannot be
+    pinned to 0 on the Gemini rung.** Runs that fall through to it are less reproducible than
+    runs that do not, and a trace shows which happened.
+    """
+    import litellm
+
+    model = str(kwargs.get("model", ""))
+    try:
+        supported = litellm.get_supported_openai_params(model)
+    except Exception:
+        # An unknown model is not a reason to fail the call. Send everything and let the
+        # provider be the authority, which is what happened before this function existed.
+        logger.debug("litellm could not describe the params for %s; sending them all", model)
+        return kwargs
+
+    if not supported:
+        return kwargs
+
+    allowed = set(supported) | _LITELLM_LEVEL_PARAMS | _LOAD_BEARING_PARAMS
+    dropped = sorted(k for k in kwargs if k not in allowed)
+    if not dropped:
+        return kwargs
+    logger.info("dropping %s for %s: the provider does not accept them", dropped, model)
+    return {k: v for k, v in kwargs.items() if k not in set(dropped)}
 
 
 def _prompt_text(messages: Sequence[Mapping[str, Any]]) -> str:

@@ -32,6 +32,7 @@ from dinewise.llm.router import (
     Tier,
     _is_rate_limit,
     _retry_after_seconds,
+    _without_unsupported_params,
     load_routing_config,
     router_health,
 )
@@ -1094,3 +1095,149 @@ class TestADailyCapCountsAsDown:
         cap = router._config.defaults.rate_limit_max_wait_s
         assert not router._throttled_beyond_the_run(_RateLimitError(f"try again in {cap - 1:.0f}s"))
         assert router._throttled_beyond_the_run(_RateLimitError(f"try again in {cap + 1:.0f}s"))
+
+
+class TestTheRungThatCouldOnlyFail:
+    """The cross-provider fallback was unreachable in practice, and the eval run proved it.
+
+    Groq's `gpt-oss-120b` hit its hundred-request daily cap partway through the 46-case run.
+    Every call that fell through to the Gemini rung behind it then raised
+    `UnsupportedParamsError: gemini does not support parameters: ['temperature']`, so the
+    researcher node died outright on classes C and D - nine cases recorded "no web_search
+    call in the trace" and `calls_web_search` scored 2/11. A fallback that cannot succeed is
+    worse than no fallback: it buys a timeout and writes a misleading degradation.
+
+    Gemini 3.x flash pins its own sampling temperature because it is a thinking model. That
+    is a fact about the provider, not a LiteLLM quirk, and the test below asserts it against
+    LiteLLM's own capability table rather than against a hardcoded expectation.
+    """
+
+    def test_the_configured_gemini_model_really_does_refuse_temperature(self) -> None:
+        """Anchors every test in this class to reality. If Google starts accepting the
+        parameter, this fails and the rest of the class is revealed as testing nothing."""
+        import litellm
+
+        supported = litellm.get_supported_openai_params("gemini/gemini-3.6-flash")
+        assert supported is not None
+        assert "temperature" not in supported
+        assert "response_format" in supported, "structured output must still be available"
+
+    def test_temperature_is_dropped_for_a_model_that_refuses_it(self) -> None:
+        sent = _without_unsupported_params(
+            {
+                "model": "gemini/gemini-3.6-flash",
+                "messages": [{"role": "user", "content": "hi"}],
+                "temperature": 0.0,
+                "timeout": 30,
+            }
+        )
+        assert "temperature" not in sent
+
+    def test_litellm_level_parameters_are_never_dropped(self) -> None:
+        """The filter is deny-by-default, so these have to be listed explicitly. Silently
+        dropping `messages` would be a spectacular bug and this is the test that catches it."""
+        kwargs = {
+            "model": "gemini/gemini-3.6-flash",
+            "messages": [{"role": "user", "content": "hi"}],
+            "timeout": 30,
+            "metadata": {"dinewise_step": "researcher"},
+        }
+        assert _without_unsupported_params(dict(kwargs)) == kwargs
+
+    def test_structured_output_and_tools_are_never_dropped(self) -> None:
+        """The reason this is not `litellm.drop_params = True`.
+
+        That global would strip `response_format` from any model that did not advertise it,
+        turning a loud structured-output failure into unstructured prose that
+        `llm/structured.py` would then try to repair - a clear failure converted into a quiet
+        wrong answer. Here the call fails instead and the ladder moves to the next model.
+        """
+        import litellm
+
+        # Two different models, because the first draft of this test used one that supports
+        # both parameters and so passed no matter what the filter did - a mutant that made
+        # the load-bearing set droppable survived it. The guards below are what stop that
+        # happening again if LiteLLM's capability table moves.
+        no_schema = "cohere/command"
+        no_tools = "perplexity/sonar"
+        assert "response_format" not in (litellm.get_supported_openai_params(no_schema) or [])
+        assert "tools" not in (litellm.get_supported_openai_params(no_tools) or [])
+
+        sent = _without_unsupported_params(
+            {
+                "model": no_schema,
+                "messages": [{"role": "user", "content": "hi"}],
+                "response_format": {"type": "json_object"},
+            }
+        )
+        assert sent["response_format"] == {"type": "json_object"}
+
+        sent = _without_unsupported_params(
+            {
+                "model": no_tools,
+                "messages": [{"role": "user", "content": "hi"}],
+                "tools": [{"type": "function"}],
+            }
+        )
+        assert sent["tools"] == [{"type": "function"}]
+
+    def test_nothing_is_dropped_for_a_model_that_accepts_everything(self) -> None:
+        """The failing half. A filter that stripped temperature everywhere would make every
+        run non-reproducible, which is worse than the bug it fixes."""
+        kwargs = {
+            "model": "groq/openai/gpt-oss-120b",
+            "messages": [{"role": "user", "content": "hi"}],
+            "temperature": 0.0,
+            "max_tokens": 100,
+        }
+        assert _without_unsupported_params(dict(kwargs)) == kwargs
+
+    def test_an_unrecognised_model_is_sent_everything(self) -> None:
+        """No capability table means no authority to drop. The provider decides, which is
+        what happened before this function existed."""
+        kwargs = {
+            "model": "some-vendor/not-a-real-model",
+            "messages": [{"role": "user", "content": "hi"}],
+            "temperature": 0.0,
+        }
+        assert _without_unsupported_params(dict(kwargs)) == kwargs
+
+    async def test_the_filter_sits_between_the_router_and_the_wire(self) -> None:
+        """The wiring test, and the one that caught the gap in this class's first draft.
+
+        Asserting the filter's behaviour in isolation proves nothing about whether `_invoke`
+        calls it - a mutant that reverted the wire call to the unfiltered kwargs survived
+        every other test here. So this drives a real `complete()` through a profile whose
+        models refuse `temperature` and inspects what the fake actually received.
+
+        It also pins the seam: `call_kwargs` keeps describing what the step asked for, and
+        only the wire call is filtered. Collapsing the two would lose the intent that belongs
+        in the trace.
+        """
+        seen: list[dict[str, Any]] = []
+
+        async def _completion(**kwargs: Any) -> Any:
+            seen.append(kwargs)
+            return _FakeResponse('{"ok": true}', kwargs["model"])
+
+        gemini = "gemini/gemini-3.6-flash"
+        router = LLMRouter(
+            _config(
+                active_profile="gemini",
+                profiles={
+                    "gemini": {Tier.SMALL: gemini, Tier.MID: gemini, Tier.LARGE: gemini},
+                },
+            ),
+            _settings(),
+            completion_fn=_completion,
+            sleeper=lambda _s: asyncio.sleep(0),
+            profile_override="gemini",
+        )
+        await router.complete(Step.WRITER, MESSAGES)
+
+        assert len(seen) == 1
+        assert "temperature" not in seen[0], "the unsupported parameter reached the wire"
+        assert seen[0]["messages"] == MESSAGES, "the filter ate the messages"
+        assert "temperature" in router.call_kwargs(Step.WRITER, Tier.MID), (
+            "the step's intent should survive in the public description of the call"
+        )
