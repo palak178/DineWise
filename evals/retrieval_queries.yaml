@@ -1,0 +1,115 @@
+# Relevance queries for `make eval-retrieval` (T-1 recall@10, T-2 constraint violations).
+#
+# Relevance is DERIVED from the attributes each query names, against the live knowledge base.
+# See the header of `evals/retrieval_eval.py` for why that is the right call here and for what
+# it does not buy — chiefly that it says nothing about ranking *quality* within the relevant
+# set, which is what class G and `evals/human_review.md` are for.
+#
+# NO QUERY USES A PRICE BAND. `price_band` is NULL on all 121 rows, so a price query would
+# derive an empty relevant set and report a vacuous pass — the same defect as a grader resting
+# on a field with a 0.0 fill rate, which this corpus has already been bitten by once.
+#
+# Every query must name the retrieval failure it would expose. A query that cannot fail
+# inflates the denominator and makes the stack look better than it is.
+
+- id: R-01
+  intent: Mexican in the Mission
+  neighborhoods: ["mission"]
+  cuisines: ["mexican"]
+  free_text: "tacos burritos mexican taqueria"
+  rationale: >-
+    The baseline conjunctive query: a neighborhood and a cuisine that both have real data.
+    Catches the regression where the cuisine filter is dropped between the request and the
+    spec — which happened once already, and searched the whole Mission for a Mexican request.
+
+- id: R-02
+  intent: Chinese in the Inner Richmond
+  neighborhoods: ["inner-richmond"]
+  cuisines: ["chinese"]
+  free_text: "chinese dim sum noodles"
+  rationale: >-
+    A narrow relevant set (3 rows) in a neighborhood where Chinese is not the dominant
+    cuisine. Catches a ranker that fills the top-10 with the neighborhood's popular rows and
+    pushes the few genuinely matching ones below the cut — invisible on a broad query because
+    a broad query's relevant set is large enough to survive sloppy ranking.
+
+- id: R-03
+  intent: Japanese in Chinatown
+  neighborhoods: ["chinatown"]
+  cuisines: ["japanese"]
+  free_text: "japanese sushi ramen izakaya"
+  rationale: >-
+    Deliberately the cuisine a reader would not predict from the neighborhood name. Catches a
+    semantic profile that leans on the neighborhood string: an embedding of "Japanese in
+    Chinatown" sits near Chinese rows, so this query fails if vector similarity is allowed to
+    override the cuisine filter rather than rank within it.
+
+- id: R-04
+  intent: Italian in Hayes Valley
+  neighborhoods: ["hayes-valley"]
+  cuisines: ["italian"]
+  free_text: "italian pasta pizza trattoria"
+  rationale: >-
+    The largest single-neighborhood cuisine cluster in the corpus (6 rows). Catches the
+    opposite failure to R-02: a stack that returns only two or three of a cluster because RRF
+    fusion is collapsing near-duplicate text matches.
+
+- id: R-05
+  intent: French in Hayes Valley
+  neighborhoods: ["hayes-valley"]
+  cuisines: ["french"]
+  free_text: "french bistro brasserie"
+  rationale: >-
+    A cuisine present in exactly one neighborhood. Catches a neighborhood filter that is
+    applied after ranking rather than before it — the top-10 would otherwise be filled with
+    French rows from elsewhere and recall would still look fine on a city-wide query.
+
+- id: R-06
+  intent: Vietnamese anywhere in the city
+  cuisines: ["vietnamese"]
+  free_text: "vietnamese pho banh mi"
+  rationale: >-
+    No neighborhood constraint, so the hard filter is cuisine alone. Catches a cuisine filter
+    that only works in combination with a neighborhood, which is the shape of bug a corpus
+    with one dominant neighborhood hides.
+
+- id: R-07
+  intent: Cafes in the Mission
+  neighborhoods: ["mission"]
+  cuisines: ["cafe"]
+  free_text: "cafe coffee espresso pastries"
+  rationale: >-
+    The broadest query in the set — 12 relevant rows against a top-10, so it is the one that
+    exercises the achievable-set denominator. Catches a pool that is smaller than it claims:
+    if `candidate_pool` or `limit` silently truncates before ranking, this is where it shows.
+
+- id: R-08
+  intent: Indian in the Mission
+  neighborhoods: ["mission"]
+  cuisines: ["indian"]
+  free_text: "indian curry tandoori masala"
+  rationale: >-
+    Five relevant rows in the corpus's deepest neighborhood. Catches the rank-bounded rerank
+    promoting rows on evidence strength or rating at the cost of dropping a cuisine match out
+    of the top-10 entirely.
+
+- id: R-09
+  intent: Thai in the Inner Richmond
+  neighborhoods: ["inner-richmond"]
+  cuisines: ["thai"]
+  free_text: "thai pad thai curry"
+  rationale: >-
+    A two-row relevant set, the smallest non-empty one. Recall here is all-or-nothing per row,
+    so it is the most sensitive query in the set to a single ranking regression.
+
+- id: R-10
+  intent: Seafood in the Mission
+  neighborhoods: ["mission"]
+  cuisines: ["seafood"]
+  free_text: "seafood oysters fish"
+  rationale: >-
+    DELIBERATELY UNANSWERABLE. The corpus holds one seafood row in the entire city and it is
+    in Chinatown, so the relevant set is empty by construction. This query is here to prove
+    the report says "no relevant row in the knowledge base" and excludes the query from
+    recall, rather than scoring it 0.0 and reporting a coverage gap as a ranking failure —
+    the exact confusion that let two eval cases pass for runs without ever being exercised.

@@ -117,8 +117,9 @@ eval-cases-validate-strict:  ## Also enforce the pre-registered per-class minimu
 	$(PY) -m evals.loader --strict
 
 eval-retrieval:  ## Retrieval metrics only: recall@10 and constraint-violation rate
-	@echo "NOT IMPLEMENTED: needs a hand-labelled relevance set; see VERIFICATION_STATUS.md"
-	@exit 1
+	# Needs the database, makes no model calls and costs nothing. Exits non-zero when either
+	# pre-registered target is missed, so CI treats a recall regression as a failure.
+	$(PY) -m evals.retrieval_eval --markdown evals/results/retrieval.md
 
 eval-deterministic:  ## Hard rules only. Must be green before spending anything on a judge.
 	$(PY) -m evals.run_eval --deterministic-only --strict
