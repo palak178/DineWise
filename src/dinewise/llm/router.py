@@ -29,6 +29,7 @@ import os
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import asyncio
+import functools
 import json
 import logging
 import pathlib
@@ -221,7 +222,34 @@ class RoutingConfig(BaseModel):
         return self.steps[step].tier
 
 
+@functools.lru_cache(maxsize=4)
 def load_routing_config(path: pathlib.Path | str = DEFAULT_CONFIG_PATH) -> RoutingConfig:
+    """Read and validate the routing table. Cached per path, for the life of the process.
+
+    THE CACHE IS THE FIX FOR A REAL OUTAGE, TWICE OVER, and it is worth saying why a cache is
+    a correctness measure here rather than a performance one.
+
+    `api/main.py` validates this file at boot and refuses to start if it does not load. That
+    check was added after `provider_timeout_floor_s` was introduced into the YAML while a
+    uvicorn from before it was still serving: the running process held a `RoutingConfig` class
+    that forbade the new key, so every request died with `Extra inputs are not permitted` and
+    the API returned a 500 for a config file that was perfectly valid on disk.
+
+    The boot check did not prevent the same thing happening again with
+    `provider_fixed_temperature` on 2026-12-16, and could not have, because
+    `LLMRouter.__init__` called this function on **every** router construction - so the file
+    was re-read per request while the code validating it stayed frozen at whatever was
+    imported. Boot-time validation of a file that is re-read later is false assurance: it
+    proves the config was loadable at boot and says nothing about the request that is failing.
+
+    Reading once per process closes the gap. The config a request uses is now by construction
+    the config the boot check approved, a YAML edit takes effect on restart rather than
+    silently mid-flight, and that is both the behaviour `get_settings()` already has and the
+    only behaviour under which the boot check means anything.
+
+    `maxsize=4` rather than 1 because tests load alternative tables by path; `cache_clear()`
+    is the way to force a re-read, and the one test that needs it says so.
+    """
     raw = yaml.safe_load(pathlib.Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ValueError(f"{path}: expected a YAML mapping at the top level")

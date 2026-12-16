@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import pathlib
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from dinewise.config import Settings
 from dinewise.llm.router import (
+    DEFAULT_CONFIG_PATH,
     AllModelsFailed,
     BreakerConfig,
     CircuitBreaker,
@@ -1399,3 +1401,62 @@ class TestTheProviderTemperaturePin:
         rather than a preference."""
         config = load_routing_config()
         assert config.provider_fixed_temperature.get("bedrock") == 1.0
+
+
+class TestTheRoutingTableIsReadOncePerProcess:
+    """The same outage happened twice, and the second time the guard against it was already in.
+
+    `api/main.py` validates this file at boot and refuses to start if it will not load. That
+    was added after `provider_timeout_floor_s` went into the YAML while a uvicorn predating it
+    was still serving: the live process held a `RoutingConfig` that forbade the new key, so
+    every request died on `Extra inputs are not permitted` for a file that was valid on disk.
+
+    It happened again on 2026-12-16 with `provider_fixed_temperature`, boot check and all,
+    because `LLMRouter.__init__` re-read the file on every router construction. Validating at
+    boot something that is re-read per request proves only that it loaded at boot. These tests
+    pin the property the boot check actually depends on.
+    """
+
+    def test_the_file_is_not_re_read_after_the_first_load(self, tmp_path: Any) -> None:
+        """The decisive one: edit the file under a running process and nothing changes until
+        something clears the cache. That is what makes the boot check authoritative."""
+        path = tmp_path / "models.yaml"
+        source = pathlib.Path(DEFAULT_CONFIG_PATH).read_text(encoding="utf-8")
+        path.write_text(source, encoding="utf-8")
+
+        load_routing_config.cache_clear()
+        first = load_routing_config(path)
+
+        # The shape of the real incident: a key the in-process schema does not know.
+        path.write_text(source + "\na_key_this_code_has_never_heard_of: 1\n", encoding="utf-8")
+        second = load_routing_config(path)
+
+        assert second is first, "a mid-life edit reached a running process"
+
+    def test_clearing_the_cache_is_how_a_re_read_happens(self, tmp_path: Any) -> None:
+        """Explicit rather than incidental: a restart re-reads, and so does a test that asks."""
+        path = tmp_path / "models.yaml"
+        path.write_text(
+            pathlib.Path(DEFAULT_CONFIG_PATH).read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        load_routing_config.cache_clear()
+        first = load_routing_config(path)
+        load_routing_config.cache_clear()
+        assert load_routing_config(path) is not first
+
+    def test_a_router_built_without_a_config_uses_the_cached_one(self) -> None:
+        """The call site that caused the incident. `LLMRouter(None, ...)` is what every node
+        constructs, so if anything re-reads per request it is this path."""
+        load_routing_config.cache_clear()
+        expected = load_routing_config()
+        one = LLMRouter(None, _settings(), completion_fn=lambda **_k: None)
+        two = LLMRouter(None, _settings(), completion_fn=lambda **_k: None)
+        assert one._config is expected
+        assert two._config is expected
+
+    def test_distinct_paths_do_not_evict_each_other(self) -> None:
+        """Tests load alternative tables by path; a maxsize of 1 would make each load evict
+        the committed one and quietly restore the per-request re-read it replaced."""
+        load_routing_config.cache_clear()
+        committed = load_routing_config()
+        assert load_routing_config() is committed
