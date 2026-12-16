@@ -44,6 +44,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy import text as sa_text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -214,6 +215,16 @@ class DietaryRow(Base):
     )
     kind: Mapped[str] = mapped_column(String(32), nullable=False)
     level: Mapped[str] = mapped_column(String(16), nullable=False)
+    supported: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=True,
+        server_default=sa_text("true"),
+        comment="False marks a first-party refusal - 'we do not offer gluten-free bread' - "
+        "which resolves the need to FAILS rather than to CALL_TO_CONFIRM. Separate from "
+        "`level` because a refusal is a verified statement with a negative value, not a "
+        "fourth rung of the evidence ladder. `server_default` so the column can be added to "
+        "a populated table without rewriting every existing row's meaning.",
+    )
     evidence: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB,
         nullable=False,

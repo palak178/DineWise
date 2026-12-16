@@ -37,6 +37,7 @@ from dinewise.kb.sources.site import (
     discover_candidate_pages,
     max_age_for,
 )
+from dinewise.schemas import DietarySupport, EvidenceLevel
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -302,6 +303,45 @@ async def enrich_restaurants(
     return results, report
 
 
+def _merge_contradictions(extracted: ExtractedPage) -> tuple[DietarySupport, ...]:
+    """Fold `extracted.contradictions` into the dietary list as unsupported statements.
+
+    This function exists because the chain was broken in the middle. `find_contradictions`
+    computed refusals, `merge_pages` carried them, `safety.dietary.resolve_need` already knew
+    how to turn one into `ConstraintStatus.FAILS` - and `apply_enrichment` wrote only
+    `extracted.dietary`, so the refusal was dropped on the floor between the extractor and the
+    database. The effect was that a restaurant whose own site says "we do not offer
+    gluten-free bread" was stored, retrieved and rendered identically to one that had never
+    been asked: both came back as "call to confirm".
+
+    That is the wrong answer in a specific and avoidable way. "They have said no in writing"
+    is worth telling a diner before they phone; "nobody knows" is worth the phone call.
+
+    A positive statement wins where both exist for the same axis. A page that says both is
+    usually a menu with a gluten-free section and a cross-contamination disclaimer, and the
+    section is the more specific claim; the disclaimer is already handled by the extractor's
+    hedge rules, which downgrade rather than negate.
+    """
+    if not extracted.contradictions:
+        return extracted.dietary
+
+    positive = {support.kind for support in extracted.dietary}
+    refusals = tuple(
+        DietarySupport(
+            kind=kind,
+            # VERIFIED, not a new level: an explicit refusal is a first-party statement with a
+            # quoted snippet, which is exactly what `verified` means. The negative value lives
+            # in `supported`.
+            level=EvidenceLevel.VERIFIED,
+            supported=False,
+            evidence=(evidence,),
+        )
+        for kind, evidence in sorted(extracted.contradictions.items(), key=lambda kv: kv[0].value)
+        if kind not in positive
+    )
+    return (*extracted.dietary, *refusals)
+
+
 def apply_enrichment(
     restaurant: Restaurant,
     extracted: ExtractedPage | None,
@@ -318,8 +358,9 @@ def apply_enrichment(
         return restaurant
 
     updates: dict[str, object] = {}
-    if extracted.dietary:
-        updates["dietary"] = extracted.dietary
+    dietary = _merge_contradictions(extracted)
+    if dietary:
+        updates["dietary"] = dietary
     if extracted.menu_text:
         from dinewise.schemas import Confidence, Provenanced, SourceKind
 

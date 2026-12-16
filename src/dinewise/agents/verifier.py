@@ -472,6 +472,12 @@ def _resolve_pick(
         DietarySupport(
             kind=DietKind(d.kind),
             level=EvidenceLevel(d.level),
+            # `is not False`, not a truthiness test and not a bare read: the column is
+            # NOT NULL so a real row always has a boolean, but a detached row that has not
+            # been flushed carries `None` for it, and the project's own rule applies to the
+            # column exactly as it applies to the evidence - absence is never a contradiction.
+            # Only an explicit False means the restaurant said no.
+            supported=d.supported is not False,
             evidence=tuple(Provenanced[str].model_validate(e) for e in d.evidence),
         )
         for d in row.dietary
@@ -479,14 +485,27 @@ def _resolve_pick(
     live = _dietary_from_claims(row, entailed, deps)
     # Live evidence is appended after stored evidence, and `resolve_all` takes the strongest
     # per kind, so a fresh first-party statement can raise a need from unknown to verified but
-    # nothing can lower one. Lowering would need a *contradiction*, which is a positive
-    # statement and is handled separately.
+    # nothing can lower one. Lowering needs a *contradiction* - a positive statement that the
+    # need cannot be met - which travels on `supported=False` and is passed separately below.
     supports = [*stored, *live]
 
+    # A refusal the restaurant published itself. `resolve_all` turns these into
+    # `ConstraintStatus.FAILS`, which is a different and more useful answer than
+    # `CALL_TO_CONFIRM`: it tells the diner not to bother phoning. Only *stored* evidence can
+    # contradict, because a live claim is a quote the researcher found and the verifier's
+    # entailment step judges those on whether they support a value, not on whether they
+    # refute one.
+    contradicted = tuple(support.kind for support in stored if not support.supported)
+
+    # The refusal is passed through in `supports` rather than filtered out. `resolve_need`
+    # short-circuits on `contradicted` before it looks at the level, so filtering would be
+    # redundant - and keeping it means `_citation_ids` can attach the very sentence that says
+    # no, which is the most useful citation a FAILS cell could carry.
     cells = resolve_all(
         state.request.dietary_needs,
         supports,
         citations=citations,
+        contradicted_kinds=contradicted,
     )
 
     hours_note, hours_unverified = _hours_note(row, state, entailed)

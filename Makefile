@@ -110,7 +110,8 @@ eval-cases-validate-strict:  ## Also enforce the pre-registered per-class minimu
 	$(PY) -m evals.loader --strict
 
 eval-retrieval:  ## Retrieval metrics only: recall@10 and constraint-violation rate
-	$(PY) -m evals.run_eval --retrieval-only
+	@echo "NOT IMPLEMENTED: needs a hand-labelled relevance set; see VERIFICATION_STATUS.md"
+	@exit 1
 
 eval-deterministic:  ## Hard rules only. Must be green before spending anything on a judge.
 	$(PY) -m evals.run_eval --deterministic-only

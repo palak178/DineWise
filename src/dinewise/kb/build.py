@@ -197,6 +197,7 @@ async def _upsert_dietary(session: AsyncSession, restaurants: Sequence[Restauran
             "restaurant_id": restaurant.id,
             "kind": support.kind.value,
             "level": support.level.value,
+            "supported": support.supported,
             "evidence": [json.loads(ev.model_dump_json()) for ev in support.evidence],
         }
         for restaurant in restaurants

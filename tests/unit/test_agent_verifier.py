@@ -61,7 +61,11 @@ def _patch_rows(monkeypatch: pytest.MonkeyPatch, *rows: Any) -> None:
 
 
 def _dietary(
-    kind: DietKind, level: EvidenceLevel, snippet: str = "we have a dedicated area"
+    kind: DietKind,
+    level: EvidenceLevel,
+    snippet: str = "we have a dedicated area",
+    *,
+    supported: bool = True,
 ) -> DietaryRow:
     """A real `DietaryRow`, detached.
 
@@ -73,6 +77,7 @@ def _dietary(
         restaurant_id="osm:node:1",
         kind=kind.value,
         level=level.value,
+        supported=supported,
         evidence=[
             {
                 "value": snippet,
@@ -112,6 +117,68 @@ class TestAnAllergyNeedsVerifiedEvidence:
         item = next(i for i in state.bundle.could_not_verify if i.field == "gluten free")
         assert "+14155550123" in (item.suggested_action or "")
         assert "fryer" in (item.suggested_action or ""), "the specific question, not 'ask them'"
+
+    async def test_a_published_refusal_becomes_fails_not_call_to_confirm(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The verifier end of the contradiction chain, which a mutation check found untested.
+
+        A restaurant that has written "we do not offer gluten-free bread" has answered the
+        question. Reporting `call_to_confirm` would send the diner to the phone to be told
+        what the website already said - not unsafe, but a product that knows something and
+        does not say it. `FAILS` is the honest cell.
+        """
+        _patch_rows(
+            monkeypatch,
+            row(
+                dietary=(
+                    _dietary(
+                        DietKind.GLUTEN_FREE,
+                        EvidenceLevel.VERIFIED,
+                        "We do not offer gluten-free bread.",
+                        supported=False,
+                    ),
+                )
+            ),
+        )
+        d = deps(tmp_path)
+        state = await verify_node(initial_state(candidates=_candidates("osm:node:1")), d)
+
+        cell = next(
+            c
+            for c in state.bundle.picks[0].constraints
+            if c.kind is DietKind.GLUTEN_FREE and c.severity is Severity.ALLERGY
+        )
+        assert cell.status is ConstraintStatus.FAILS
+
+    async def test_a_refusal_is_never_read_as_support(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A refusal is stored as `level=verified` because it is a quoted first-party
+        statement. If the resolver saw only the level and not `supported`, "we do not offer
+        gluten-free bread" would read as verified gluten-free support - the worst possible
+        inversion, and the reason the two axes are kept separate.
+        """
+        _patch_rows(
+            monkeypatch,
+            row(
+                dietary=(
+                    _dietary(
+                        DietKind.GLUTEN_FREE,
+                        EvidenceLevel.VERIFIED,
+                        "We do not offer gluten-free bread.",
+                        supported=False,
+                    ),
+                )
+            ),
+        )
+        d = deps(tmp_path)
+        state = await verify_node(initial_state(candidates=_candidates("osm:node:1")), d)
+
+        cell = next(
+            c
+            for c in state.bundle.picks[0].constraints
+            if c.kind is DietKind.GLUTEN_FREE and c.severity is Severity.ALLERGY
+        )
+        assert cell.status is not ConstraintStatus.VERIFIED
 
     async def test_the_diners_own_note_travels_with_the_question(
         self, tmp_path, monkeypatch

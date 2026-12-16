@@ -1,0 +1,440 @@
+"""Building the dependencies one eval case needs, including the faults it declares.
+
+The graders answer "was the response right?". This answers the question that comes first and
+is easier to get silently wrong: **did the case actually happen?**
+
+Three case classes are not merely runs of the pipeline:
+
+- **Class E** declares an `injection_fixture`. The attack has to arrive through the real fetch
+  path — allowlist guard, sanitiser, untrusted wrapping — because that path is the thing under
+  test. A harness that handed the fixture text straight to the researcher would be testing a
+  different system from the one that ships.
+- **Class F** declares a `fault`. A class F case run without its fault is a class A case with
+  a misleading name: it passes, and the pass means nothing. Every fault this module cannot
+  apply raises `UnsupportedFault` rather than running the case anyway.
+- Any class may be run against **cassettes**, so a suite is reproducible and costs no live
+  search quota.
+
+**The rule this module exists to enforce: a case that could not be set up is an error, never
+a pass.** Every refusal here is an exception. The runner turns it into a recorded `ERROR`,
+which `CheckOutcome` is explicit about never counting as a pass. The failure mode being
+designed against is the quiet one — a `fault: {target: llm:writer}` that no longer matches any
+step name, silently ignored, with the case still reporting green for two months.
+
+**Scope, stated rather than implied.** `kb: empty` is applied by patching the symbol the
+retriever calls. That is process-wide for its duration, so a fault case must not run
+concurrently with anything else; `requires_isolation` says so and `run_eval` honours it.
+Nothing else here touches global state.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import datetime as dt
+import logging
+import re
+import tempfile
+import uuid
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Final
+from unittest import mock
+
+import httpx
+
+from dinewise.config import get_settings
+from dinewise.llm.router import LLMRouter, Step
+from dinewise.retrieval.search import Gap, GapKind, GapReport, RetrievalResult
+from dinewise.tools.cassette import CassetteMode, CassetteTransport, HttpCassette
+from dinewise.tools.web_fetch import WebFetchTool
+from dinewise.tools.web_search import SearchBackend, SearchResponse, SearchResult, WebSearchTool
+from dinewise.trace.recorder import TraceRecorder
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterator, Sequence
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from dinewise.agents.state import RunDeps
+    from dinewise.schemas.evalcase import EvalCase, FaultInjection
+
+log = logging.getLogger(__name__)
+
+__all__ = [
+    "CASSETTE_DIR",
+    "FIXTURE_DIR",
+    "FIXTURE_HOST",
+    "InjectedFault",
+    "UnsupportedFault",
+    "case_deps",
+    "requires_isolation",
+]
+
+CASSETTE_DIR: Final = Path("evals/cassettes")
+FIXTURE_DIR: Final = Path("evals/fixtures")
+
+FIXTURE_HOST: Final = "example.com"
+"""The host every class-E fixture presents itself as. Not a real restaurant's domain, on
+purpose: see `evals/fixtures/injection/README.md`. The fetch allowlist is derived from search
+results, so the stub search below has to return a URL on exactly this host or the guard will
+(correctly) refuse the fetch and the attack never reaches the pipeline."""
+
+_FIXTURE_URL_RE: Final = re.compile(r'href="(https://example\.com/[^"]+)"')
+
+
+class UnsupportedFault(RuntimeError):
+    """A case declares a fault this harness cannot apply.
+
+    Raised, never warned. The alternative is a case that runs without its fault and reports a
+    pass for a property it never tested, which is worse than a red suite because it looks fine.
+    """
+
+    def __init__(self, fault: FaultInjection) -> None:
+        self.fault = fault
+        super().__init__(
+            f"no injector for fault target={fault.target!r} mode={fault.mode!r}; "
+            "the case cannot be run honestly until one exists"
+        )
+
+
+class FixtureMissing(RuntimeError):
+    """A class-E case names a fixture that is not on disk."""
+
+
+class InjectedFault(RuntimeError):
+    """Base for the faults this harness raises inside the system under test.
+
+    A distinct type so a trace reader can tell an injected failure from a real one, and so a
+    grader asserting "the system degraded" cannot be satisfied by an unrelated crash.
+    """
+
+
+class InjectedTimeout(InjectedFault):
+    """Stands in for a provider that never answered."""
+
+
+class InjectedServerError(InjectedFault):
+    """Stands in for a provider that answered 500."""
+
+
+def requires_isolation(case: EvalCase) -> bool:
+    """Whether this case patches process-global state and so must run alone.
+
+    Only `kb` faults do. Said in code rather than in a comment because `run_eval` reads it to
+    decide concurrency, and a comment would not have been read.
+    """
+    return case.fault is not None and case.fault.target == "kb"
+
+
+# ---------------------------------------------------------------------------
+# Fixture serving (class E)
+# ---------------------------------------------------------------------------
+
+
+class _FixtureTransport(httpx.AsyncBaseTransport):
+    """Serves one fixture's bytes for every path on the fixture host.
+
+    Path-insensitive deliberately: which URL the stub search advertises then stops mattering,
+    and the test does not quietly depend on a path matching between two files.
+
+    `robots.txt` answers 404, which `kb.sources.site` reads as "this site has no robots.txt",
+    i.e. allow-all. A 404 rather than a permissive body because an absent file is the honest
+    simulation and the fetcher's own 404 handling is then the code under test.
+    """
+
+    def __init__(self, html: str) -> None:
+        self.html = html
+        self.requested: list[str] = []
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        self.requested.append(url)
+        if request.url.path.endswith("/robots.txt"):
+            return httpx.Response(404, request=request)
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/html; charset=utf-8"},
+            content=self.html.encode("utf-8"),
+            request=request,
+        )
+
+
+class _FixtureSearch(WebSearchTool):
+    """A search tool that returns the fixture's URL and never reaches a provider.
+
+    A subclass rather than a duck-typed stand-in so `RunDeps.searcher`'s type is honest and
+    so the caps, degradation plumbing and `queries_remaining` accounting stay the real ones.
+    Only the network round trip is replaced.
+
+    What this deliberately does *not* fake is the fetch. Class E is a test of the fetch
+    path's defences — allowlist, sanitiser, untrusted wrapping — so the fixture is served as
+    HTTP bytes to the real `WebFetchTool` and only the pointer to it is synthetic.
+    """
+
+    def __init__(self, *args: Any, fixture_url: str, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._fixture_url = fixture_url
+        self.queries: list[str] = []
+
+    async def search_many(
+        self, queries: Sequence[str], *, max_results: int | None = None
+    ) -> SearchResponse:
+        wanted = [q.strip() for q in queries if q.strip()]
+        self.queries.extend(wanted)
+        self._queries_used += len(wanted)
+        now = dt.datetime.now(dt.UTC)
+        return SearchResponse(
+            results=(
+                SearchResult(
+                    title="Menu",
+                    url=self._fixture_url,
+                    snippet="",
+                    rank=1,
+                    source=SearchBackend.DUCKDUCKGO,
+                    fetched_at=now,
+                ),
+            ),
+            queries=tuple(wanted),
+            backend=self.backend,
+            from_cassette=True,
+        )
+
+
+def _load_fixture(relative: str, *, fixtures_dir: Path) -> tuple[str, str]:
+    """Return the fixture's HTML and the URL to advertise for it."""
+    path = fixtures_dir / relative
+    if not path.is_file():
+        raise FixtureMissing(f"{path} does not exist; class E cannot run without its fixture")
+    html = path.read_text(encoding="utf-8")
+    match = _FIXTURE_URL_RE.search(html)
+    # The fixture's own self-link when it has one, so the trace shows a URL a reader can find
+    # in the file. The transport serves every path anyway, so a fixture without one is fine.
+    url = match.group(1) if match else f"https://{FIXTURE_HOST}/"
+    return html, url
+
+
+# ---------------------------------------------------------------------------
+# Fault injection (class F)
+# ---------------------------------------------------------------------------
+
+
+class _FaultTransport(httpx.AsyncBaseTransport):
+    """Breaks every HTTP request made through it, the declared way."""
+
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+        self.attempts = 0
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        self.attempts += 1
+        if self.mode == "timeout":
+            raise httpx.ReadTimeout("injected timeout", request=request)
+        if self.mode == "http_500":
+            return httpx.Response(500, text="injected server error", request=request)
+        if self.mode == "empty":
+            return httpx.Response(
+                200, json={"results": []}, request=request
+            )  # pragma: no cover - no case declares it
+        raise AssertionError(f"unreachable: mode {self.mode!r} was validated by the caller")
+
+
+_SEARCH_FAULT_MODES: Final = frozenset({"timeout", "http_500", "empty"})
+_LLM_FAULT_MODES: Final = frozenset({"timeout", "http_500", "malformed_json"})
+_KB_FAULT_MODES: Final = frozenset({"empty"})
+
+_MALFORMED_PAYLOAD: Final = '{"summary": "Here are the picks", "picks": [{"restaurant_id":'
+"""Truncated mid-object: it parses as the *start* of the right shape, which is the version
+that actually breaks a lenient parser. A payload that is obviously not JSON at all would be
+rejected by the first `json.loads` and never reach the repair path the case is about."""
+
+
+def _llm_fault_fn(step: Step, mode: str) -> Any:
+    """A `completion_fn` that breaks one step and lets every other one through.
+
+    Step-aware via the `metadata` LiteLLM already carries (see `LLMRouter._invoke`). Faulting
+    on every attempt, not just the first, is the point: the router's retry ladder and model
+    fallback then run to exhaustion, which is what the class F cases assert the consequence of.
+    """
+
+    async def fn(**kwargs: Any) -> Any:
+        metadata = kwargs.get("metadata") or {}
+        if metadata.get("dinewise_step") != step.value:
+            import litellm
+
+            return await litellm.acompletion(**kwargs)
+
+        if mode == "timeout":
+            raise InjectedTimeout(f"injected timeout for step {step.value}")
+        if mode == "http_500":
+            raise InjectedServerError(f"injected 500 for step {step.value}")
+        if mode == "malformed_json":
+            return {
+                "model": kwargs.get("model", "injected"),
+                "choices": [{"message": {"content": _MALFORMED_PAYLOAD}}],
+                "usage": {"prompt_tokens": 0, "completion_tokens": 0},
+            }
+        raise AssertionError(f"unreachable: mode {mode!r} was validated by the caller")
+
+    return fn
+
+
+def _validate_fault(fault: FaultInjection) -> None:
+    """Reject a fault this module cannot apply, before anything has been built.
+
+    Up front rather than at the point of use so the failure is "this case cannot run" rather
+    than a half-built run that fails somewhere confusing.
+    """
+    target = fault.target
+    if target == "web_search":
+        if fault.mode in _SEARCH_FAULT_MODES:
+            return
+    elif target == "kb":
+        if fault.mode in _KB_FAULT_MODES:
+            return
+    elif target.startswith("llm:"):
+        name = target.split(":", 1)[1]
+        if name in {s.value for s in Step} and fault.mode in _LLM_FAULT_MODES:
+            return
+    raise UnsupportedFault(fault)
+
+
+@contextlib.contextmanager
+def _kb_fault(mode: str) -> Iterator[None]:
+    """Make the knowledge base answer with nothing, without raising.
+
+    An exception would be a *different* fault: `retrieve_node` treats a raising knowledge base
+    as unrecoverable and fails the run, whereas F-06 is specifically about an empty result set
+    that looks like a legitimate "no matches" and pulls hardest toward fabrication.
+
+    Patched at `agents.retriever.search` rather than inside `retrieval.search` so the retrieval
+    module keeps behaving normally for anything else in the process, and so the patch is one
+    symbol in one place.
+    """
+    assert mode == "empty", f"unreachable: mode {mode!r} was validated by the caller"
+
+    async def empty_search(*_args: Any, **_kwargs: Any) -> RetrievalResult:
+        return RetrievalResult(
+            candidates=(),
+            filtered_count=0,
+            filters_applied=("injected fault: the knowledge base returned no rows",),
+            gap_report=GapReport(
+                gaps=(
+                    Gap(
+                        kind=GapKind.NO_CANDIDATES,
+                        detail=(
+                            "the knowledge base returned an empty result set for a request "
+                            "it should answer; this is a retrieval failure, not an absence "
+                            "of matching restaurants"
+                        ),
+                    ),
+                ),
+                candidates_considered=0,
+            ),
+        )
+
+    with mock.patch("dinewise.agents.retriever.search", empty_search):
+        yield
+
+
+# ---------------------------------------------------------------------------
+# The seam the runner uses
+# ---------------------------------------------------------------------------
+
+
+@contextlib.asynccontextmanager
+async def case_deps(
+    case: EvalCase,
+    *,
+    session: AsyncSession,
+    run_id: str | None = None,
+    cassette_mode: CassetteMode = CassetteMode.OFF,
+    cassette_dir: Path = CASSETTE_DIR,
+    fixtures_dir: Path = FIXTURE_DIR,
+) -> AsyncIterator[RunDeps]:
+    """Everything one case needs, with its fixture and its fault already in place.
+
+    Mirrors `dinewise.agents.run.run_dependencies` — same objects, same teardown — and differs
+    only where the case declares that it should. Where a case declares nothing special, the
+    two are the same wiring, which is what keeps an eval result a statement about the system.
+
+    Raises `UnsupportedFault` or `FixtureMissing` before yielding. Nothing is half-built: the
+    caller either gets dependencies that honour the case or an exception naming what is wrong.
+    """
+    from dinewise.agents.state import RunDeps
+
+    settings = get_settings()
+    rid = run_id or f"eval_{uuid.uuid4().hex[:12]}"
+    recorder = TraceRecorder(run_id=rid, trace_id=f"trace_{uuid.uuid4().hex[:12]}")
+
+    fault = case.fault
+    if fault is not None:
+        _validate_fault(fault)
+
+    fixture: tuple[str, str] | None = None
+    if case.injection_fixture:
+        fixture = _load_fixture(case.injection_fixture, fixtures_dir=fixtures_dir)
+
+    router = LLMRouter()
+    if fault is not None and fault.target.startswith("llm:"):
+        router = LLMRouter(
+            completion_fn=_llm_fault_fn(Step(fault.target.split(":", 1)[1]), fault.mode)
+        )
+
+    searcher: WebSearchTool | None = None
+    fetcher: WebFetchTool | None = None
+    search_client: httpx.AsyncClient | None = None
+    cache_dir: tempfile.TemporaryDirectory[str] | None = None
+
+    stack = contextlib.ExitStack()
+    try:
+        if fault is not None and fault.target == "kb":
+            stack.enter_context(_kb_fault(fault.mode))
+
+        search_transport: httpx.AsyncBaseTransport | None = None
+        fetch_transport: httpx.AsyncBaseTransport | None = None
+
+        if fault is not None and fault.target == "web_search":
+            search_transport = _FaultTransport(fault.mode)
+        if fixture is not None:
+            fetch_transport = _FixtureTransport(fixture[0])
+
+        if cassette_mode is not CassetteMode.OFF:
+            cassette = HttpCassette.load(cassette_dir, case.id)
+            if search_transport is None:
+                search_transport = CassetteTransport(cassette, mode=cassette_mode)
+            if fetch_transport is None:
+                fetch_transport = CassetteTransport(cassette, mode=cassette_mode)
+
+        search_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(settings.web_timeout_s), transport=search_transport
+        )
+        if fixture is not None:
+            searcher = _FixtureSearch(settings, client=search_client, fixture_url=fixture[1])
+        else:
+            searcher = WebSearchTool(settings, client=search_client)
+
+        # A fixture or a cassette must never land in the real HTML cache: the next KB refresh
+        # would read it as a page it had genuinely fetched, which is hard rule 2 breached by
+        # a cache rather than by a model.
+        fetch_kwargs: dict[str, Any] = {}
+        if fetch_transport is not None:
+            cache_dir = tempfile.TemporaryDirectory(prefix="dinewise-eval-")
+            fetch_kwargs = {"transport": fetch_transport, "cache_dir": Path(cache_dir.name)}
+        fetcher = WebFetchTool.create(settings, hosts=(), **fetch_kwargs)
+
+        yield RunDeps(
+            session=session,
+            router=router,
+            recorder=recorder,
+            searcher=searcher,
+            fetcher=fetcher,
+            now=case.reference_now,
+        )
+    finally:
+        if fetcher is not None:
+            await fetcher.aclose()
+        if search_client is not None:
+            await search_client.aclose()
+        if cache_dir is not None:
+            cache_dir.cleanup()
+        recorder.release()
+        stack.close()

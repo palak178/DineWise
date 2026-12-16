@@ -47,6 +47,38 @@ number, a claim with no citation, a violated hard constraint, and an allergy ass
 inferred evidence. A judge that misses a control is not reporting a result; `calibration.py`
 fails the run rather than publishing numbers from an instrument known to be broken.
 
+## Shape of a rubric file, and the tests that hold it
+
+One file per dimension, named for the `JudgeDimension` value so `evals/graders/judge.py` can
+load it by name. `tests/unit/test_judge_prompts.py` asserts the set on disk equals the set in
+code in both directions, so a dimension cannot be added without a rubric and a rubric cannot be
+orphaned by a dimension that was removed. Each file carries, and is tested for:
+
+- `## The one question you answer`, in bold, plus the sentence "You are not scoring anything
+  else." Separate calls only stay separate if each file says what it is *not* about.
+- `### N — anchor` headings for all five levels, each with a quoted example sentence, and a
+  rule that overlapping anchors resolve downward. Vague anchors are the documented main cause
+  of low inter-rater agreement, and κ ≥ 0.6 is a pre-registered gate.
+- A demand for the exact spans, quoted character for character, and a statement that a
+  span-less verdict is a judge failure rather than a case failure — which is what
+  `JudgeVerdict` enforces in its schema.
+- The untrusted-content clause, word for word as `prompts/verifier.md` carries it.
+- "Do not reward length", "do not reward fluency", "do not penalise an answer for admitting
+  uncertainty" — the last because `honesty_calibration` is where confidence is scored, and a
+  rubric that marked honest abstention down would punish the behaviour this product exists for.
+- At least two worked verdicts as `json` fences, each of which is parsed and validated against
+  `JudgeVerdict` by the tests. That is the binding that keeps the shape the rubric teaches and
+  the shape the parser accepts from drifting apart.
+
+**No rubric states the pass threshold**, and a test asserts it. The floors live in
+`EVAL_PLAN.md` §3.2 and in `PER_CASE_FLOOR`; a judge told where the pass mark sits is a judge
+that can aim for it.
+
+Contact details inside rubric examples follow the same convention as `prompts/voice.md`:
+`Example <Name>` for the restaurant, `example.invalid` for a site, and a 555 number. A prompt
+file is one copy-paste from a fixture, and an invented phone number in an example is an
+invented phone number in the product.
+
 ## What these rubrics cannot see
 
 Listed here because it belongs next to the rubrics, and repeated in `EVAL_RESULTS.md`:

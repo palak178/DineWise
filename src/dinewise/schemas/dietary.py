@@ -124,12 +124,31 @@ class DietaryNeed(BaseModel):
 
 
 class DietarySupport(BaseModel):
-    """A restaurant's evidenced support for one dietary axis. Lives in the KB."""
+    """A restaurant's evidenced support for one dietary axis. Lives in the KB.
+
+    **`supported` is a separate axis from `level`, and conflating them was a real bug.** The
+    ladder has three rungs - verified, likely, unknown - and deliberately no "contradicted"
+    rung, because "we do not offer gluten-free bread" is a *verified* statement whose value
+    happens to be negative. Modelling a contradiction as a fourth level would break the
+    ordering every `min(level, ...)` merge depends on, and would make a refusal outrank a
+    confirmation or vice versa depending on where it landed in the enum.
+
+    Before this field existed, `kb.extract.find_contradictions` computed refusals, `merge_pages`
+    carried them, and `apply_enrichment` silently dropped them - so `ConstraintStatus.FAILS`
+    was reachable in `safety.dietary` and unreachable in practice, and a restaurant that had
+    said no in writing was indistinguishable from one that had never been asked.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     kind: DietKind
     level: EvidenceLevel
+    supported: bool = Field(
+        default=True,
+        description="Whether the evidence says this diet IS accommodated. `False` marks a "
+        "first-party statement that it is not - 'we do not offer gluten-free bread'. "
+        "Orthogonal to `level`, which says how well evidenced the statement is.",
+    )
     evidence: tuple[Provenanced[str], ...] = Field(
         default=(),
         description="Supporting statements. Each carries source, URL, timestamp and the "

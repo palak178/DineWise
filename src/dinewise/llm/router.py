@@ -638,6 +638,19 @@ class LLMRouter:
             kwargs["tools"] = list(tools)
         if response_format:
             kwargs["response_format"] = dict(response_format)
+        # LiteLLM's `metadata` is consumed by its logging layer and is not forwarded to the
+        # provider, so this is free at the wire. It is set here rather than in `call_kwargs`
+        # because it describes *this invocation*, and because `call_kwargs` is the public
+        # description of the call's model parameters.
+        #
+        # It is also what makes `completion_fn` step-aware, which class F's fault injection
+        # needs: a fake that must fail only the writer has no other way to tell which step is
+        # calling it. Without it, `evals/harness.py` would have to override this private
+        # method or shim a second, parallel seam - both worse than one labelled call.
+        kwargs["metadata"] = {
+            "dinewise_step": step.value,
+            "dinewise_tier": attempt.tier.value,
+        }
 
         fn = self._completion_fn
         if fn is None:
