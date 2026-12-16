@@ -1,0 +1,89 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000789,
+      "researcher": 0.035229,
+      "writer": 0.015919
+    },
+    "total_tokens_in": 23298,
+    "total_tokens_out": 1425,
+    "total_usd": 0.051937
+  },
+  "could_not_verify": [
+    {
+      "field": "peanut free",
+      "subject": "Chili Cha Cha 2",
+      "suggested_action": "Call +14158292960 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T21:59:36.582401Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3166 24th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: severe peanut allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Chili Cha Cha 2",
+      "neighborhood": "mission",
+      "phone": "+14158292960",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4934847364",
+      "website": "https://www.chilisf.com/",
+      "why": "Chili Cha Cha 2 is a Thai place in the Mission and the only candidate for your party of 3. The snapshot lists it as open at 19:00 on Friday 18 December, but that comes from stored data, not a live check. Peanut-free is call to confirm: there is no first-party statement either way, so ask the kitchen directly about peanuts, peanut oil and shared woks before you book."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "thai"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "peanut_free",
+        "note": "severe peanut allergy",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 3,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_1cee76950b7e",
+  "started_at": "2026-12-16T21:59:22.287531Z",
+  "status": "complete",
+  "summary": "Peanut allergy is not confirmed at Chili Cha Cha 2, the only pick here. We found no first-party statement about peanuts, and I am not going to infer it from the cuisine, so call the restaurant before you decide. No phone number is in my evidence, so I cannot give you one. Ask whether peanuts or peanut oil are used in the kitchen and whether woks and fryers are shared or washed between orders. I also could not check live against the restaurant's own pages, so everything below rests on our stored snapshot.",
+  "trace_id": "trace_0264424db801"
+}

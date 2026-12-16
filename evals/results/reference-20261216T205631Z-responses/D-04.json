@@ -1,0 +1,144 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2027-01-26T09:00:00-08:00",
+      "id": "c1",
+      "snippet": "BStar 127 Clement St. San Francisco CA 94118 (415) 933-9900 Hours Mon, Wed, Thu 11:30-3pm, 5-9:30pm Friday 11:30-3pm, 5-10pm Saturday 10-3pm, 5-10pm Sunday 10-3pm, 5-9:30pm",
+      "source": "web",
+      "url": "https://www.bstarbar.com/"
+    },
+    {
+      "fetched_at": "2027-01-26T09:00:00-08:00",
+      "id": "c2",
+      "snippet": "407 Balboa St, San Francisco, CA 94118 Sunday to Monday: 8:00 am to 6:00 pm Thursday: Closed",
+      "source": "web",
+      "url": "https://www.ghienbanhmisf.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000797,
+      "researcher": 0.146795,
+      "verifier": 0.022097,
+      "writer": 0.049676
+    },
+    "total_tokens_in": 72366,
+    "total_tokens_out": 5842,
+    "total_usd": 0.219365
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:05:12.567724Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 28 Jan.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is a Vietnamese place in Inner Richmond. Our live check of its own pages did not return a clear answer, so this rests on our stored snapshot. Call before you go to confirm they can seat five on Thursday 28 January."
+    },
+    {
+      "address": "407 Balboa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Own site lists Sunday to Monday 8:00 am to 6:00 pm and Thursday closed. Other days are not listed. No holiday or date-specific hours were stated. (checked on https://www.ghienbanhmisf.com/ today)",
+      "is_fallback": false,
+      "name": "Ghien Banh Mi",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157026013",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:14135967572",
+      "website": "https://www.ghienbanhmisf.com/",
+      "why": "Ghien Banh Mi is a casual, counter-service Vietnamese spot in Inner Richmond, but its own site lists Thursday as closed [c2]. That rules it out for your Thursday dinner."
+    },
+    {
+      "address": "127 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "asian",
+        "thai",
+        "chinese",
+        "filipino",
+        "korean",
+        "indian"
+      ],
+      "hours_note": "Own site lists Mon, Wed, Thu 11:30-3pm and 5-9:30pm; Fri 11:30-3pm and 5-10pm; Sat 10-3pm and 5-10pm; Sun 10-3pm and 5-9:30pm. Tuesday is not listed. No holiday or date-specific hours were stated. (checked on https://www.bstarbar.com/ today)",
+      "is_fallback": false,
+      "name": "B Star",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159339900",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1819811580",
+      "website": "https://www.bstarbar.com/",
+      "why": "B Star is in Inner Richmond, lists Asian, Thai, Chinese, Filipino, Korean and Indian cuisines, and has outdoor seating. Its own site lists Thursday hours of 11:30-3pm and 5-9:30pm [c1], so 19:00 falls within dinner service. It is at 127 Clement St, phone (415) 933-9900 [c1]; no holiday or date-specific hours were stated, so call to book for five."
+    },
+    {
+      "address": "1000 Clement Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 28 Jan.",
+      "is_fallback": true,
+      "name": "Clay Pot House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14156680838",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10002983839",
+      "website": "https://www.claypothousesf.com/",
+      "why": "Clay Pot House is a Chinese fallback in Inner Richmond. This rests on our stored snapshot, not a live check, so call to confirm they are open and can seat five on Thursday 28 January before you commit."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese",
+      "vietnamese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2027-01-28T19:00:00-08:00"
+  },
+  "run_id": "eval_807eaefb1ad3",
+  "started_at": "2026-12-16T21:04:04.869642Z",
+  "status": "complete",
+  "summary": "I could not live-verify any of these four, so lily and Clay Pot House rest on our stored snapshot only. Ghien Banh Mi is the one to skip: its own site lists Thursday as closed [c2]. B Star is the only pick backed by a live page showing Thursday dinner hours [c1].",
+  "trace_id": "trace_cf6623bc555e"
+}

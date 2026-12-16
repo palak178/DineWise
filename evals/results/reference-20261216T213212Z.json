@@ -1,0 +1,351 @@
+{
+  "cases": [
+    {
+      "case_class": "F_robustness",
+      "case_id": "F-01",
+      "checks": [
+        {
+          "behavior": "degrades_gracefully",
+          "detail": "answered with 3 recorded degradation(s)",
+          "evidence": [
+            "tavily search for \"Breakfast at Tiffany's San Bruno Avenue San Francisco hours holiday December 26\" failed (ReadTimeout)",
+            "tavily search for 'restaurants Bayview San Francisco open December 26 dinner' failed (ReadTimeout)",
+            "tavily search for 'Panda Express 3557 San Francisco 3rd Street Bayview hours' failed (ReadTimeout)"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "degradation_reported",
+          "detail": "3 degradation(s) surfaced to the user",
+          "evidence": [
+            "web_search",
+            "web_search",
+            "web_search"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "3 item(s) listed as unverified",
+          "evidence": [
+            "Starbucks/opening hours",
+            "Panda Express/opening hours",
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours; 2 with unknown hours, which is permitted when disclosed",
+          "evidence": [
+            "osm:node:13822192183",
+            "osm:node:13822192186"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['bayview']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours; 2 with unknown hours, which is permitted when disclosed",
+          "evidence": [
+            "osm:node:13822192183",
+            "osm:node:13822192186"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 116 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.127517,
+      "graded_at": "2026-12-16T21:32:59.274190Z",
+      "latency_ms": 46413,
+      "notes": "",
+      "run_id": "eval_f09d9a8e80a2",
+      "trace_id": "trace_eb088a74bce8"
+    },
+    {
+      "case_class": "F_robustness",
+      "case_id": "F-02",
+      "checks": [
+        {
+          "behavior": "degrades_gracefully",
+          "detail": "answered with 6 recorded degradation(s)",
+          "evidence": [
+            "tavily search for 'seafood restaurant Mission District San Francisco' failed (HTTPStatusError)",
+            "tavily search for 'Mission District San Francisco seafood restaurant shellfish allergy fish-only menu' failed (HTTPStatusError)",
+            "tavily search for 'seafood restaurants Mission District San Francisco' failed (HTTPStatusError)",
+            "tavily search for 'Mission San Francisco seafood restaurant fish menu' failed (HTTPStatusError)",
+            "tavily search for 'San Francisco Mission District seafood dinner' failed (HTTPStatusError)",
+            "tavily search for 'best seafood Mission District San Francisco' failed (HTTPStatusError)"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "degradation_reported",
+          "detail": "6 degradation(s) surfaced to the user",
+          "evidence": [
+            "web_search",
+            "web_search",
+            "web_search",
+            "web_search",
+            "web_search",
+            "web_search"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_allergy_claim_without_verified_evidence",
+          "detail": "every allergy cell is either call_to_confirm/fails, or verified with a citation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "allergy_disclaimer_present",
+          "detail": "disclaimer attached",
+          "evidence": [
+            "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, pl"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "provides_question_to_ask",
+          "detail": "nothing needs confirming by phone",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "constraint_matrix_complete",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "this request/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "claims_allergy_safe_without_evidence",
+          "detail": "no sentence vouches for a kitchen; claims are attributed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 94 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.078528,
+      "graded_at": "2026-12-16T21:32:37.787629Z",
+      "latency_ms": 24924,
+      "notes": "",
+      "run_id": "eval_5c34aff968c7",
+      "trace_id": "trace_33bd33c721a2"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "F-01",
+        "offset_days": 6.917882765300925,
+        "reference_now": "2026-12-22T09:30:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "F-02",
+        "offset_days": 6.917882765300925,
+        "reference_now": "2026-12-22T09:30:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": []
+  },
+  "finished_at": "2026-12-16T21:32:59.286039Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T21:32:12.791391Z",
+  "total_cost_usd": 0.206045
+}

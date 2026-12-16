@@ -1,0 +1,142 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c1",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000799,
+      "researcher": 0.090915,
+      "verifier": 0.015418,
+      "writer": 0.04517
+    },
+    "total_tokens_in": 57019,
+    "total_tokens_out": 3121,
+    "total_usd": 0.152302
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Panchitas",
+      "suggested_action": "Call +14154314232 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:00:45.502342Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "515 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 23:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria La Cumbre",
+      "neighborhood": "mission",
+      "phone": "+14158638205",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4818955821",
+      "website": "https://www.tlctaco.com/",
+      "why": "Taqueria La Cumbre is the pick: Mexican, in the Mission, and the stored listing covers your Friday late slot. That is our snapshot only, so ring ahead before you walk over with four."
+    },
+    {
+      "address": "3091 16th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "phone": "+14154314232",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10555829847",
+      "website": "https://www.panchitaspupuseria.com/",
+      "why": "Panchitas is a casual Latin American counter-service place in the Mission with outdoor seating. I could not confirm its hours and found none online, so call first."
+    },
+    {
+      "address": "3614 18th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "phone": "+14155520434",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10606540535",
+      "website": "https://fayes3614.com/",
+      "why": "Fayes is a casual cafe in the Mission with counter service and outdoor seating. I could not confirm its hours and found none online, so call first."
+    },
+    {
+      "address": "3170 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 23:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Big Lantern",
+      "neighborhood": "mission",
+      "phone": "+14158638100",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:9421608838",
+      "website": "https://www.biglanternsf.com/",
+      "why": "Big Lantern is the fallback: Chinese, in the Mission, and the stored listing covers your Friday late slot. That is our snapshot only, not confirmed on their own pages, so call to check."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "post-gig, somewhere still serving food at half eleven",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-18T23:30:00-08:00"
+  },
+  "run_id": "eval_94248897b25a",
+  "started_at": "2026-12-16T20:59:55.918296Z",
+  "status": "complete",
+  "summary": "Taqueria La Cumbre and Big Lantern are the two with a stored listing that covers your Friday late slot, but that comes from our stored snapshot, not a live check, so call before you go. I could not confirm hours for Panchitas or Fayes at all, so call them before you count on a table.",
+  "trace_id": "trace_e278afe6f71a"
+}

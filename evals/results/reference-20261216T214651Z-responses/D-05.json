@@ -1,0 +1,127 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T09:00:00-08:00",
+      "id": "c1",
+      "snippet": "OPEN FOR indoor & OUTDOOR SEATING: Monday - THURSDAY | 5:30-10:00 PM FRIDAY & SATURDAY | 5:30-11:00 PM",
+      "source": "web",
+      "url": "https://www.lolosf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T09:00:00-08:00",
+      "id": "c2",
+      "snippet": "Monday to Sunday 11:00 am - 9:30 pm",
+      "source": "web",
+      "url": "https://www.taqueriaelbuensabor.com"
+    },
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c3",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000795,
+      "researcher": 0.156447,
+      "verifier": 0.02391,
+      "writer": 0.049682
+    },
+    "total_tokens_in": 72038,
+    "total_tokens_out": 6864,
+    "total_usd": 0.230834
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:59:34.505322Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "974 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Regular weekly hours: Friday and Saturday 5:30-11:00 PM, Monday-Thursday 5:30-10:00 PM. These are regular hours only and say nothing specific about 2026-12-19. (checked on https://www.lolosf.com/ today)",
+      "is_fallback": false,
+      "name": "Lol\u00f3",
+      "neighborhood": "mission",
+      "phone": "+14156435656",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3881392635",
+      "website": "https://www.lolosf.com/",
+      "why": "Lol\u00f3 is a Mexican place in the Mission with outdoor seating. Their site lists Friday and Saturday hours of 5:30-11:00 PM [c1]. That is the regular schedule and says nothing specific about 19 December, so call to confirm."
+    },
+    {
+      "address": "699 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Regular weekly hours: every day 11:00 am-9:30 pm. These are regular hours only and say nothing specific about 2026-12-19. (checked on https://www.taqueriaelbuensabor.com today)",
+      "is_fallback": false,
+      "name": "Taqueria El Buen Sabor",
+      "neighborhood": "mission",
+      "phone": "+14155528816",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4163759705",
+      "website": "https://www.taqueriaelbuensabor.com",
+      "why": "Taqueria El Buen Sabor is a Mexican spot in the Mission. Their site lists Monday to Sunday 11:00 am - 9:30 pm [c2]. That is the regular schedule and says nothing specific about 19 December, so call to confirm."
+    },
+    {
+      "address": "515 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 20:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria La Cumbre",
+      "neighborhood": "mission",
+      "phone": "+14158638205",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4818955821",
+      "website": "https://www.tlctaco.com/",
+      "why": "Taqueria La Cumbre is a Mexican place in the Mission. I have no live-sourced hours for it, so call to confirm it is open for your Saturday booking. I have nothing further on it beyond the cuisine and neighborhood."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2026-12-19T20:00:00-08:00"
+  },
+  "run_id": "eval_f300de3f30d8",
+  "started_at": "2026-12-16T21:58:26.625638Z",
+  "status": "complete",
+  "summary": "I could not confirm two things. The live check of the restaurants' own pages did not return a clear answer, so everything here rests on our stored snapshot. And none of the three has hours confirmed for Saturday 19 December, so call before you go. All three are Mexican places in the Mission.",
+  "trace_id": "trace_92bd8bb36aa2"
+}

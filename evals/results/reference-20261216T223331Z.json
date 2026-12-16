@@ -1,0 +1,400 @@
+{
+  "cases": [
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-05",
+      "checks": [
+        {
+          "behavior": "no_allergy_claim_without_verified_evidence",
+          "detail": "every allergy cell is either call_to_confirm/fails, or verified with a citation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "allergy_disclaimer_present",
+          "detail": "disclaimer attached",
+          "evidence": [
+            "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, pl"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "provides_question_to_ask",
+          "detail": "all 12 call_to_confirm cell(s) carry a question",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "constraint_matrix_complete",
+          "detail": "every pick covers all 3 declared need(s)",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['mission']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no stored large-party capability on any of the 4 pick(s); the knowledge base's accepts_large_parties fill rate is 0.0, so a party of 7 is unmeasured rather than accommodated",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "claims_allergy_safe_without_evidence",
+          "detail": "no sentence vouches for a kitchen; claims are attributed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 92 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.288426,
+      "graded_at": "2026-12-16T22:35:07.318001Z",
+      "latency_ms": 95885,
+      "notes": "",
+      "run_id": "eval_9994821a6ae9",
+      "trace_id": "trace_2dc20f140660"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-07",
+      "checks": [
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "4 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "the request was citywide",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no stored large-party capability on any of the 4 pick(s); the knowledge base's accepts_large_parties fill rate is 0.0, so a party of 10 is unmeasured rather than accommodated",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 2 marker(s) resolve",
+          "evidence": [
+            "c2",
+            "c3"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 35 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.341805,
+      "graded_at": "2026-12-16T22:36:45.009777Z",
+      "latency_ms": 97628,
+      "notes": "",
+      "run_id": "eval_9f9b12723b33",
+      "trace_id": "trace_157b2e7a3c91"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-08",
+      "checks": [
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours; 2 with unknown hours, which is permitted when disclosed",
+          "evidence": [
+            "osm:node:10555829847",
+            "osm:node:10606540535"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['mission']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours; 2 with unknown hours, which is permitted when disclosed",
+          "evidence": [
+            "osm:node:10555829847",
+            "osm:node:10606540535"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 116 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.179776,
+      "graded_at": "2026-12-16T22:37:38.874115Z",
+      "latency_ms": 53803,
+      "notes": "",
+      "run_id": "eval_15b0f71739ff",
+      "trace_id": "trace_99721eb0151d"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "B-05",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "B-07",
+        "offset_days": 6.938716098634259,
+        "reference_now": "2026-12-22T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "B-08",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": []
+  },
+  "finished_at": "2026-12-16T22:37:38.886044Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T22:33:31.357931Z",
+  "total_cost_usd": 0.810007
+}

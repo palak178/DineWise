@@ -1,0 +1,111 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000772,
+      "researcher": 0.132221,
+      "verifier": 0.012162,
+      "writer": 0.042177
+    },
+    "total_tokens_in": 63370,
+    "total_tokens_out": 5136,
+    "total_usd": 0.187332
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:59:17.182865Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 28 Jan.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "Lily is the lead pick: a Vietnamese restaurant in the Inner Richmond, in the area you asked for."
+    },
+    {
+      "address": "127 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "asian",
+        "thai",
+        "chinese",
+        "filipino",
+        "korean",
+        "indian"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "B Star",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159339900",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811580",
+      "website": "https://www.bstarbar.com/",
+      "why": "B Star is in the Inner Richmond and is tagged Asian, Thai, Chinese, Filipino, Korean and Indian, with outdoor seating. I could not confirm its opening hours, so call before you choose it."
+    },
+    {
+      "address": "1000 Clement Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 28 Jan.",
+      "is_fallback": false,
+      "name": "Clay Pot House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14156680838",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10002983839",
+      "website": "https://www.claypothousesf.com/",
+      "why": "Clay Pot House is a Chinese restaurant in the Inner Richmond, a straightforward third option in the area you asked for."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese",
+      "vietnamese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2027-01-28T19:00:00-08:00"
+  },
+  "run_id": "eval_3762fa8d7816",
+  "started_at": "2026-12-16T21:58:23.991504Z",
+  "status": "complete",
+  "summary": "Three Inner Richmond picks, in this order: Lily, B Star and Clay Pot House. I could not confirm B Star's opening hours. We have none on file and found none on the live web, so call them before you book for your party of 5.",
+  "trace_id": "trace_5a562ea98f04"
+}

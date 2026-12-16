@@ -12,7 +12,7 @@ every answer deserves a 5 therefore does not produce a high κ - it produces an 
 near-zero one, because a labeller and a judge who both say 5 to everything agree no more than
 two constant functions do. `cohens_kappa` already reports that honestly instead of hiding it
 (`kappa_undefined_why`), which means an unstratified sample does not fail quietly; it fails
-loudly, after Palak has spent two hours labelling it. So spread is not a nicety here, it is the
+loudly, after a labeller has spent two hours on it. So spread is not a nicety here, it is the
 difference between a calibration and a wasted afternoon.
 
 Spread is pursued through *observable* properties of each answer - whether it returned picks at

@@ -643,16 +643,12 @@ def _one_branch_per_brand(
 ) -> tuple[list[VerifiedPick], list[tuple[str, str]]]:
     """Fill the shortlist with distinct brands first. Returns (shortlist, demotions).
 
-    `kept[:limit]` was a straight prefix, and in the first full run C-04 came back as
-    "Starbucks, McDonald's, McDonald's, Robin's Cafe" - four slots, three choices. A second
-    branch of a chain is not a second option for a group deciding where to eat; it is the same
-    answer twice, and it costs the one slot that might have held something else.
+    A straight `kept[:limit]` prefix can return four slots holding three choices - two
+    branches of one chain are the same answer twice, at the cost of a slot.
 
-    Backfills rather than shrinks. If the surviving candidates really are three branches of
-    one chain, a diner asking for three picks still gets three - the alternative is answering
-    "here is one place" to a request the knowledge base could fill, which trades a cosmetic
-    problem for a substantive one. Variety is a preference, and preferences never reduce what
-    is offered here; only hard constraints do that.
+    Backfills rather than shrinks: if the survivors really are three branches of one chain, a
+    diner asking for three picks still gets three. Variety is a preference, and preferences
+    never reduce what is offered here; only hard constraints do.
 
     Deliberately *not* a chain penalty. Whether a chain belongs on the list at all depends on
     the occasion - a McDonald's is the right answer for a 5am shift breakfast and the wrong one

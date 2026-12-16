@@ -29,6 +29,10 @@ If you only read two: `DESIGN.md` for the reasoning, `VERIFICATION_STATUS.md` fo
 
 ## Run it
 
+**Prerequisites:** Docker (for the database), [`uv`](https://docs.astral.sh/uv/), and a
+PostgreSQL client (`psql`, for the seed load — `brew install libpq` or
+`apt install postgresql-client`). Python 3.12 is installed by `uv`, not required beforehand.
+
 ```bash
 make install          # venv + dependencies (uv, Python 3.12)
 cp .env.example .env  # add at least one LLM key; everything else degrades gracefully
@@ -39,15 +43,40 @@ make api              # :8000
 make ui               # :8501, in another shell
 ```
 
+Then open <http://localhost:8501>. To check the setup before using it:
+
+```bash
+make db-check         # server version, pgvector present, row counts
+curl localhost:8000/api/health   # dependencies + KB version
+```
+
 Or the whole stack at once:
 
 ```bash
 make docker-up        # database + API + UI
 ```
 
-`make db-seed` is the reproduction path and does **not** hit Overpass or crawl 121 restaurant
-websites. To rebuild the knowledge base from source instead, `make kb` — and please read
+### What the seed gives you, and why it exists
+
+`make db-seed` loads `data/kb_seed.sql` — **121 restaurants, all 121 with a real phone and
+website, with their 384-dimension embeddings included**. That last part matters: both retrieval
+paths work immediately, so neither Overpass, nor a crawl of 121 restaurant websites, nor a
+local embedding pass is needed to run the system or reproduce the evals. Verified by restoring
+into an empty database and running a lexical and a vector query against it.
+
+To rebuild the knowledge base from source instead, `make kb` — and please read
 [`DESIGN.md` §2](DESIGN.md#2-data-sourcing-and-what-each-field-costs) on crawl posture first.
+
+### Running without spending anything
+
+```bash
+make check               # offline: ruff, mypy --strict, the full test suite. No API calls
+make eval-deterministic  # replays recorded cassettes; no live search quota
+```
+
+The 32 MB of HTTP cassettes in `evals/cassettes/` are committed deliberately: they are what
+makes the eval numbers reproducible by someone who has no Tavily key and no desire to spend
+one. They are the largest thing in the repository and they earn it.
 
 ### Useful targets
 
@@ -141,17 +170,21 @@ Things worth knowing before you judge the numbers — the full list is in
 [`DESIGN.md` §9](DESIGN.md#9-what-was-cut-and-what-these-evals-cannot-see) and
 [`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md):
 
-* **No Tavily key is configured in this checkout**, so every run carries a `web_search`
-  degradation and the keyless DuckDuckGo fallback is what actually ran.
 * **Recall@10 is not measured.** It needs a hand-labelled relevance set that does not exist, so
   `make eval-retrieval` exits non-zero saying exactly that rather than printing a number nobody
   computed.
 * **`ConstraintStatus.FAILS` has never fired on real data** — the knowledge base holds 13
   `verified` and 5 `likely` dietary statements and zero refusals, so that path is unit-tested
   and has never seen a real row.
-* **Groq's catalogue on this account tops out at one model**, so the `mid` and `large` tiers
-  resolve to the same thing and the verifier is not running on a stronger model than the writer.
-  Recorded rather than hidden.
+* **Judge dimensions are scored on a free tier** and a per-minute cap costs some of them. Calls
+  are paced (`--rpm`); a dimension that still fails is recorded as `error`, never as a score.
+* **Which search provider ran is a property of the run, not of the repo.** With no Tavily key
+  the keyless DuckDuckGo fallback runs and the answer carries a `web_search` degradation saying
+  so. Check the trace rather than assuming.
+* **Nothing checks the prose against the structured answer field by field.** The deterministic
+  graders read the response objects, which are recomputable against the database; the summary a
+  diner reads is covered only where a specific hole has been found and named. `EVAL_PLAN.md` §8
+  item 10 explains what that cost on run 8.
 
 Nothing in this repository presents a mock, a stub, or an unrun check as a real result. Where
 something could not be executed, it is named in `VERIFICATION_STATUS.md` with the reason.

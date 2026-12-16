@@ -1,0 +1,153 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "No Reservations Accepted Seating is First Come, First Served. For private events on Saturdays and Sundays, please submit a request form.",
+      "source": "web",
+      "url": "https://lelekasf.com/reservations"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "Open 7 days All days: 7am to 3pm.",
+      "source": "web",
+      "url": "https://www.searsfinefood.com"
+    },
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c3",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:04:17.273834Z",
+      "id": "c4",
+      "snippet": "If halal options are important for your family, check the current menu details or ask the SAJJ team before ordering.",
+      "source": "site",
+      "url": "https://www.sajjstreeteats.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.001033,
+      "researcher": 0.204679,
+      "verifier": 0.021534,
+      "writer": 0.052081
+    },
+    "total_tokens_in": 94606,
+    "total_tokens_out": 7277,
+    "total_usd": 0.279326
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:56:24.421563Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is a Japanese and Thai place in Chinatown, and it is the first pick. The snapshot gives no style tags, so I can't tell you what the room is like. I couldn't confirm seating for eight or the price, so call first."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is an American place in Chinatown, tagged casual and counter_service. Nothing in the evidence suggests it would feel special for a 60th. I couldn't confirm seating for eight."
+    },
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is a cafe in Chinatown, tagged casual and counter_service. That is all the evidence supports, and nothing points to a celebratory dinner. I couldn't confirm room for eight."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is the fallback: a Japanese and Mexican spot in Chinatown, tagged casual and counter_service. I have no evidence it can seat eight or that it would feel like an occasion."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 8,
+    "style_notes": "my father's 60th - we want it to feel special, but this is genuinely all we can spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_b360fb37e336",
+  "started_at": "2026-12-16T21:55:05.435791Z",
+  "status": "complete",
+  "summary": "Rural Ramen Bar is the top pick, but I could not confirm three things for any of the four. The live check of each restaurant's own pages failed, so everything here rests on our stored snapshot. I have no price information, so I can't say they fit your $ to $$ budget. I also have nothing on whether they can seat a party of eight on Saturday 26 December at 19:00. Call each place about the table and the booking before you decide. Three of the four are counter-service spots, which may not feel special for a 60th.",
+  "trace_id": "trace_bf864283c0d8"
+}

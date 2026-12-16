@@ -1,0 +1,128 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:04:17.273834Z",
+      "id": "c1",
+      "snippet": "If halal options are important for your family, check the current menu details or ask the SAJJ team before ordering.",
+      "source": "site",
+      "url": "https://www.sajjstreeteats.com/menus/"
+    },
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c2",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.0009,
+      "writer": 0.048066
+    },
+    "total_tokens_in": 18448,
+    "total_tokens_out": 2316,
+    "total_usd": 0.048965
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:58:03.527572Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is my first pick: Japanese and Thai in Chinatown. Nothing on file says whether it has round tables or can seat six, so ask when you call."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is American, tagged casual and counter service, in Chinatown. Counter service is the least like a sit-down family lunch of the four. I have nothing on its seating, round tables included."
+    },
+    {
+      "address": "675 Broadway, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "Dim Sum Bistro",
+      "neighborhood": "chinatown",
+      "phone": "+14157887028",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2071294637",
+      "website": "https://dim-sum-bistro.com/",
+      "why": "Dim Sum Bistro is a Chinese place in Chinatown. I could not establish whether it has round tables or takes a party of six, so ask when you call."
+    },
+    {
+      "address": "724 Bush Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": true,
+      "name": "Beanstalk Cafe",
+      "neighborhood": "chinatown",
+      "phone": "+14155761966",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:5468101421",
+      "website": "https://m.facebook.com/Beanstalk-Cafe-722100901151670/",
+      "why": "Beanstalk Cafe is the fallback: a cafe in Chinatown, tagged casual and counter service. Nothing on file covers its seating or whether it can fit six together."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 6,
+    "style_notes": "lunch with grandparents, round table if possible",
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-20T12:30:00-08:00"
+  },
+  "run_id": "eval_bcd73218d88a",
+  "started_at": "2026-12-16T20:57:41.588342Z",
+  "status": "complete",
+  "summary": "I could not confirm a round table, or that any of these four can seat a party of six, because nothing on file covers seating or table types. Call whichever you choose and ask whether they can seat six at a round table at 12:30 on Sunday 20 December. All four are in Chinatown.",
+  "trace_id": "trace_c85746a24a81"
+}

@@ -1,0 +1,102 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "Monday - Sunday 8:00am - 3:00pm Open 7 day",
+      "source": "web",
+      "url": "http://www.dimsum-bistro.com"
+    },
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c2",
+      "snippet": "HOURS Monday - Friday: 11:00 AM - 8:00 PM",
+      "source": "web",
+      "url": "https://downtownsf.org/go/leleka"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000937,
+      "researcher": 0.175789,
+      "verifier": 0.024482,
+      "writer": 0.043947
+    },
+    "total_tokens_in": 78544,
+    "total_tokens_out": 7083,
+    "total_usd": 0.245154
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:04:13.703739Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "675 Broadway, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Page at dimsum-bistro.com lists Monday-Sunday 8:00am-3:00pm, open 7 days. Third-party template page (copyright 2024), not confirmed as the restaurant's own site, and conflicting hours appear elsewhere. (checked on http://www.dimsum-bistro.com today)",
+      "is_fallback": false,
+      "name": "Dim Sum Bistro",
+      "neighborhood": "chinatown",
+      "phone": "+14157887028",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2071294637",
+      "website": "https://dim-sum-bistro.com/",
+      "why": "Chinese, in Chinatown. The page at dimsum-bistro.com lists Monday-Sunday 8:00am-3:00pm [c1], which would cover 12:30 on Sunday. It is a third-party template (copyright 2024), not confirmed as the restaurant's own site, and conflicting hours appear elsewhere, so call before going. Nothing in the evidence mentions a round table, so ask for one."
+    },
+    {
+      "address": "40 Belden Place, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Downtown SF Partnership directory lists only Monday-Friday 11:00 AM-8:00 PM. It says nothing about Saturday or Sunday (2026-12-20 is a Sunday). (checked on https://downtownsf.org/go/leleka today)",
+      "is_fallback": false,
+      "name": "Leleka",
+      "neighborhood": "chinatown",
+      "phone": "+14159013434",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:2336730548",
+      "website": "https://www.lelekasf.com/",
+      "why": "Chinese, in Chinatown, with outdoor seating. The Downtown SF Partnership directory lists only Monday-Friday 11:00 AM-8:00 PM [c2] and says nothing about Sunday, so I could not confirm it is open on the 20th. Call first, and ask about a round table for six."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 6,
+    "style_notes": "lunch with grandparents, round table if possible",
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-20T12:30:00-08:00"
+  },
+  "run_id": "eval_65b008f5b57f",
+  "started_at": "2026-12-16T21:02:47.194654Z",
+  "status": "complete",
+  "summary": "Dim Sum Bistro is the pick for this group. Its page lists Monday-Sunday 8:00am-3:00pm [c1], but that page is a third-party template and live verification did not return a clear answer, so call to confirm Sunday hours. Leleka's directory lists only Monday-Friday 11:00 AM-8:00 PM [c2] and says nothing about Sunday. I also could not confirm round-table seating or room for six at either place, so ask when you call.",
+  "trace_id": "trace_360650d76053"
+}

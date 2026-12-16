@@ -25,22 +25,22 @@
       "body_encoding": "text",
       "headers": {
         "accept-ranges": "bytes",
-        "age": "5017",
+        "age": "7385",
         "content-type": "text/plain;charset=utf-8",
         "date": "Wed, 16 Dec 2026 18:59:14 GMT",
         "expires": "Thu, 01 Jan 1970 00:00:00 GMT",
         "pragma": "cache",
         "server": "Squarespace",
-        "set-cookie": "crumb=BQdYQVwkZvO2ZTFhNjE3MzYxOTljMDQ0MzVlYWNmMmI1YjRiNjc5;Secure;Path=/",
+        "set-cookie": "crumb=BSJN6PB0I/VfM2NlMzEyMjMwZDZlZjY5ZTlhNDNhZTUyNGFmMDRj;Secure;Path=/",
         "strict-transport-security": "max-age=15552000",
         "surrogate-key": "robots-txt website-6672e1e647ecfe57fd78e5ec",
         "vary": "Accept-Encoding",
         "x-content-type-options": "nosniff, nosniff",
-        "x-contextid": "LDQ5DsdG/SA4EAT09"
+        "x-contextid": "DAf4BTL7/AGoH7Xv2"
       },
       "key": "42bc598b620726706f820054ecbac067",
       "method": "GET",
-      "recorded_at": "2026-12-16T20:22:52.721631Z",
+      "recorded_at": "2026-12-16T21:02:20.032702Z",
       "request_body": null,
       "status": 200,
       "url": "https://www.chapeausf.com/robots.txt"
@@ -150,7 +150,7 @@
       "body_encoding": "text",
       "headers": {
         "accept-ranges": "bytes",
-        "age": "175832",
+        "age": "178205",
         "content-type": "text/html;charset=utf-8",
         "date": "Mon, 14 Dec 2026 19:32:19 GMT",
         "etag": "W/\"d96d6837e929c7337fb4c6334620e0ae\"",
@@ -159,12 +159,12 @@
         "strict-transport-security": "max-age=15552000",
         "vary": "Accept-Encoding",
         "x-content-type-options": "nosniff",
-        "x-contextid": "LDQ5DsdG/KCKccA2A",
+        "x-contextid": "DAf4BTL7/WzJOslTP",
         "x-frame-options": "SAMEORIGIN, SAMEORIGIN"
       },
       "key": "f09add5bd64512c4255fc3d194522f58",
       "method": "GET",
-      "recorded_at": "2026-12-16T20:22:53.014642Z",
+      "recorded_at": "2026-12-16T21:02:25.150508Z",
       "request_body": null,
       "status": 200,
       "url": "https://www.chapeausf.com/"

@@ -1,0 +1,158 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "We offer catering for small and large events (10 person minimum). Please call us to get more information and schedule. We offer full buyouts for your holiday parties or special events.",
+      "source": "web",
+      "url": "https://www.suppenkuche.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "Please call us if you like to make a reservation for parties of 6 or larger. 415.252.9289",
+      "source": "web",
+      "url": "https://www.suppenkuche.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "CONTACT 415-551-1590 talk@absinthe.com events@absinthe.com press@absinthegroup.com",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c4",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c5",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.00082,
+      "researcher": 0.268689,
+      "verifier": 0.01058,
+      "writer": 0.052276
+    },
+    "total_tokens_in": 98354,
+    "total_tokens_out": 11961,
+    "total_usd": 0.332365
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:03:49.951880Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is the top pick: Italian in Hayes Valley, with outdoor seating among its style tags. I have nothing on a private room or on seating 18, so call and ask both questions before committing."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is French and American in Hayes Valley, tagged lively with outdoor seating. Their site lists 415-551-1590 and events@absinthe.com [c3]. For a party of 18, ask whether they have a private room or can seat 18 together."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Nakama Sushi is Japanese in Hayes Valley. I have no style tags, contact details or group-size information for it, so a private room or a table for 18 is an open question to settle by phone."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is the fallback: Latin American in Hayes Valley. I have nothing on a private room or capacity for 18, so treat it as a backup until someone has confirmed both."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 18,
+    "style_notes": "eighteen for a retirement dinner; a private room would be ideal",
+    "styles": [
+      "celebratory"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_23e5b714b860",
+  "started_at": "2026-12-16T21:02:02.897774Z",
+  "status": "complete",
+  "summary": "I could not confirm two things for any of these four. First, whether any of them has a private room or can seat a party of 18. Nothing in what I have says either way, so call before you book. Second, the live check against each restaurant's own pages did not return a clear answer, so everything here rests on our stored snapshot. Rich Table is first, Absinthe Brasserie & Bar second, Nakama Sushi third, and Pacifico is the fallback.",
+  "trace_id": "trace_2bb0d39063af"
+}

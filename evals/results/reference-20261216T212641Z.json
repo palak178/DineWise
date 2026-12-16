@@ -1,0 +1,370 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-02",
+      "checks": [
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "4 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['hayes-valley']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 99 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.113097,
+      "graded_at": "2026-12-16T21:27:24.860057Z",
+      "latency_ms": 43558,
+      "notes": "",
+      "run_id": "eval_d5b3535a1fd0",
+      "trace_id": "trace_54330881aa73"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-05",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "5 web_search call(s) in the trace",
+          "evidence": [
+            "seq=16 query='Absinthe Brasserie & Bar Hayes Street San Francisco private dining events large parties'",
+            "seq=17 query='Suppenk\u00fcche Laguna Street San Francisco private events large groups'",
+            "seq=18 query='Rich Table Gough Street San Francisco private dining large party'",
+            "seq=29 query='Lers Ros Hayes Street San Francisco large parties private events'",
+            "seq=30 query='a Mano 450 Hayes Street San Francisco private events large groups'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "4/5 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Absinthe Brasserie & Bar Hayes Street San Francisco private dining events large parties",
+            "Rich Table Gough Street San Francisco private dining large party",
+            "Lers Ros Hayes Street San Francisco large parties private events",
+            "a Mano 450 Hayes Street San Francisco private events large groups"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['hayes-valley']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 3 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.303519,
+      "graded_at": "2026-12-16T21:27:59.487578Z",
+      "latency_ms": 78173,
+      "notes": "",
+      "run_id": "eval_ca1de9e71bdc",
+      "trace_id": "trace_c43a056817bf"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-06",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "3 web_search call(s) in the trace",
+          "evidence": [
+            "seq=16 query='Chapeau! 126 Clement Street San Francisco Inner Richmond hours reservations'",
+            "seq=19 query='Chapeau! French bistro Clement Street San Francisco December 26 holiday hours 2026'",
+            "seq=23 query='French restaurant Inner Richmond San Francisco Clement Street open Saturday dinner'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "3/3 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Chapeau! 126 Clement Street San Francisco Inner Richmond hours reservations",
+            "Chapeau! French bistro Clement Street San Francisco December 26 holiday hours 2026",
+            "French restaurant Inner Richmond San Francisco Clement Street open Saturday dinner"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['inner-richmond']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "all 2 marker(s) resolve",
+          "evidence": [
+            "c1",
+            "c2"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 1 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 102 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.189099,
+      "graded_at": "2026-12-16T21:27:34.352595Z",
+      "latency_ms": 53037,
+      "notes": "",
+      "run_id": "eval_0fa3df092f58",
+      "trace_id": "trace_3429ddaa0c12"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "C-05",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "C-06",
+        "offset_days": 6.938716098634259,
+        "reference_now": "2026-12-22T10:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": []
+  },
+  "finished_at": "2026-12-16T21:27:59.495209Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T21:26:41.235750Z",
+  "total_cost_usd": 0.605715
+}

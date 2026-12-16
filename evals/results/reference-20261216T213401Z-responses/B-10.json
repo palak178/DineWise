@@ -1,0 +1,130 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:04:17.273834Z",
+      "id": "c2",
+      "snippet": "If halal options are important for your family, check the current menu details or ask the SAJJ team before ordering.",
+      "source": "site",
+      "url": "https://www.sajjstreeteats.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000957,
+      "writer": 0.052365
+    },
+    "total_tokens_in": 18695,
+    "total_tokens_out": 2761,
+    "total_usd": 0.053321
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:38:16.662636Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is a casual, counter-service American place in Chinatown. It is the weakest match for a milestone birthday, since nothing in the bundle points to a celebratory setting. I could not confirm that it can seat eight together."
+    },
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is a casual, counter-service cafe in Chinatown. The bundle gives no price band and nothing that says special occasion. I could not confirm seating for a group of eight."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is my pick: a Japanese and Thai place in Chinatown with no counter-service tag, which makes it the most plausible of the four for a sit-down family dinner. The bundle has no price band or style tags for it, and I could not confirm it takes a party of eight, so ask about both when you call."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is the fallback: a casual, counter-service Japanese and Mexican place in Chinatown. The counter-service tag makes it a stretch for a celebration dinner. I could not confirm its price band or whether it can seat eight together."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 8,
+    "style_notes": "my father's 60th - we want it to feel special, but this is genuinely all we can spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_0372a701aba5",
+  "started_at": "2026-12-16T21:37:49.932292Z",
+  "status": "complete",
+  "summary": "Rural Ramen Bar is the best fit for a 60th: it is the only one of the four without a counter-service tag. All four are in Chinatown. I could not confirm three things for any of them: whether they can seat a party of 8, which price band they fall in against your $ to $$ budget, or how special the evening would feel. The bundle has no seating, reservation or price details, and nothing on atmosphere beyond the style tags. Call each place about a table for eight before you decide.",
+  "trace_id": "trace_ff99200885e3"
+}

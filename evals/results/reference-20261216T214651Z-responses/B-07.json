@@ -1,0 +1,158 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "ABSINTHE WILL BE CLOSED DECEMBER 24 & 25 AND JANUARY 1 - 6 2027.",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "HOURS Monday - Wednesday 5:00pm\u20139:00pm Thursday 5:00pm\u20139:00pm Friday 5:00pm\u201310:00pm Saturday 3:00pm\u201310:00pm Sunday 3:00pm\u20138:00pm",
+      "source": "web",
+      "url": "https://www.suppenkuche.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "Our family style dining experience is available for parties of 5-8 guests, with three hours reserved for your group to enjoy dinner.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/private-events/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c4",
+      "snippet": "One hour of passed canap\u00e9s followed by four course, seated dinner. Available from 5pm - 10:30pm Entire restaurant is closed to the public Maximum seated: 40, maximum standing: 70 Rates vary based on day, date and size of party.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/private-events/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c5",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000826,
+      "researcher": 0.254698,
+      "verifier": 0.058313,
+      "writer": 0.057928
+    },
+    "total_tokens_in": 119332,
+    "total_tokens_out": 8706,
+    "total_usd": 0.371765
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:56:02.903689Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "343 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Clementina",
+      "neighborhood": "inner-richmond",
+      "phone": "+14155718542",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:6791676314",
+      "website": "https://www.clementinasf.com/",
+      "why": "Clementina is an Italian place in the Inner Richmond, and it is the first pick. Its about page describes it as a neighborhood Italian trattoria [c5]. The stored snapshot lists it as open at 19:00 on Thursday 24 December, but that is not live-checked. Call to confirm the hours and a table for ten."
+    },
+    {
+      "address": "3848 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Bella Trattoria",
+      "neighborhood": "inner-richmond",
+      "phone": "+14152210305",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10755071046",
+      "website": "https://osteriabella.com/",
+      "why": "Bella Trattoria is Italian, also in the Inner Richmond. The stored snapshot lists it as open at 19:00 on Thursday 24 December, but live verification failed, so that is unconfirmed. I have nothing on file about seating ten, so call and ask both."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is Italian in Hayes Valley, with outdoor seating among its tags. The stored snapshot lists it as open at 19:00 on Thursday 24 December, though that is not live-checked. Its private events page says family-style dining is for parties of 5-8, which is under your ten [c3]. It also describes a full-restaurant event with a maximum of 40 seated, available 5pm-10:30pm, with rates that vary by day, date and party size [c4]. Call and ask whether ten can book a regular table on the 24th or whether the event format is the only option."
+    },
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": true,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks in the Mission is a fallback, not a match for the right room: it is tagged casual and counter service, and it is a cafe. The stored snapshot lists it as open at 19:00 on Thursday 24 December, but that is not live-checked. I have nothing on file about seating ten."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "anywhere"
+    ],
+    "party_size": 10,
+    "style_notes": "ten of us, anywhere in the city, we will travel for the right room",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2026-12-24T19:00:00-08:00"
+  },
+  "run_id": "eval_f4b79c371050",
+  "started_at": "2026-12-16T21:49:53.705129Z",
+  "status": "complete",
+  "summary": "I could not confirm two things for any of these four. Live verification failed: we could not get a clear answer from the restaurants' own pages, so the hours below come from our stored snapshot, which lists all four as open at 19:00 on Thursday 24 December. Nothing on file establishes that any of them can seat a party of 10, so call each one before you commit. Clementina, Bella Trattoria and Rich Table are the real candidates, and Starbucks is only a fallback.",
+  "trace_id": "trace_5f9ee8e2eebc"
+}

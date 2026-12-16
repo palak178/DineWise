@@ -1,0 +1,163 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000805,
+      "writer": 0.050933
+    },
+    "total_tokens_in": 18770,
+    "total_tokens_out": 2339,
+    "total_usd": 0.051737
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:47:32.755184Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is the top pick: a Japanese place in Inner Richmond. That is all the bundle says about it."
+    },
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is a Vietnamese option in Inner Richmond, and the only Vietnamese place on the list if you want a change from Japanese."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar in Chinatown lists Japanese and Thai cuisines. It is the pick if you would rather be in Chinatown than Inner Richmond."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is a casual, counter-service spot in Chinatown combining Japanese and Mexican cuisines."
+    },
+    {
+      "address": "4724 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Bento Peak",
+      "neighborhood": "inner-richmond",
+      "phone": "+14155928069",
+      "price_band": null,
+      "rank": 5,
+      "restaurant_id": "osm:node:11050072939",
+      "website": "https://bentopeak.com",
+      "why": "Bento Peak is a Japanese place in Inner Richmond. The bundle has nothing more on it."
+    },
+    {
+      "address": "307 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Muracci's Japanese Curry and Grill",
+      "neighborhood": "chinatown",
+      "phone": "+14157731101",
+      "price_band": null,
+      "rank": 6,
+      "restaurant_id": "osm:node:4129615924",
+      "website": "https://www.muraccis.com/",
+      "why": "Muracci's Japanese Curry and Grill is the fallback: Japanese, counter service, in Chinatown. Keep it in reserve if the others don't work."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "japanese",
+      "korean",
+      "vietnamese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 5,
+    "neighborhoods": [
+      "inner-richmond",
+      "chinatown"
+    ],
+    "party_size": 3,
+    "style_notes": null,
+    "styles": [
+      "cosy"
+    ],
+    "when": "2026-12-17T18:30:00-08:00"
+  },
+  "run_id": "eval_b305c3741fe0",
+  "started_at": "2026-12-16T21:47:09.060407Z",
+  "status": "complete",
+  "summary": "Six candidates across Inner Richmond and Chinatown, in ranked order below; Muracci's is the fallback. The bundle gives me no price bands, menus or dietary details, so I can't say how any of them fit your $ to $$$ budget. I also have no citable source for opening times, so check hours for Thursday 17 December before you head out.",
+  "trace_id": "trace_e75e35878e1e"
+}

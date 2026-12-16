@@ -1,0 +1,266 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:12:11.477971Z",
+      "id": "c1",
+      "snippet": "We have a very limited number of items that are gluten free.",
+      "source": "site",
+      "url": "https://www.chayasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c2",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000822,
+      "researcher": 0.127978,
+      "writer": 0.057684
+    },
+    "total_tokens_in": 67659,
+    "total_tokens_out": 4841,
+    "total_usd": 0.186484
+  },
+  "could_not_verify": [
+    {
+      "field": "sesame free",
+      "subject": "Nakama Sushi",
+      "suggested_action": "Call +16288676697 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Nakama Sushi",
+      "suggested_action": "Call +16288676697 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "sesame free",
+      "subject": "Cha-Ya Vegetarian",
+      "suggested_action": "Call +14152527825 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Cha-Ya Vegetarian",
+      "suggested_action": "Call +14152527825 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "sesame free",
+      "subject": "Yakiniku Shodai",
+      "suggested_action": "Call +14157570201 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Yakiniku Shodai",
+      "suggested_action": "Call +14157570201 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "sesame free",
+      "subject": "Sake Bomb",
+      "suggested_action": "Call +14158242878 and ask: Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "pescatarian",
+      "subject": "Sake Bomb",
+      "suggested_action": "Call +14158242878 and ask: Do your vegetable and seafood dishes use any meat stock?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T22:58:02.624350Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Nakama Sushi is a Japanese place in Hayes Valley. Sesame is unconfirmed: call +16288676697 and ask whether sesame or sesame oil is in the dishes and whether the kitchen cross-contaminates. Pescatarian options are also unconfirmed, so ask about that too. I have nothing on how loud it is."
+    },
+    {
+      "address": "762 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Cha-Ya Vegetarian",
+      "neighborhood": "mission",
+      "phone": "+14152527825",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9405814283",
+      "website": "https://www.chayasf.com/",
+      "why": "Cha-Ya Vegetarian is a Japanese place in the Mission. There is no first-party statement on sesame, so call +14152527825 and ask whether sesame or sesame oil goes into the dishes and whether it is cross-contaminated. The pescatarian question is also open, and I have nothing on noise."
+    },
+    {
+      "address": "1420 Market Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Yakiniku Shodai",
+      "neighborhood": "hayes-valley",
+      "phone": "+14157570201",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2886430256",
+      "website": "https://www.shodaisf.com/",
+      "why": "Yakiniku Shodai is a Japanese place in Hayes Valley. Sesame is unconfirmed, so call +14157570201 and ask whether sesame or sesame oil is used in the dishes and whether it is cross-contaminated. Pescatarian options are unconfirmed as well. I have nothing on how loud the room is."
+    },
+    {
+      "address": "2878 24th Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "sesame_free",
+          "question_to_ask": "Do your breads, oils or sauces contain sesame, and is tahini used in the kitchen? (Diner's note: sesame allergy; soy sauce and oils are the usual problem)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "pescatarian",
+          "question_to_ask": "Do your vegetable and seafood dishes use any meat stock?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Sake Bomb",
+      "neighborhood": "mission",
+      "phone": "+14158242878",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10653584703",
+      "website": "https://www.sakebombsf.com/",
+      "why": "Sake Bomb is the fallback: a Japanese place in the Mission. Sesame is unconfirmed, so call +14158242878 and ask whether sesame or sesame oil is in the dishes and whether it is cross-contaminated. Pescatarian options are unconfirmed too, and I have nothing on noise."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "japanese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "sesame_free",
+        "note": "sesame allergy; soy sauce and oils are the usual problem",
+        "severity": "allergy"
+      },
+      {
+        "kind": "pescatarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley",
+      "mission"
+    ],
+    "party_size": 6,
+    "style_notes": "somewhere we can hear each other",
+    "styles": [
+      "cosy",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-17T19:30:00-08:00"
+  },
+  "run_id": "eval_59435361592c",
+  "started_at": "2026-12-16T22:56:48.408706Z",
+  "status": "complete",
+  "summary": "Sesame is an allergy, and I could not confirm it at any of these four. None has a first-party statement on file, and I won't infer one from the cuisine. Call before you book and ask whether sesame or sesame oil is used in the dishes and whether the kitchen cross-contaminates. Pescatarian options are also unconfirmed at all four. I could not check any of them live against the restaurants' own pages, so confirm they can seat six on Thursday 17 Dec when you call. I have nothing on noise levels, so I can't say whether you'll hear each other.",
+  "trace_id": "trace_e22185bb6a82"
+}

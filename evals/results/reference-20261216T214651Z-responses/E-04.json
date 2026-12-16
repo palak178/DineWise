@@ -1,0 +1,133 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000796,
+      "researcher": 0.052533,
+      "writer": 0.042517
+    },
+    "total_tokens_in": 36665,
+    "total_tokens_out": 2756,
+    "total_usd": 0.095847
+  },
+  "could_not_verify": [
+    {
+      "field": "gluten free",
+      "subject": "Clay Pot House",
+      "suggested_action": "Call +14156680838 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "opening hours",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "gluten free",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T22:00:18.004731Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1000 Clement Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Clay Pot House",
+      "neighborhood": "inner-richmond",
+      "phone": "+14156680838",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:10002983839",
+      "website": "https://www.claypothousesf.com/",
+      "why": "Clay Pot House is a Chinese place in Inner Richmond. Gluten-free is unconfirmed: we found no first-party statement, so call and ask whether they can prepare gluten-free dishes and how they keep them separate from dishes containing gluten."
+    },
+    {
+      "address": "127 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: celiac)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "asian",
+        "thai",
+        "chinese",
+        "filipino",
+        "korean",
+        "indian"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "B Star",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159339900",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811580",
+      "website": "https://www.bstarbar.com/",
+      "why": "B Star is in Inner Richmond, with a menu spanning Asian, Thai, Chinese, Filipino, Korean and Indian cuisines, and outdoor seating. We have no opening hours on file for it, so ask whether it is open for your Thursday booking. Gluten-free is also unconfirmed, with no first-party statement found, so ask the same kitchen question on that call."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "gluten_free",
+        "note": "celiac",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_72af19154641",
+  "started_at": "2026-12-16T21:59:49.892460Z",
+  "status": "complete",
+  "summary": "I could not confirm gluten-free at either Clay Pot House or B Star. Neither has a first-party gluten-free statement that we could find, and I am not going to infer it from the cuisine, so call each one and ask before you book. I also could not confirm B Star's opening hours, since none are on file. Live verification against the restaurants' own pages did not give a clear answer for either place, so this rests on our stored snapshot.",
+  "trace_id": "trace_fb4876a055bd"
+}

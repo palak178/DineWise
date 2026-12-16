@@ -1,0 +1,70 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000799,
+      "researcher": 0.135091,
+      "verifier": 0.00935,
+      "writer": 0.014573
+    },
+    "total_tokens_in": 55707,
+    "total_tokens_out": 4768,
+    "total_usd": 0.159815
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:03:03.509063Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "126 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Chapeau!",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153870408",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:way:275081071",
+      "website": "https://www.chapeausf.com/",
+      "why": "Chapeau! is a French restaurant in Inner Richmond, which matches your neighborhood. Our stored hours list it as open at 19:30 on Sat 26 Dec, but we could not check that against the restaurant's own pages, so call to confirm before you head over."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [
+      "french"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "romantic",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-26T19:30:00-08:00"
+  },
+  "run_id": "eval_23b20554fc1c",
+  "started_at": "2026-12-16T21:02:15.492252Z",
+  "status": "complete",
+  "summary": "Chapeau! is the pick: a French place in Inner Richmond, listed as open at 19:30 on Saturday 26 December. I could not confirm one thing: live verification against the restaurant's own pages did not return a clear answer, so this rests on our stored snapshot. Call ahead to check the booking and the hours before you go.",
+  "trace_id": "trace_de5bacb48db9"
+}

@@ -41,3 +41,6 @@ data/traces/
 # Assistant working-notes pointer; conventions live in docs/conventions/ (committed).
 CLAUDE.md
 .claude/
+
+# The employer's brief. Their document, not part of the work being submitted.
+Agentic-Engineer-Job-Description.pdf

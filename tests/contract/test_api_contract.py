@@ -286,7 +286,7 @@ class TestResult:
         assert response.status_code == 500
 
     async def test_a_failed_run_is_answered_honestly_not_with_a_500(self) -> None:
-        """Palak saw the old behaviour in a browser: HTTP 500 and `run '...' finished as
+        """The old behaviour showed in a browser: HTTP 500 and `run '...' finished as
         failed but its result was not stored`.
 
         A failed run is not a server error from the client's side. The request was valid, the

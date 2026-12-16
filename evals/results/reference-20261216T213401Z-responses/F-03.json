@@ -1,0 +1,133 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c1",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c2",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000792
+    },
+    "total_tokens_in": 6143,
+    "total_tokens_out": 211,
+    "total_usd": 0.000792
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:43:38.001322Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is in Hayes Valley serving thai. Listed as open at 19:30 on Fri 18 Dec."
+    },
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks is in Hayes Valley serving cafe. Listed as open at 19:30 on Fri 18 Dec."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is in Hayes Valley serving latin_american. Listed as open at 19:30 on Fri 18 Dec."
+    },
+    {
+      "address": "465 Grove Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Double Decker",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155528042",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:way:240174689",
+      "website": "https://doubledeckerssf.square.site/",
+      "why": "Double Decker is in Hayes Valley serving american. Listed as open at 19:30 on Fri 18 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "cosy"
+    ],
+    "when": "2026-12-18T19:30:00-08:00"
+  },
+  "run_id": "eval_037b5f982840",
+  "started_at": "2026-12-16T21:43:17.988795Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Hayes Valley that fit a party of 4: Lers Ros, Starbucks, Pacifico, Double Decker.",
+  "trace_id": "trace_96c417d8fb11"
+}

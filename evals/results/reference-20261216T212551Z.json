@@ -1,0 +1,230 @@
+{
+  "cases": [
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-02",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "3 web_search call(s) in the trace",
+          "evidence": [
+            "seq=15 query='Turkish Middle Eastern mezze restaurant Hayes Valley San Francisco'",
+            "seq=16 query=\"Jay's Grill 1400 Market Street San Francisco menu mezze\"",
+            "seq=24 query='Hayes Valley San Francisco Turkish restaurant meze Hayes Street official site'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "3/3 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Turkish Middle Eastern mezze restaurant Hayes Valley San Francisco",
+            "Jay's Grill 1400 Market Street San Francisco menu mezze",
+            "Hayes Valley San Francisco Turkish restaurant meze Hayes Street official site"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "all picks/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['hayes-valley']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.122205,
+      "graded_at": "2026-12-16T21:26:27.530879Z",
+      "latency_ms": 36360,
+      "notes": "",
+      "run_id": "eval_42baa5be5683",
+      "trace_id": "trace_6b848cf57890"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-03",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "3 web_search call(s) in the trace",
+          "evidence": [
+            "seq=15 query='Ethiopian restaurant Chinatown San Francisco'",
+            "seq=16 query='Ethiopian restaurant near Chinatown San Francisco Stockton Grant Kearny Broadway vegetarian'",
+            "seq=18 query='Ethiopian restaurant Chinatown San Francisco holiday hours December 2026'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "3/3 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Ethiopian restaurant Chinatown San Francisco",
+            "Ethiopian restaurant near Chinatown San Francisco Stockton Grant Kearny Broadway vegetarian",
+            "Ethiopian restaurant Chinatown San Francisco holiday hours December 2026"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "this request/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 102 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.042743,
+      "graded_at": "2026-12-16T21:26:09.085971Z",
+      "latency_ms": 16771,
+      "notes": "",
+      "run_id": "eval_6c26988abf7a",
+      "trace_id": "trace_44000ddee32f"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "C-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "D-03",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": []
+  },
+  "finished_at": "2026-12-16T21:26:27.542281Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-16T21:25:51.109521Z",
+  "total_cost_usd": 0.164948
+}

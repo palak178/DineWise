@@ -1,0 +1,54 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000793,
+      "researcher": 0.010342
+    },
+    "total_tokens_in": 8576,
+    "total_tokens_out": 667,
+    "total_usd": 0.011135
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:05:53.353031Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "middle_eastern"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "needs halal meat, not just a vegetarian option",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_f241590d94f3",
+  "started_at": "2026-12-16T21:05:45.745737Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_7cdf451a7e2d"
+}

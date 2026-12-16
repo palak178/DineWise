@@ -1,0 +1,129 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:04.759588Z",
+      "id": "c1",
+      "snippet": "We also offer plenty of luscious options for vegetarians.",
+      "source": "site",
+      "url": "https://www.baovalencia.com/about"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.0008,
+      "researcher": 0.086951,
+      "writer": 0.051794
+    },
+    "total_tokens_in": 50291,
+    "total_tokens_out": 4010,
+    "total_usd": 0.139545
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:36:50.204073Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a casual, counter-service cafe in the Mission. That comes from our stored snapshot, not a live check. I have nothing on its seating or group capacity, so ask whether it can handle 40 split across tables."
+    },
+    {
+      "address": "590 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Bao",
+      "neighborhood": "mission",
+      "phone": "+14156587453",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:13062606921",
+      "website": "https://www.baovalencia.com/",
+      "why": "Bao is a Chinese place in the Mission, from our stored snapshot rather than a live check. A page on its site says \"We also offer plenty of luscious options for vegetarians\" [c1], which is the restaurant's own claim. I have nothing on group size, so ask whether they can take 40 across several tables."
+    },
+    {
+      "address": "1050 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Hem by LeQuy",
+      "neighborhood": "mission",
+      "phone": "+14158293442",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:13724354401",
+      "website": "https://pholequy.com/",
+      "why": "Hem by LeQuy is a Vietnamese restaurant in the Mission, per our stored snapshot; we could not confirm anything live. I have no information on its capacity or group bookings, so ask about 40 split over several tables."
+    },
+    {
+      "address": "1026 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": true,
+      "name": "Ritual Coffee Roasters",
+      "neighborhood": "mission",
+      "phone": "+14156411011",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:443372068",
+      "website": "https://ritualroasters.com/",
+      "why": "Ritual Coffee Roasters is the fallback: a casual, counter-service cafe in the Mission with outdoor seating, per our stored snapshot rather than a live check. I do not know how many people it can hold, so call and ask about 40 across several tables."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 40,
+    "style_notes": "leaving party for a colleague; we can split across several tables",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2027-01-02T19:00:00-08:00"
+  },
+  "run_id": "eval_f6277dea4e5a",
+  "started_at": "2026-12-16T21:35:55.150526Z",
+  "status": "complete",
+  "summary": "I could not confirm anything live for any of these four: we could not get a clear answer from the restaurants' own pages, so everything below rests on our stored snapshot. Nothing on file covers whether any of them can take a party of 40 across several tables, so call to check that and your Saturday 7pm slot before you commit.",
+  "trace_id": "trace_3cab16405538"
+}

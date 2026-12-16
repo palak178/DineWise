@@ -214,17 +214,11 @@ class RetrievalResult(BaseModel):
 def _recommendable(rows: Sequence[RestaurantRow], spec: SearchSpec) -> Sequence[RestaurantRow]:
     """The ranked prefix that could actually be recommended.
 
-    The per-restaurant gap checks run over this, not over the whole candidate pool, and that
-    is a correctness fix rather than a tuning knob. `spec.limit` is 20 while a request asks
-    for three picks and a fallback, so before this existed a single row at **rank 18** with
-    no stored hours sent the entire run to the live web - over a restaurant that could never
-    have been recommended, for a question nobody would ask about it. A-05 failed
-    `over_escalates` in the first full run for exactly that, and A-02 and A-04 came within
-    one rank of the same thing.
-
-    That is the brief's fallback rule stated wrongly. "The knowledge base cannot answer this"
-    has to mean the restaurants we would put in front of the diner, not the deepest tail of a
-    pool that exists only to give the reranker something to sort.
+    The per-restaurant gap checks run over this, not the whole candidate pool. `spec.limit`
+    is 20 while a request asks for three picks and a fallback, so a single row at rank 18 with
+    no stored hours would otherwise send the whole run to the live web over a restaurant that
+    could never be recommended. "The knowledge base cannot answer this" has to mean the
+    restaurants we would actually put in front of the diner.
 
     **The limitation, stated rather than hidden.** `agents/verifier.py` takes
     `kept[: max_picks + 1]` *after* dropping hard-rule failures, so attrition can promote a

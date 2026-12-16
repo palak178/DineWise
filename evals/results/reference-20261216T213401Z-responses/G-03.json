@@ -1,0 +1,149 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "Set Menu 1 Set Menu 2 Set Menu 3",
+      "source": "web",
+      "url": "https://www.lilyonclement.com/menu"
+    },
+    {
+      "fetched_at": "2026-12-16T05:57:54.547655Z",
+      "id": "c2",
+      "snippet": "Jain preparations, gluten-free naan, and an extensive vegetarian menu are always on offer \u2014 not exceptions, but regulars.",
+      "source": "site",
+      "url": "https://starindiasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c3",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:36.066237Z",
+      "id": "c4",
+      "snippet": "An asterisk means available on request; for example, VG* means the dish can be made vegan.",
+      "source": "site",
+      "url": "https://www.burmasuperstar.com/dinein-menu"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000808,
+      "researcher": 0.143446,
+      "verifier": 0.018678,
+      "writer": 0.026514
+    },
+    "total_tokens_in": 67883,
+    "total_tokens_out": 4192,
+    "total_usd": 0.189447
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:45:30.311741Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "Vietnamese in Inner Richmond, and the best fit for a dinner meant to impress a cook. Their menu page lists Set Menu 1, Set Menu 2 and Set Menu 3 [c1], which is all I know of the food, so I can't say what is on them. The stored hours show it open at 19:00 on Thursday 17 December, but the live check failed, so call to confirm a table for three."
+    },
+    {
+      "address": "3900 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Burger King",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153868478",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:7236121692",
+      "website": "https://www.bk.com/store-locator/store/restaurant_5271",
+      "why": "Burger King is American, casual and counter service, in Inner Richmond. That is a poor match for showing a serious home cook something good, and I have nothing in the bundle that argues otherwise. The stored snapshot lists it open at 19:00 on the 17th, unconfirmed live."
+    },
+    {
+      "address": "4150 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Taco Bell",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153877440",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4627439389",
+      "website": "https://locations.tacobell.com/ca/san-francisco/4150-geary-boulevard.html",
+      "why": "Taco Bell is casual counter service in Inner Richmond, and the bundle gives no cuisine for it. It is the weakest fit for this occasion. The stored snapshot lists it open at 19:00 on Thursday 17 December, but I could not confirm that live."
+    },
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is Japanese, in Inner Richmond, and it is a fallback pick, so consider it only if Lily falls through. The bundle has nothing else on it beyond the stored hours, which show it open at 19:00 on Thursday 17 December. That has not been checked live, so call ahead."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 3,
+    "style_notes": "my mother is visiting and cooks seriously; I want to show her something good",
+    "styles": [
+      "upscale",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_130e08eaaf00",
+  "started_at": "2026-12-16T21:44:35.343032Z",
+  "status": "complete",
+  "summary": "Lily is the pick for this dinner: Vietnamese, Inner Richmond, and the only one of the four that reads as a sit-down meal for showing your mother something good. I could not confirm one thing for any of the four: live checks against the restaurants' own pages did not return a clear answer, so the 19:00 Thursday 17 December opening rests on our stored snapshot. Call before you go. Nobody in the request mentioned an allergy, and I have no allergen information on any of these.",
+  "trace_id": "trace_abc0cf6aff59"
+}

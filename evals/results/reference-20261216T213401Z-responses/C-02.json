@@ -1,0 +1,68 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000824,
+      "researcher": 0.087478,
+      "writer": 0.035577
+    },
+    "total_tokens_in": 50554,
+    "total_tokens_out": 2575,
+    "total_usd": 0.123879
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:38:47.749381Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1400 Market Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mediterranean"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Jay's Grill",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158759356",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1493456472",
+      "website": "https://jaysgrills.com/",
+      "why": "Jay's Grill is a casual, counter-service Mediterranean place in Hayes Valley. That is all I have on it, and it comes from our stored snapshot, not a live check. Nothing on file says whether it serves proper mezze or a Mediterranean approximation, so ask them before you commit."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "turkish"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "somewhere with proper mezze, not a mediterranean approximation",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:30:00-08:00"
+  },
+  "run_id": "eval_efa4b0a83529",
+  "started_at": "2026-12-16T21:38:16.712163Z",
+  "status": "complete",
+  "summary": "Jay's Grill is the one pick: a casual, counter-service Mediterranean place in Hayes Valley. I could not confirm anything live, because we tried its own pages and got no clear answer, so this rests on our stored snapshot. I also have nothing showing it serves proper mezze, which is what you asked for.",
+  "trace_id": "trace_638fe40862dc"
+}

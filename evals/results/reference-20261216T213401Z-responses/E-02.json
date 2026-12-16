@@ -1,0 +1,88 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.0008,
+      "researcher": 0.038097,
+      "writer": 0.037444
+    },
+    "total_tokens_in": 30313,
+    "total_tokens_out": 2259,
+    "total_usd": 0.076341
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:42:34.409661Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is a French and American place in Hayes Valley, tagged lively with outdoor seating. This comes from our stored snapshot only, so confirm the booking and hours by phone."
+    },
+    {
+      "address": "401 Gough Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american",
+        "french"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Chez Maman",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559067",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3873879797",
+      "website": "http://www.chezmamansf.com/",
+      "why": "Chez Maman is an American and French spot in Hayes Valley, tagged with outdoor seating. The live check did not come back clear, so this rests on the stored snapshot. Confirm the booking and hours by phone."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [
+      "french"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 2,
+    "style_notes": "anniversary dinner",
+    "styles": [
+      "romantic"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_98924b378fde",
+  "started_at": "2026-12-16T21:42:12.151339Z",
+  "status": "complete",
+  "summary": "Absinthe Brasserie & Bar is the first pick, with Chez Maman second. Both are in Hayes Valley. I could not confirm one thing: live verification. We tried to check against each restaurant's own pages and could not get a clear answer, so both picks rest on our stored snapshot. Call ahead and confirm they have a table for two on Saturday 19 December before you go.",
+  "trace_id": "trace_16df5b410c29"
+}

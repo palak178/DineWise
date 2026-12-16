@@ -1,0 +1,89 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000798,
+      "researcher": 0.034993,
+      "writer": 0.0358
+    },
+    "total_tokens_in": 29018,
+    "total_tokens_out": 2084,
+    "total_usd": 0.071592
+  },
+  "could_not_verify": [
+    {
+      "field": "tree nut free",
+      "subject": "Leleka",
+      "suggested_action": "Call +14159013434 and ask: Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T21:43:10.739365Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "40 Belden Place, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "tree_nut_free",
+          "question_to_ask": "Are tree nuts handled in the kitchen, and can a dish be prepared without any cross-contact? (Diner's note: tree nut allergy, reacts to cashew and walnut)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Leleka",
+      "neighborhood": "chinatown",
+      "phone": "+14159013434",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2336730548",
+      "website": "https://www.lelekasf.com/",
+      "why": "Leleka is a Chinese place in Chinatown with outdoor seating. Our stored snapshot lists it as open at 18:00 on Fri 18 Dec, but that was not checked live. The tree nut allergy is unconfirmed. I have no phone number for them, so find one and ask which dishes contain tree nuts and whether they can accommodate a tree nut allergy."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "tree_nut_free",
+        "note": "tree nut allergy, reacts to cashew and walnut",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:00:00-08:00"
+  },
+  "run_id": "eval_7d015c5369d3",
+  "started_at": "2026-12-16T21:42:47.513188Z",
+  "status": "complete",
+  "summary": "I could not confirm tree nuts at Leleka, the only pick here. There is no first-party statement on file about this allergy and I will not infer one, so please call before you book. I also could not check the restaurant's own pages, so everything below rests on our stored snapshot.",
+  "trace_id": "trace_817feff6e9dc"
+}

@@ -33,7 +33,7 @@ WS-9 (LLM gateway), WS-10a (trace), WS-11 (tools and cassettes), WS-3b (eval cas
 |---|---|---|---|
 | 1 | ~~No LLM API key~~ **RESOLVED 2026-12-15** | Gemini and Groq keys supplied. All six configured steps have now made real, schema-valid structured-output calls. | Keys live in `.env` only (gitignored, `chmod 600`). **They were pasted into a chat transcript and must be rotated after submission.** |
 | 2 | ~~No reachable PostgreSQL~~ **RESOLVED 2026-12-16** | Was blocking WS-6 → WS-7 → WS-10 → WS-15. | **Both** targets now verified: local Docker `pgvector/pgvector:pg16` (PostgreSQL 16.16) and Neon (PostgreSQL 18.7). The migration applies cleanly to each and the same 14 contract tests pass against both. |
-| 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Palak runs `docker compose up -d db`, or supplies Neon. |
+| 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Start the database externally with `docker compose up -d db`, or supply a Neon URL. |
 | 4 | **PostgreSQL cannot run locally in the sandbox** | A local cluster was attempted as a Docker workaround; `initdb` fails at `shmget` because SysV shared memory is denied. Also, pgvector is not installed in the Homebrew PostgreSQL 16. | Same as above. Documented so the attempt is not repeated. |
 | 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
 | 6 | ~~The local DNS resolver refuses the Neon endpoint~~ **RESOLVED 2026-12-16** | Was blocking Neon only; never a project defect. | Workstation DNS set to `8.8.8.8`/`1.1.1.1`. `scutil --dns` confirms both, the endpoint resolves, and `make db-check` against Neon reports PostgreSQL 18.7 with pgvector present. Nothing in the project changed. |
@@ -431,7 +431,7 @@ task is the tests.
 | Cohen's κ, weighted and unweighted | ✅ verified | Checked against textbook values: 2×2 → 0.40, chance agreement → 0.0, perfect → 1.0, degenerate → `None` with a stated reason rather than a division by zero, ordinal near-miss −0.25 unweighted vs +0.29 weighted |
 | Known-bad control set, gating **both** directions | ✅ verified | Six controls authored through the real schemas: ungrounded claim, invented phone, citation contradicting its claim, allergy `verified` with no citation, self-contradicting budget — **plus a positive control (honest abstention) the judge must score ≥ 4**. A judge that flags everything is not strict, it is broken |
 | Blind label sheet | ✅ verified | No judge output, controls unmarked. Mutation-tested: **15/15 caught**; one survivor (*"the human sees fewer citations than the judge"*) was closed by two new tests |
-| **κ against human labels** | ⛔ blocked | Needs 25 blind human labels. **Requires Palak; cannot be delegated** — a judge calibrated against another LLM's labels is not calibrated, which is the entire point of the exercise |
+| **κ against human labels** | ⛔ blocked | Needs 25 blind human labels. **Requires a human labeller; cannot be delegated** — a judge calibrated against another LLM's labels is not calibrated, which is the entire point of the exercise |
 | The 25 sampled calibration items | ⬜ not started | `items.yaml` holds only the 6 controls. Sampled items must be harvested from a real eval run's `responses/` directory |
 
 ---
@@ -754,12 +754,12 @@ Two things this run added to the measuring instrument rather than to the product
 |---|---|
 | **WS-15 (full suite result)** | In progress — see `EVAL_RESULTS.md`. The deterministic suite has been run; the judge pass has not |
 | **WS-17 (error analysis)** | ⬜ Needs ~30 traces from a completed full run |
-| **WS-18 (deploy)** | ⛔ Needs `railway login`, which requires Palak |
+| **WS-18 (deploy)** | ⛔ Needs `railway login`, an interactive account sign-in |
 | **WS-19 (docs)** | ✅ `README.md`, `ARCHITECTURE.md`, `DESIGN.md` written; `EVAL_RESULTS.md` pending the run |
 | Cassette recording | ⬜ `evals/cassettes/` is empty. Determinism currently rests on fixed `reference_now` and temperature 0, not on replayed HTTP |
 | `make eval-retrieval` (recall@10) | ⬜ Needs a hand-labelled relevance set. The target **exits non-zero** saying so rather than printing a number nobody computed |
 
-### Needs Palak specifically (~2 h, cannot be delegated)
+### Needs a human specifically (~2 h, cannot be delegated)
 
 1. **25 blind judge-calibration labels** — the whole point is that they are not an LLM's.
 2. **6 class-G review judgments** — `evals/human_review.md` has the protocol and the cases.

@@ -85,25 +85,12 @@ MAX_CANDIDATES_IN_PROMPT = 8
 
 #: What `could_not_verify` says when live verification did not happen, one sentence per cause.
 #:
-#: These replace `tuple(g.detail for g in state.gap_report.gaps)`, which stood at all three
-#: degraded exits and piped the *retriever's internal diagnostics* into the text a diner
-#: reads. A real example, from `evals/results/reference-20261216T163328Z-responses/D-01.json`:
-#:
-#:     "peanut_free is declared as an allergy and 20 of 20 candidates have no verified
-#:      first-party statement; inference is not acceptable for an allergy"
-#:
-#: Three things were wrong with it. It is written in the register of a log line, not of the
-#: product. It duplicates what the verifier already says per restaurant, in better words and
-#: with the phone number and the exact question attached. And `safety/citations.py` reads it
-#: as an allergen claim carrying no citation - correctly, because it names an allergen, cites
-#: nothing, and contains no phrase `safety/hedging.py` recognises as declining to assert. It
-#: blocked nine of forty-seven cases in the first full eval run, and the grader was right to
-#: block them: internal text had reached the user-facing surface.
-#:
-#: One sentence per *cause* rather than one per *gap*, because the gaps are already surfaced
-#: individually. What a diner cannot learn anywhere else in the response is that the live
-#: check did not run at all, and that is what each of these says. Each one carries a phrase
-#: from `HEDGE_PHRASES` so the citation validator reads it as the disclaimer it is.
+#: Diner-facing prose, not the retriever's gap details: those are written in the register of a
+#: log line, duplicate what the verifier already says per restaurant, and name an allergen
+#: while citing nothing - so `safety/citations.py` correctly blocks them as uncited allergen
+#: claims. One sentence per *cause* rather than per *gap*, since the gaps are already surfaced
+#: individually; what a diner cannot learn elsewhere is that the live check did not run at
+#: all. Each carries a phrase from `HEDGE_PHRASES` so the validator reads it as a disclaimer.
 WEB_TOOLS_UNAVAILABLE_NOTE: Final = (
     "We could not reach the live web for this request, so nothing here was checked against "
     "anything newer than our stored snapshot."
@@ -260,15 +247,11 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
 
     # Allow the shortlisted restaurants' own websites before the loop starts.
     #
-    # The allowlist exists to stop the model being talked into fetching an attacker-chosen URL,
-    # and it starts empty for exactly that reason. But a candidate's website comes from the
-    # knowledge base - validated at build time, never from model output and never from fetched
-    # page content - so it is not attacker-chosen in any sense the guard is defending against.
-    # Leaving it out cost the thing the node exists to do: on the first live run the researcher
-    # tried to read mcdonalds.com to answer a coeliac diner's gluten question and was refused
-    # its own candidate's site, so the most authoritative source available was the one source
-    # it could not open. The prompt's first instruction is "prefer the restaurant's own page";
-    # until now the tool could not honour it.
+    # The allowlist guards against the model being talked into fetching an attacker-chosen
+    # URL. A candidate's website comes from the knowledge base, validated at build time and
+    # never from model output or fetched page content, so it is not attacker-chosen and
+    # belongs on the list - otherwise the most authoritative source for a dietary question is
+    # the one page the tool may not open.
     own_sites = [row.website for row in rows.values() if row.website]
     if own_sites:
         fetcher.allow_urls(own_sites)

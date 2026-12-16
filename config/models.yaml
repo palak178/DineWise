@@ -241,7 +241,7 @@ steps:
     # `judge_differs_from_writer()` compares concrete model ids, so Opus-over-Sonnet would pass
     # that guard while defeating the thing the guard exists for. Cross-vendor is the property
     # that matters; capability is the thing being traded away to keep it. Whether that trade
-    # was affordable is not asserted here - it is measured as Cohen's kappa against Palak's
+    # was affordable is not asserted here - it is measured as Cohen's kappa against
     # blind human labels, and if the agreement target in EVAL_PLAN.md is missed, the reported
     # finding is "the judge was too weak", not a quietly re-pinned model.
     model_override: gemini/gemini-3.5-flash-lite

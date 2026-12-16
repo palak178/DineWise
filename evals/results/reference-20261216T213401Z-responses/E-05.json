@@ -1,0 +1,195 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001003,
+      "researcher": 0.043367,
+      "writer": 0.044972
+    },
+    "total_tokens_in": 32235,
+    "total_tokens_out": 3408,
+    "total_usd": 0.089342
+  },
+  "could_not_verify": [
+    {
+      "field": "halal",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "halal",
+      "subject": "Aaha Indian Cuisine",
+      "suggested_action": "Call +14158142049 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "opening hours",
+      "subject": "YAMO",
+      "suggested_action": "Call +14155538911 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "halal",
+      "subject": "YAMO",
+      "suggested_action": "Call +14155538911 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "halal",
+      "subject": "Udupi Palace",
+      "suggested_action": "Call +14159708000 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:43:17.933924Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3180-82 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Pakwan",
+      "neighborhood": "mission",
+      "phone": "+14152552440",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:529117811",
+      "website": "https://pakwanrestaurant.com/guerrero/",
+      "why": "Pakwan is the first pick: an Indian place in the Mission with outdoor seating. Halal is unconfirmed, since nothing on their own pages says either way. Call and ask whether their meat is halal."
+    },
+    {
+      "address": "3316 17th Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Aaha Indian Cuisine",
+      "neighborhood": "mission",
+      "phone": "+14158142049",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:2026996074",
+      "website": "https://www.aahasfo.com/",
+      "why": "Aaha Indian Cuisine is an Indian restaurant in the Mission. Nothing on their own pages mentions halal, so call and ask whether their meat is halal before you go."
+    },
+    {
+      "address": "3406 18th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "asian",
+        "indian"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "YAMO",
+      "neighborhood": "mission",
+      "phone": "+14155538911",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4151902171",
+      "website": "https://yamosf.net/",
+      "why": "YAMO is an Asian and Indian place in the Mission. I have no hours on file for Saturday, so I cannot say whether it is open for your booking. Halal is also unconfirmed, with nothing on their own pages either way. Call and ask about both."
+    },
+    {
+      "address": "1007 Valencia Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: needs halal meat, not just a vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Udupi Palace",
+      "neighborhood": "mission",
+      "phone": "+14159708000",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10691775450",
+      "website": "https://udupipalacesanfranciscoca.com/",
+      "why": "Udupi Palace is the fallback: an Indian restaurant in the Mission. Their own pages say nothing on halal, so call and ask whether their meat is halal."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "indian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "needs halal meat, not just a vegetarian option",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_43f692a4aef3",
+  "started_at": "2026-12-16T21:42:46.240379Z",
+  "status": "complete",
+  "summary": "Halal is a preference for this group, not an allergy, and I could not confirm it at any of the four: none of their own pages say either way, so call before you book if it matters. I also could not confirm Saturday hours for YAMO, because none are on file. Live checks of the restaurants' pages gave no clear answer, so everything here rests on our stored snapshot. All four are Indian places in the Mission.",
+  "trace_id": "trace_4ec1b57872f6"
+}

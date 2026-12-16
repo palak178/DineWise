@@ -449,15 +449,36 @@ hosted vector databases, and the LLM reranker.
 
 ---
 
-## 10. Optional resources used
+## 10. The brief's reading list — what was used, and what actually helped
 
-From the brief's optional-background section, and what was actually taken from each:
+The brief asks which of its optional resources were used and which were found helpful. Those
+are different questions and the honest answers differ, so they are separated. "Helpful" here
+means it changed a decision in this repository, not that it was agreeable to read.
+
+| Resource | Used | What it changed here |
+|---|---|---|
+| Hamel Husain, *Your AI Product Needs Evals* | **yes — the most helpful of the set** | The whole error-analysis loop. Specifically: look at the data rather than the scores, which is how every defect in §7 was found (the aggregate table showed none of them); binary pass/fail per dimension over a 1-5 blend; and "every failure becomes a test". `EVAL_PLAN.md` §6 is a transcription of this loop. |
+| Hamel Husain, *A Field Guide to Rapidly Improving AI Products* | **yes — second most helpful** | Open-coding traces into a taxonomy **with counts** before fixing anything, which is what stopped the first run's twenty-six warnings from being treated as twenty-six problems. Also the argument that most "model problems" are data or prompt problems — true here: of twenty-two defects found, two were model behaviour and the rest were ours. |
+| Arize, *LLM-as-a-Judge* | **yes** | One dimension per call, a written rubric per dimension, and the judge quoting the spans it scored on. Also the reason the judge is pinned cross-vendor from the writer (`config/models.yaml`) rather than merely to a different model. |
+| Anthropic, *Building Effective Agents* | **yes** | The reason two of five nodes are not agents. Its distinction between workflows and agents is the argument in §5: the retriever has no language problem left to solve, so an LLM there buys latency and nondeterminism for nothing. The researcher is the one genuine agent loop, and it is bounded. |
+| Anthropic, *How we built our multi-agent research system* | **yes** | The orchestrator-worker split, and — more usefully — its warning about token cost in multi-agent systems, which is why the researcher's loop has a turn budget, a search budget and a fetch budget rather than a stop condition the model controls. |
+| OpenAI, *A Practical Guide to Building Agents* | **partly** | Confirmed the structured-output and tool-schema approach already taken. Little that was not covered by the two above; recorded as read rather than claimed as influential. |
+| *Evals Explained* (video) | **partly** | Useful framing, no specific decision traceable to it. Said plainly rather than padded into the list. |
+| Anthropic, *Tips for building AI agents* (video) | **partly** | Reinforced keeping prompts in version control as production components (§5), which was already the approach. |
+
+**What was most load-bearing overall:** the two Husain pieces, by a distance. The single most
+valuable idea in them — *read the traces, not the scores* — is the one that produced every
+defect worth fixing in this project. The judge's first run is the clearest example: the
+aggregate pass rate said 95.7% while thirty-three of forty-seven answers were telling diners
+that no phone number was available for restaurants whose numbers the same response carried.
+
+### Tools and data sources, which is a different list
 
 * **OpenStreetMap / Overpass API** — the tier-1 seed for all 121 restaurants, under ODbL with
   attribution in `data/kb_sample.json`.
-* **Tavily** — the live search provider, with a keyless DuckDuckGo fallback. *No Tavily key is
-  configured in this checkout, so every run carries a `web_search` degradation and the
-  fallback is what actually ran.* Recorded rather than papered over.
+* **Tavily** — the live search provider, with a keyless DuckDuckGo fallback when no key is
+  configured. Whichever path ran is recorded in the trace, and a run on the fallback carries a
+  `web_search` degradation so the answer says so.
 * **Google Places** — live verification only, never persisted.
 * **LiteLLM** — the model gateway.
 * **LangGraph** — graph wiring only, with the honest accounting in §8.

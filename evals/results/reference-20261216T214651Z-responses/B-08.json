@@ -1,0 +1,144 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "Monday - Thursday & Sunday: 9am - 11pm Friday & Saturday: 9am - 2:30am (After 1am take-out only)",
+      "source": "web",
+      "url": "https://www.panchitaspupuseria.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c2",
+      "snippet": "Opening Times Monday 07:00 AM - 05:00 PM Tuesday 07:00 AM - 05:00 PM Wednesday 07:00 AM - 05:00 PM Thursday 07:00 AM - 05:00 PM Friday 07:00 AM - 05:00 PM Saturday 07:00 AM - 05:00 PM Sunday 07:00 AM - 05:00 PM",
+      "source": "web",
+      "url": "https://fayes.gotoeat.net"
+    },
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c3",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000795,
+      "researcher": 0.125841,
+      "verifier": 0.022422,
+      "writer": 0.055489
+    },
+    "total_tokens_in": 68882,
+    "total_tokens_out": 5172,
+    "total_usd": 0.204548
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:55:05.379149Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3170 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 23:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Big Lantern",
+      "neighborhood": "mission",
+      "phone": "+14158638100",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9421608838",
+      "website": "https://www.biglanternsf.com/",
+      "why": "Chinese place in the Mission. Its hours come from our stored snapshot and we could not check them live, so confirm with the restaurant that it is serving at half eleven before you go."
+    },
+    {
+      "address": "3091 16th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Mon-Thu and Sun 9am-11pm; Fri and Sat 9am-2:30am, take-out only after 1am. (checked on https://www.panchitaspupuseria.com/ today)",
+      "is_fallback": false,
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "phone": "+14154314232",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10555829847",
+      "website": "https://www.panchitaspupuseria.com/",
+      "why": "Casual Latin American counter-service spot in the Mission with outdoor seating. Its site lists Friday as 9am-2:30am, with take-out only after 1am [c1], so 23:30 is inside the hours for eating in."
+    },
+    {
+      "address": "3614 18th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as 7:00 AM-5:00 PM every day, but on a community-run third-party page that says it is not the official site. (checked on https://fayes.gotoeat.net today)",
+      "is_fallback": false,
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "phone": "+14155520434",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:10606540535",
+      "website": "https://fayes3614.com/",
+      "why": "A casual Mission cafe with counter service and outdoor seating, but it does not fit a post-gig meal. The listing says 7:00 AM-5:00 PM every day [c2]. It comes from a community-run third-party page that says it is not the official site."
+    },
+    {
+      "address": "515 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 23:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Taqueria La Cumbre",
+      "neighborhood": "mission",
+      "phone": "+14158638205",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4818955821",
+      "website": "https://www.tlctaco.com/",
+      "why": "Mexican fallback in the Mission. Its hours come from our stored snapshot and we could not check them live, so confirm with the restaurant that it is serving at half eleven before you rely on it."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "post-gig, somewhere still serving food at half eleven",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-18T23:30:00-08:00"
+  },
+  "run_id": "eval_d467106b8b54",
+  "started_at": "2026-12-16T21:49:55.147931Z",
+  "status": "complete",
+  "summary": "Panchitas is the pick: its own site lists Friday hours of 9am-2:30am, with take-out only after 1am [c1]. I could not confirm any of the four live. We tried each restaurant's own pages and got no clear answer, so the picks rest on our stored snapshot. Fayes is a poor fit for a late meal: the third-party page lists it as open 7:00 AM-5:00 PM every day [c2].",
+  "trace_id": "trace_272065dc7321"
+}

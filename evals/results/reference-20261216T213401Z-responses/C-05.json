@@ -1,0 +1,165 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "Event Inquiry Planning a gathering for 9 or more?",
+      "source": "web",
+      "url": "https://www.absinthe.com/events"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "ABSINTHE WILL BE CLOSED DECEMBER 24 & 25 AND JANUARY 1 - 6 2027.",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "CATERING & Special events We offer catering for small and large events (10 person minimum). Please call us to get more information and schedule. We offer full buyouts for your holiday parties or special events.",
+      "source": "web",
+      "url": "https://www.suppenkuche.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c4",
+      "snippet": "Private Dining Host your next event with Rich Table.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c5",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c6",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000829,
+      "researcher": 0.217368,
+      "verifier": 0.031737,
+      "writer": 0.053735
+    },
+    "total_tokens_in": 107084,
+    "total_tokens_out": 6179,
+    "total_usd": 0.30367
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:40:38.650825Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Italian in Hayes Valley with outdoor seating. Its site has a Private Dining section reading \"Host your next event with Rich Table\" [c4]. That does not say it fits 18 or that a room is free on the 18th, so ask both. It is listed as open at 19:00 on Friday 18 December, from our stored snapshot rather than a live check."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Absinthe lists closures on Dec 24 and 25 and Jan 1-6, 2027. Dec 18 is not among them, though no explicit statement about Dec 18 was found. (checked on https://www.absinthe.com/ today)",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "French and American in Hayes Valley, tagged lively with outdoor seating. Its events page asks \"Planning a gathering for 9 or more?\" [c1], but it does not mention 18 or a private room. The site says it will be closed December 24 and 25 and January 1-6, 2027 [c2]. The 18th is not among those dates, but I found no explicit statement about that day."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Japanese in Hayes Valley, listed as open at 19:00 on Friday 18 December, from our stored snapshot rather than a live check. I have nothing on file about group size or private rooms, so you would be asking cold whether they can take 18."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "The fallback: Latin American in Hayes Valley, listed as open at 19:00 on Friday 18 December, from our stored snapshot rather than a live check. Nothing on file covers party size or a private room, so ask before counting on it."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 18,
+    "style_notes": "eighteen for a retirement dinner; a private room would be ideal",
+    "styles": [
+      "celebratory"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_4bbfbc084ffd",
+  "started_at": "2026-12-16T21:39:18.583048Z",
+  "status": "complete",
+  "summary": "Rich Table is the pick for the retirement dinner: Italian in Hayes Valley, and its site has a Private Dining section [c4]. I could not confirm three things. First, the live check of the restaurants' own pages did not give a clear answer, so the hours for all four rest on our stored snapshot. Second, none of them has confirmed it can seat 18. Third, none has confirmed a private room for Friday 18 December. Ask each place about both before you commit.",
+  "trace_id": "trace_2898cb5b7364"
+}

@@ -1,0 +1,238 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:12:11.477971Z",
+      "id": "c1",
+      "snippet": "We have a very limited number of items that are gluten free.",
+      "source": "site",
+      "url": "https://www.chayasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:11:04.759588Z",
+      "id": "c2",
+      "snippet": "We also offer plenty of luscious options for vegetarians.",
+      "source": "site",
+      "url": "https://www.baovalencia.com/about"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.00103,
+      "researcher": 0.111372,
+      "writer": 0.05291
+    },
+    "total_tokens_in": 59899,
+    "total_tokens_out": 4828,
+    "total_usd": 0.165313
+  },
+  "could_not_verify": [
+    {
+      "field": "shellfish free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14155522649 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14152852851 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Ritual Coffee Roasters",
+      "suggested_action": "Call +14156411011 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Maruya",
+      "suggested_action": "Call +14155030702 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:22.852858Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Maruya San Francisco 16th Street Filipino allergy shellfish menu' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:22.853422Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Pakwan Guerrero 16th Street San Francisco holiday hours December 2026' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:22.853775Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Big Lantern 16th Street San Francisco Mission hours allergy shellfish' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:25.198520Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Mission San Francisco restaurant holiday hours December 27 2026' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:49.177702Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Pakwan Indian Pakistani restaurant 16th Street San Francisco hours' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-16T21:43:54.302122Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Big Lantern San Francisco 3170 16th Street' failed (HTTPStatusError)"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T21:44:21.988604Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sun 27 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a casual, counter-service cafe in the Mission. Shellfish-free is not confirmed, because there is no first-party statement, so call and ask whether shellfish is handled or prepared on shared surfaces or equipment."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sun 27 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is a casual, counter-service American place in the Mission. Shellfish-free is not confirmed and I won't infer it, so call and ask whether any shellfish items are prepared on shared equipment."
+    },
+    {
+      "address": "1026 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sun 27 Dec.",
+      "is_fallback": false,
+      "name": "Ritual Coffee Roasters",
+      "neighborhood": "mission",
+      "phone": "+14156411011",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:443372068",
+      "website": "https://ritualroasters.com/",
+      "why": "Ritual Coffee Roasters is a casual, counter-service cafe in the Mission with outdoor seating. Shellfish-free is not confirmed, because there is no first-party statement on file, so call and ask whether shellfish is handled on shared equipment."
+    },
+    {
+      "address": "2931 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy - shared fryers and shellfish stock are the worry)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Sun 27 Dec.",
+      "is_fallback": true,
+      "name": "Maruya",
+      "neighborhood": "mission",
+      "phone": "+14155030702",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:9719772830",
+      "website": "https://www.maruyasf.org/",
+      "why": "Maruya is a Japanese place in the Mission, and it is the fallback pick. Shellfish-free is not confirmed, and I won't infer it from the cuisine. Call and ask which dishes contain shellfish and whether shared grills or cutting surfaces are used."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy - shared fryers and shellfish stock are the worry",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "we were hoping for seafood, but the shellfish allergy is the thing that matters",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-27T18:30:00-08:00"
+  },
+  "run_id": "eval_5e22c444b068",
+  "started_at": "2026-12-16T21:43:13.544275Z",
+  "status": "degraded",
+  "summary": "I could not confirm shellfish-free at any of these four, and for a shellfish allergy that is the whole question, so call before you decide. None of them has a first-party statement on file, and I won't infer one. I also could not check any of them against the restaurant's own pages, so everything here rests on our stored snapshot. I have no phone numbers for them in my records, so look each one up and ask. Maruya is listed as a fallback.",
+  "trace_id": "trace_61b70752f2a3"
+}

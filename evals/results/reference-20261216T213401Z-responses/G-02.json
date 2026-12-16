@@ -1,0 +1,128 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c1",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c2",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000803,
+      "writer": 0.053062
+    },
+    "total_tokens_in": 18426,
+    "total_tokens_out": 2599,
+    "total_usd": 0.053865
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T21:44:46.520544Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Thai in Hayes Valley, and the top-ranked fit for a party of two. I have nothing on its atmosphere, price or how it treats a one-course visit, so call if leaving early matters to you."
+    },
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "This is a Starbucks in Hayes Valley, tagged casual and counter-service. It is easy to leave whenever you like, but it is not the nice-but-not-intense dinner you described. Treat it as a low-key fallback, not a date-night restaurant."
+    },
+    {
+      "address": "395 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Doppio Zero",
+      "neighborhood": "hayes-valley",
+      "phone": "+14156243634",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4004977092",
+      "website": "https://dzpizzeria.com/dz-san-francisco/",
+      "why": "Italian in Hayes Valley. The bundle says nothing about this kitchen's format, price or room, so I could not confirm whether stopping after one course is comfortable here."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Japanese in Hayes Valley, ranked as the fallback. The bundle has no price band, menu or atmosphere details for it, so all I can state is the cuisine and the neighborhood."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 2,
+    "style_notes": "first date - nice but not intense, and somewhere it is fine to leave after one course",
+    "styles": [
+      "romantic",
+      "cosy"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_fee2a7e6b3b4",
+  "started_at": "2026-12-16T21:44:22.045553Z",
+  "status": "complete",
+  "summary": "Lers Ros is the pick: Thai, in Hayes Valley, and the top-ranked fit for two. Doppio Zero (Italian) and Nakama Sushi (Japanese, the fallback) follow, all in Hayes Valley. I could not confirm three things for any of them: the price band, whether the room suits a first date, and whether stopping after one course is fine. Nothing on file covers those, so call ahead if they matter. Starbucks is on the list, but it is a casual counter-service cafe, not a sit-down dinner.",
+  "trace_id": "trace_16c5c7e87934"
+}

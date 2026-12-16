@@ -86,9 +86,8 @@ class NeighborhoodConfig(BaseModel):
     def display_name(self, slug: str) -> str:
         """The name a human wrote, for a slug the database stores.
 
-        Slugs are an internal key and read badly in prose - the first live run produced
-        "Subway is in bayview", and "hayes-valley" would have been worse. Falls back to a
-        title-cased slug rather than raising, because a recommendation is not worth failing
+        Slugs are an internal key and read badly in prose ("Subway is in bayview"). Falls
+        back to a title-cased slug rather than raising: a recommendation is not worth failing
         over a label.
         """
         found = self.by_slug(slug)

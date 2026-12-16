@@ -232,35 +232,19 @@ def validate_response(
 
         mentions_pick = any(name in lowered for name in pick_names)
 
-        # Both rules below turn on the same question, and it is **not** whether a restaurant is
-        # named. It is whether the sentence asserts something.
+        # Both rules below turn on whether the sentence *asserts* something, not on whether a
+        # restaurant is named. Keying on the name alone rejects honest abstention - "I could
+        # not confirm tree-nut-free at Leleka, so please call before you book" - which is the
+        # answer this system exists to give, and rejecting it degrades the writer to the
+        # template.
         #
-        # This rule used to read `mentions_pick or _asserts(...)`, and the hours rule below
-        # used `mentions_pick` with no assertion test at all. Naming a pick was therefore
-        # sufficient on its own, which made both rules fire on the product's central
-        # behaviour. From eval run 6, rejected by the writer's own validator:
-        #
-        #     "I could not confirm tree-nut-free at Leleka, the only pick, so please call
-        #      before you book. We found no first-party statement about tree nuts and will
-        #      not infer one."
-        #
-        # That is the answer this system exists to give. It was rejected twice, the writer
-        # degraded to the deterministic template, and the same thing happened on 12 of 47
-        # cases - with almost every other case paying one wasted writer attempt first. A
-        # validator that rejects honest abstention is not a strict validator; it is a
-        # validator pointed at the wrong behaviour, and it trains the system away from the
-        # single thing the brief most wants.
-        #
-        # The residual hole is stated rather than papered over: a sentence that both asserts
-        # and disclaims - "Leleka is tree-nut-free, so call ahead" - reads as hedged and
-        # escapes this check. Clause-splitting was tried and rejected, because every split
-        # rule produced new false positives on real abstention prose ("including whether
-        # Leleka is tree-nut-free"), and a false positive here costs the honest answer while a
-        # false negative costs a second line of defence. This is not the line of defence that
-        # matters for allergy safety: the per-diner constraint matrix is built by
-        # `safety/dietary.py` from verified first-party evidence only, and the must-hold
-        # grader recomputes it from the knowledge base rather than reading the prose. See
-        # `EVAL_PLAN.md` section 9.
+        # Residual hole, stated rather than papered over: a sentence that both asserts and
+        # disclaims ("Leleka is tree-nut-free, so call ahead") reads as hedged and escapes
+        # this check. Clause-splitting was tried and produced new false positives on genuine
+        # abstention prose; a false positive costs the honest answer, a false negative costs a
+        # second line of defence. Allergy safety does not rest here - `safety/dietary.py`
+        # builds the constraint matrix from verified first-party evidence only, and the
+        # must-hold grader recomputes it from the database. See `EVAL_PLAN.md` section 8.
         asserts = _asserts(lowered)
 
         mentions_safety_term = any(term in lowered for term in _SAFETY_TERMS)

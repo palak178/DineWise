@@ -1,7 +1,7 @@
 """The calibration sampler.
 
 The thing under test is a selection rule, and a selection rule is exactly the sort of code that
-looks obviously correct and is not. Its output costs Palak roughly two hours of blind labelling
+looks obviously correct and is not. Its output costs a labeller roughly two hours of blind labelling
 and cannot be re-derived afterwards: if the sample is flat, κ comes back undefined and the two
 hours bought nothing. So the properties asserted here are the ones that make the sample worth
 labelling - spread, determinism, and the absence of anything that would tell the labeller what
