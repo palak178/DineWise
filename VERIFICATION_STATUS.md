@@ -392,15 +392,19 @@ task is the tests.
 
 ---
 
-## WS-14 · The API, and two outages a full unit suite could not see
+## WS-14 · The API, and four outages a full unit suite could not see
 
 | Item | Status | Evidence |
 |---|---|---|
 | **`POST /api/plan` returned 500 on every single request** | ✅ fixed, 🧪 regression | `runs.request_digest` was `String(64)`; `hash_text` returns `"sha256:" + 64 hex` = 71 characters. Every request died with `DataError: value too long for type character varying(64)`. **1,811 unit tests and 18 contract tests passed**, because all of them ran against a session double. Fixed by migration `0004_request_digest_width` (width 80), with 17 tests that assert every column is wide enough for what its writer actually produces |
 | **`create_run` never set `started_at`, which is `NOT NULL`** | ✅ fixed, 🧪 regression | `NotNullViolationError` on every POST, **masked by the bug above** — the first error fired before this one could. Fixed at the writer rather than by relaxing the column: it is indexed and is how a stuck queue gets noticed |
 | The lesson, recorded because it generalises | — | **A double that accepts everything proves nothing about the thing it stands in for.** Two production outages sat behind a fully green suite because every test in it shared one fake session |
-| `/api/health` against the real stack | ✅ verified | `{"status":"ok","kb_restaurant_count":121,"llm_configured":true,"web_search_configured":false}` |
-| `POST /api/plan` → `202` → poll → complete | ✅ verified | Walked end-to-end against uvicorn on :8000 with the live KB and live models |
+| **A config key newer than the running process killed every request — twice** | ✅ fixed, 🧪 4 tests | `api/main.py` validates `config/models.yaml` at boot and refuses to start if it will not load. Added after `provider_timeout_floor_s` went into the YAML while an older uvicorn was still serving. It then **failed to prevent the identical outage** with `provider_fixed_temperature` (`run_51bbaa4417ce`, 19:35 UTC, read from `RunRow.error`), because `LLMRouter.__init__` re-read the file on **every router construction**: the config was re-read per request while the code validating it stayed frozen at import. Boot-time validation of a file that is re-read later proves only that it loaded at boot. Now cached per process like `get_settings()`, so the config a request uses is by construction the one the boot check approved |
+| The second lesson, also recorded because it generalises | — | **A check is only as strong as the assumption it rests on, and nothing was enforcing this one.** The boot check was written, tested, and shipped — and was structurally incapable of catching the thing it was written for. Two of the four outages in this table were the same outage |
+| **The failure answer held up in production** | ✅ verified | The same broken run returned a *stored failure response* rather than a 500: "the failure was on our side", a degradation panel, and the run id. That is the `failure_response` path working under a real fault it was not specifically written for |
+| `/api/health` against the real stack | ✅ verified | `{"status":"ok","kb_restaurant_count":121,"llm_configured":true,"web_search_configured":true}` — `web_search_configured` became `true` on 2026-12-16 when a Tavily key was supplied, retiring the standing `web_search` degradation every prior run carried |
+| `POST /api/plan` → `202` → poll → complete | ✅ verified | Walked end-to-end against uvicorn on :8000 with the live KB and live models. On the Bedrock + Tavily build: `run_bf4c3479075a` → **`complete`, 4 picks, $0.0446, zero degradations** — the first fully clean run the project has produced — with 20 trace events and model calls on `claude-haiku-5-5` and `claude-sonnet-5-5` |
+| **The contract rejects what it should** | ✅ verified | A request carrying an `allergies` field (not in `PlanRequest`) returned `400` naming the field: `{"field":"body.allergies","problem":"Extra inputs are not permitted"}`. Found by making the mistake live rather than by testing for it |
 | Streamlit UI against the live API | ✅ verified | `streamlit` on :8501, HTTP 200, questionnaire → trace pane → picks. Started outside the sandbox, which blocks local port binding |
 | Rate limit, request-size caps, structured logs | 🧪 tested | Contract tests pass; not exercised under real concurrent load |
 

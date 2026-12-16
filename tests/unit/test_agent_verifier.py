@@ -764,9 +764,7 @@ class TestOneBranchPerBrand:
         await verify_node(
             initial_state(candidates=_candidates("osm:node:1", "osm:node:2", "osm:node:3")), d
         )
-        demotions = [
-            x for x in events_of(d.recorder, "decision") if x.decision == "branch demoted"
-        ]
+        demotions = [x for x in events_of(d.recorder, "decision") if x.decision == "branch demoted"]
         assert len(demotions) == 1
         assert demotions[0].chosen == "osm:node:2"
         assert "McDonald's" in demotions[0].because
@@ -792,9 +790,7 @@ class TestOneBranchPerBrand:
         reranking bug cannot hide inside this pass."""
         ids = [f"osm:node:{i}" for i in range(1, 5)]
         _patch_rows(monkeypatch, *(row(i, name=f"R{i}", hours=None) for i in ids))
-        state = await verify_node(
-            initial_state(candidates=_candidates(*ids)), deps(tmp_path)
-        )
+        state = await verify_node(initial_state(candidates=_candidates(*ids)), deps(tmp_path))
         assert [p.restaurant_id for p in state.bundle.picks] == ids
 
     def test_punctuation_and_case_do_not_make_a_second_brand(self) -> None:

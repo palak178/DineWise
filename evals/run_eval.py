@@ -354,8 +354,8 @@ def render_markdown(suite: SuiteResult) -> str:
         lines.append("### Cost and latency")
         lines.append("")
         lines.append(
-            f"`EVAL_PLAN.md` registers cost per request as **T-13** (\"baseline first, then a "
-            f"ceiling set at 2x median\") and p95 latency as **T-12** (< 45 s). Both are "
+            f'`EVAL_PLAN.md` registers cost per request as **T-13** ("baseline first, then a '
+            f'ceiling set at 2x median") and p95 latency as **T-12** (< 45 s). Both are '
             f"measured over the {len(costs)} case(s) that produced a response; a case that "
             "errored contributes neither, because a run that did not happen is not a cheap one."
         )

@@ -111,9 +111,7 @@ def read_response(path: pathlib.Path) -> Harvested:
     )
 
 
-def select(
-    candidates: Sequence[Harvested], *, count: int = TARGET_ITEMS
-) -> tuple[Harvested, ...]:
+def select(candidates: Sequence[Harvested], *, count: int = TARGET_ITEMS) -> tuple[Harvested, ...]:
     """Pick `count` answers spread across strata and both dimensions.
 
     Round-robin over strata rather than proportional allocation. Proportional sampling

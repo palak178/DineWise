@@ -316,8 +316,12 @@ def test_no_committed_cassette_contains_a_credential() -> None:
     import re
 
     cassette_dir = Path(__file__).resolve().parents[2] / "evals" / "cassettes"
-    pattern = re.compile(r"\bAIza[A-Za-z0-9_\-]{30,}\b|\b(?:tvly|gsk|sk-ant|ghp)[-_][A-Za-z0-9_\-]{8,}\b")
+    pattern = re.compile(
+        r"\bAIza[A-Za-z0-9_\-]{30,}\b|\b(?:tvly|gsk|sk-ant|ghp)[-_][A-Za-z0-9_\-]{8,}\b"
+    )
     offenders = [
-        path.name for path in sorted(cassette_dir.glob("*.json")) if pattern.search(path.read_text("utf-8"))
+        path.name
+        for path in sorted(cassette_dir.glob("*.json"))
+        if pattern.search(path.read_text("utf-8"))
     ]
     assert offenders == [], f"cassettes carrying a credential: {offenders}"

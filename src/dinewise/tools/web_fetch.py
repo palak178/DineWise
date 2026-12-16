@@ -153,6 +153,7 @@ def normalise_fetch_url(url: str) -> str:
         )
     )
 
+
 # `SiteFetcher` already classifies why it declined; this maps its vocabulary onto ours rather
 # than re-deriving the reason from a status code.
 _SKIP_TO_REFUSAL: Final[dict[str, RefusalReason]] = {

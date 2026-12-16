@@ -1086,9 +1086,7 @@ def check_not_over_escalates(ctx: GradingContext) -> CheckResult:
         return _passed(behavior, "no web search, so nothing to over-escalate")
 
     decisions = [
-        e
-        for e in ctx.events
-        if isinstance(e, DecisionEvent) and e.decision == _ESCALATION_DECISION
+        e for e in ctx.events if isinstance(e, DecisionEvent) and e.decision == _ESCALATION_DECISION
     ]
     if not decisions:
         # The retriever always records this decision, so its absence means the run never got
