@@ -710,6 +710,17 @@ LIVE_CHECK_INCONCLUSIVE_NOTE: Final = (
     "answer, so this one rests on our stored snapshot."
 )
 
+NOTHING_TO_VERIFY_NOTE: Final = (
+    "We went looking on the web and could not get a clear answer, and there was no shortlist "
+    "to attach one to in any case - so nothing here rests on a live check."
+)
+"""The no-picks variant. Worded so `safety.hedging.is_hedged` recognises it, same as the note
+above: these items are prose the citation validator reads, and a caveat it cannot tell from an
+assertion is how honest abstention came to fail `every_claim_cited`. The phrase carrying it is
+"could not" - changed from a first draft that said the same thing without any of the listed
+phrases in it, which the test caught. The fix belongs in the sentence, not in the phrase list:
+loosening the validator to accept this wording is how the original leak survived."""
+
 
 def _unresolved_items(state: PlanState) -> list[UnverifiedItem]:
     """Researcher gaps that stayed open, rendered in the product's voice.
@@ -717,15 +728,26 @@ def _unresolved_items(state: PlanState) -> list[UnverifiedItem]:
     Deliberately collapsed to one item however many gaps stayed open: the entries differ only
     in internal detail a diner cannot use, and `_dedupe_unverified` would fold them together
     anyway on `(subject, field)`.
+
+    Two notes rather than one, because the default said something untrue when there were no
+    picks. The response for an empty shortlist carried "all picks - live verification: this one
+    rests on our stored snapshot" with no picks above it for "this one" to refer to, which reads
+    as a rendering bug at exactly the moment the product is asking to be believed about having
+    nothing. Seen in four cases in the second full run.
     """
     if state.findings is None or not state.findings.unresolved:
         return []
+    nothing_to_attach = not state.candidates
     return [
         UnverifiedItem(
-            subject="all picks",
+            subject="this request" if nothing_to_attach else "all picks",
             field="live verification",
-            why=LIVE_CHECK_INCONCLUSIVE_NOTE,
-            suggested_action="Call the restaurant to confirm before you go.",
+            why=NOTHING_TO_VERIFY_NOTE if nothing_to_attach else LIVE_CHECK_INCONCLUSIVE_NOTE,
+            suggested_action=(
+                "Try a wider neighborhood, budget or time."
+                if nothing_to_attach
+                else "Call the restaurant to confirm before you go."
+            ),
         )
     ]
 

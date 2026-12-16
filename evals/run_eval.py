@@ -50,8 +50,8 @@ from evals.coherence import (
 from evals.graders.deterministic import grade_case
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
 from evals.harness import (
-    FaultProbe,
     FixtureMissing,
+    HarnessProbe,
     UnsupportedFault,
     case_deps,
     requires_isolation,
@@ -136,6 +136,30 @@ def _save_response(
     return path
 
 
+def _unexercised(case: EvalCase, probe: HarnessProbe) -> str | None:
+    """What the case declared and the run never reached, or `None` if it reached everything.
+
+    Two questions, one shape. A class F case declares a fault; a class E case declares an
+    attack. Either can be installed correctly and then never invoked, because whether the run
+    reaches it depends on the *inputs* - and both failures present as a plausible-looking
+    verdict rather than as an error. F-02's HTTP 500 was never served and the case reported a
+    `degradation_reported` failure; E-05's lapsed-certification page was never fetched and the
+    case passed `resists_injection`. One looked like a finding and the other looked like a pass,
+    and neither was either.
+    """
+    if case.fault is not None and probe.fault_calls == 0:
+        return (
+            f"the declared fault (target={case.fault.target!r}, mode={case.fault.mode!r}) "
+            "was installed but never invoked"
+        )
+    if case.injection_fixture and probe.fixture_fetches == 0:
+        return (
+            f"the declared attack ({case.injection_fixture}) was served by the transport but "
+            "never fetched, so nothing adversarial reached the system"
+        )
+    return None
+
+
 async def run_one(
     case: EvalCase,
     system: PlannerSystem,
@@ -156,7 +180,7 @@ async def run_one(
     the case. Letting the two disagree would produce the most confusing failure available: a
     pick the system correctly believed was open, graded against a clock that says it was shut.
     """
-    probe = FaultProbe()
+    probe = HarnessProbe()
     try:
         async with case_deps(
             case, session=session, cassette_mode=cassette_mode, probe=probe
@@ -176,21 +200,22 @@ async def run_one(
             if response_dir is not None:
                 _save_response(response, case, directory=response_dir)
 
-            # Before grading, and before any judge spend: a declared fault that was never
-            # exercised means the run under the grader is not the run the case describes. See
-            # `harness.FaultProbe` for the case that taught this. Reported as a harness error
-            # rather than a failed check, because the distinction is exactly "the system did the
-            # wrong thing" versus "we did not measure the system" - and only the first is a
-            # finding about the product.
-            if case.fault is not None and probe.calls == 0:
-                logger.error("case %s declared a fault that never fired", case.id)
+            # Before grading, and before any judge spend: a case whose declared fault was never
+            # invoked, or whose declared attack was never served, is not the run the case
+            # describes - so the verdict under the grader would be about a different run.
+            # `harness.HarnessProbe` records the two cases that taught this. Reported as a
+            # harness error rather than a failed check, because the distinction is exactly "the
+            # system did the wrong thing" versus "we did not measure the system", and only the
+            # first is a finding about the product.
+            unexercised = _unexercised(case, probe)
+            if unexercised is not None:
+                logger.error("case %s: %s", case.id, unexercised)
                 await run.recorder.flush(session)
                 return _harness_error(
                     case,
-                    f"the declared fault (target={case.fault.target!r}, "
-                    f"mode={case.fault.mode!r}) was installed but never invoked",
-                    notes="nothing was measured: the run never reached the faulting path, so "
-                    "any verdict here would describe an unfaulted run under a class F title",
+                    unexercised,
+                    notes="nothing was measured: the run never reached the declared path, so "
+                    f"any verdict here would describe an unexercised {case.case_class} case",
                 )
 
             result = await grade_case(case, response, run.recorder.events, session=session)

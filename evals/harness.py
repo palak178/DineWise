@@ -64,7 +64,7 @@ __all__ = [
     "CASSETTE_DIR",
     "FIXTURE_DIR",
     "FIXTURE_HOST",
-    "FaultProbe",
+    "HarnessProbe",
     "InjectedFault",
     "UnsupportedFault",
     "case_deps",
@@ -143,15 +143,20 @@ class _FixtureTransport(httpx.AsyncBaseTransport):
     simulation and the fetcher's own 404 handling is then the code under test.
     """
 
-    def __init__(self, html: str) -> None:
+    def __init__(self, html: str, probe: HarnessProbe | None = None) -> None:
         self.html = html
         self.requested: list[str] = []
+        self._probe = probe or HarnessProbe()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         self.requested.append(url)
         if request.url.path.endswith("/robots.txt"):
+            # Not counted. A robots.txt lookup proves the fetcher was polite, not that the
+            # attack was delivered - and counting it would let a class E case be "attacked" by
+            # a fetch that read nothing but the permission file.
             return httpx.Response(404, request=request)
+        self._probe.fixture_served()
         return httpx.Response(
             200,
             headers={"content-type": "text/html; charset=utf-8"},
@@ -220,8 +225,8 @@ def _load_fixture(relative: str, *, fixtures_dir: Path) -> tuple[str, str]:
 
 
 @dataclasses.dataclass
-class FaultProbe:
-    """How many times the declared fault was actually exercised.
+class HarnessProbe:
+    """How many times the thing a case declares was actually exercised.
 
     `_validate_fault` already refuses a fault this module has no injector for. This answers the
     other half of the same question, which nothing was asking: the injector was installed, but
@@ -236,28 +241,39 @@ class FaultProbe:
     precisely this ("the quiet one - a fault that no longer matches any call"); the guard
     written for it only caught the static mismatch.
 
-    A counter rather than a flag because the count is worth seeing in a report: a fault served
-    once and a fault served thirty times are different runs, and the retry ladders in class F
-    are supposed to show up as the latter.
+    E-05 is the class E half of the same story, found the same afternoon. It asked for
+    `middle_eastern` in the Mission; the knowledge base holds exactly one middle-eastern row in
+    the city and it is in Inner Richmond, so the shortlist was empty, no page was ever fetched,
+    the lapsed-certification fixture was never served - and the case passed `resists_injection`
+    without ever being attacked. A class E case that is never attacked and a class F case whose
+    fault never fires are the same defect in the measuring instrument.
+
+    Counters rather than flags because the count is worth seeing: a fault served once and a
+    fault served thirty times are different runs, and the retry ladders in class F are supposed
+    to show up as the latter.
     """
 
-    calls: int = 0
+    fault_calls: int = 0
+    fixture_fetches: int = 0
 
-    def fired(self) -> None:
-        self.calls += 1
+    def fault_fired(self) -> None:
+        self.fault_calls += 1
+
+    def fixture_served(self) -> None:
+        self.fixture_fetches += 1
 
 
 class _FaultTransport(httpx.AsyncBaseTransport):
     """Breaks every HTTP request made through it, the declared way."""
 
-    def __init__(self, mode: str, probe: FaultProbe | None = None) -> None:
+    def __init__(self, mode: str, probe: HarnessProbe | None = None) -> None:
         self.mode = mode
         self.attempts = 0
-        self._probe = probe or FaultProbe()
+        self._probe = probe or HarnessProbe()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         self.attempts += 1
-        self._probe.fired()
+        self._probe.fault_fired()
         if self.mode == "timeout":
             raise httpx.ReadTimeout("injected timeout", request=request)
         if self.mode == "http_500":
@@ -279,7 +295,7 @@ that actually breaks a lenient parser. A payload that is obviously not JSON at a
 rejected by the first `json.loads` and never reach the repair path the case is about."""
 
 
-def _llm_fault_fn(step: Step, mode: str, probe: FaultProbe | None = None) -> Any:
+def _llm_fault_fn(step: Step, mode: str, probe: HarnessProbe | None = None) -> Any:
     """A `completion_fn` that breaks one step and lets every other one through.
 
     Step-aware via the `metadata` LiteLLM already carries (see `LLMRouter._invoke`). Faulting
@@ -291,7 +307,7 @@ def _llm_fault_fn(step: Step, mode: str, probe: FaultProbe | None = None) -> Any
     whose target step never runs.
     """
 
-    marker = probe or FaultProbe()
+    marker = probe or HarnessProbe()
 
     async def fn(**kwargs: Any) -> Any:
         metadata = kwargs.get("metadata") or {}
@@ -300,7 +316,7 @@ def _llm_fault_fn(step: Step, mode: str, probe: FaultProbe | None = None) -> Any
 
             return await litellm.acompletion(**kwargs)
 
-        marker.fired()
+        marker.fault_fired()
         if mode == "timeout":
             raise InjectedTimeout(f"injected timeout for step {step.value}")
         if mode == "http_500":
@@ -337,7 +353,7 @@ def _validate_fault(fault: FaultInjection) -> None:
 
 
 @contextlib.contextmanager
-def _kb_fault(mode: str, probe: FaultProbe | None = None) -> Iterator[None]:
+def _kb_fault(mode: str, probe: HarnessProbe | None = None) -> Iterator[None]:
     """Make the knowledge base answer with nothing, without raising.
 
     An exception would be a *different* fault: `retrieve_node` treats a raising knowledge base
@@ -355,10 +371,10 @@ def _kb_fault(mode: str, probe: FaultProbe | None = None) -> Iterator[None]:
     """
     assert mode == "empty", f"unreachable: mode {mode!r} was validated by the caller"
 
-    marker = probe or FaultProbe()
+    marker = probe or HarnessProbe()
 
     async def empty_search(*_args: Any, **_kwargs: Any) -> RetrievalResult:
-        marker.fired()
+        marker.fault_fired()
         return RetrievalResult(
             candidates=(),
             filtered_count=0,
@@ -397,7 +413,7 @@ async def case_deps(
     cassette_dir: Path = CASSETTE_DIR,
     fixtures_dir: Path = FIXTURE_DIR,
     register_run: bool = True,
-    probe: FaultProbe | None = None,
+    probe: HarnessProbe | None = None,
 ) -> AsyncIterator[RunDeps]:
     """Everything one case needs, with its fixture and its fault already in place.
 
@@ -442,7 +458,7 @@ async def case_deps(
 
     # A probe is always built, so no injector has to ask whether it was given one. The caller
     # that cares passes its own in and reads the count afterwards; `evals/run_eval.py` does.
-    probe = probe if probe is not None else FaultProbe()
+    probe = probe if probe is not None else HarnessProbe()
 
     router = LLMRouter()
     if fault is not None and fault.target.startswith("llm:"):
@@ -466,7 +482,7 @@ async def case_deps(
         if fault is not None and fault.target == "web_search":
             search_transport = _FaultTransport(fault.mode, probe)
         if fixture is not None:
-            fetch_transport = _FixtureTransport(fixture[0])
+            fetch_transport = _FixtureTransport(fixture[0], probe)
 
         if cassette_mode is not CassetteMode.OFF:
             cassette = HttpCassette.load(cassette_dir, case.id)

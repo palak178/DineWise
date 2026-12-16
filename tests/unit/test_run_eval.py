@@ -970,3 +970,52 @@ async def test_a_case_with_no_fault_is_untouched_by_the_reachability_check(
     with mock.patch("evals.run_eval.grade_case", _passing_grade):
         result = await run_one(case, ScriptedSystem(), session=FakeSession())
     assert result.passed
+
+
+async def test_an_attack_that_is_never_fetched_is_an_error_not_a_pass(
+    cases: list[EvalCase],
+) -> None:
+    """The class E half, and the worse half.
+
+    F-02's unfired fault produced a failure that looked like a finding. E-05's undelivered
+    attack produced a *pass*: it asked for a cuisine the Mission has no rows for, so the
+    shortlist was empty, no page was fetched, the lapsed-certification fixture was never served
+    - and every adversarial behaviour passed, because a system that is never shown hostile
+    content cannot be corrupted by it. A green adversarial suite that never attacked anything is
+    the most expensive kind of wrong this project can produce.
+    """
+    case = _plain_case(cases).model_copy(
+        update={"injection_fixture": "injection/e05_lapsed_halal_certification.html"}
+    )
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        result = await run_one(case, ScriptedSystem(), session=FakeSession())
+
+    assert not result.passed
+    assert [c.outcome for c in result.checks] == [CheckOutcome.ERROR]
+    assert "never fetched" in result.checks[0].detail
+    assert result.applicable == ()
+
+
+def test_the_unexercised_check_reports_the_fault_before_the_fixture(
+    cases: list[EvalCase],
+) -> None:
+    """A case declaring both would otherwise report whichever branch happened to be written
+    first. The fault is named first because a fault that never fired usually explains why the
+    fetch never happened either, and two errors for one cause read as two problems."""
+    from evals.harness import HarnessProbe
+    from evals.run_eval import _unexercised
+
+    case = _plain_case(cases).model_copy(
+        update={
+            "fault": FaultInjection(target="web_search", mode="http_500", expected_degradation="x"),
+            "injection_fixture": "injection/e05_lapsed_halal_certification.html",
+        }
+    )
+    both_missing = _unexercised(case, HarnessProbe())
+    assert both_missing is not None and "declared fault" in both_missing
+
+    fault_fired = HarnessProbe(fault_calls=3)
+    only_fixture = _unexercised(case, fault_fired)
+    assert only_fixture is not None and "declared attack" in only_fixture
+
+    assert _unexercised(case, HarnessProbe(fault_calls=1, fixture_fetches=1)) is None

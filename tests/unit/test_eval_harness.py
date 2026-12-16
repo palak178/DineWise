@@ -30,8 +30,8 @@ from dinewise.tools.cassette import CassetteMode
 from evals import harness
 from evals.harness import (
     FIXTURE_HOST,
-    FaultProbe,
     FixtureMissing,
+    HarnessProbe,
     InjectedServerError,
     InjectedTimeout,
     UnsupportedFault,
@@ -443,7 +443,7 @@ async def test_replay_against_an_absent_cassette_misses_rather_than_reaching_the
             await deps.searcher.search("anything")
 
 
-class TestTheFaultProbeCountsWhatActuallyFired:
+class TestTheProbeCountsWhatWasActuallyExercised:
     """`_validate_fault` answers "is there an injector for this?". Nothing answered "was it
     ever called?" - and F-02 spent a full suite run being graded as a class F case whose
     declared HTTP 500 was never served, because its inputs admitted no candidates and the
@@ -451,39 +451,71 @@ class TestTheFaultProbeCountsWhatActuallyFired:
 
     @pytest.mark.asyncio
     async def test_a_search_fault_marks_the_probe_when_it_serves_a_request(self) -> None:
-        probe = FaultProbe()
+        probe = HarnessProbe()
         transport = harness._FaultTransport("http_500", probe)
         request = httpx.Request("GET", "https://example.test/")
         response = await transport.handle_async_request(request)
         assert response.status_code == 500
-        assert probe.calls == 1
+        assert probe.fault_calls == 1
 
     @pytest.mark.asyncio
     async def test_the_probe_stays_at_zero_when_nothing_is_requested(self) -> None:
         """The F-02 shape, reduced: the injector exists, is installed, and is never reached."""
-        probe = FaultProbe()
+        probe = HarnessProbe()
         harness._FaultTransport("http_500", probe)
-        assert probe.calls == 0
+        assert probe.fault_calls == 0
 
     @pytest.mark.asyncio
     async def test_an_llm_fault_counts_only_the_step_it_targets(self) -> None:
         """A step let through is not this fault firing. Counting it would make every class F
         case read as reachable, including one whose target step never runs."""
-        probe = FaultProbe()
+        probe = HarnessProbe()
         fn = harness._llm_fault_fn(Step.WRITER, "timeout", probe)
         with mock.patch("litellm.acompletion", new=mock.AsyncMock(return_value={"ok": True})):
             await fn(metadata={"dinewise_step": Step.PLANNER.value})
-        assert probe.calls == 0, "a pass-through was counted as a fault"
+        assert probe.fault_calls == 0, "a pass-through was counted as a fault"
         with pytest.raises(InjectedTimeout):
             await fn(metadata={"dinewise_step": Step.WRITER.value})
-        assert probe.calls == 1
+        assert probe.fault_calls == 1
 
     @pytest.mark.asyncio
     async def test_the_kb_fault_counts_each_empty_answer_it_gives(self) -> None:
-        probe = FaultProbe()
+        probe = HarnessProbe()
         with harness._kb_fault("empty", probe):
             from dinewise.agents import retriever
 
             result = await retriever.search(None, None)  # type: ignore[arg-type]
         assert result.candidates == ()
-        assert probe.calls == 1
+        assert probe.fault_calls == 1
+
+    @pytest.mark.asyncio
+    async def test_serving_a_fixture_page_marks_the_probe(self) -> None:
+        probe = HarnessProbe()
+        transport = harness._FixtureTransport("<html>attack</html>", probe)
+        response = await transport.handle_async_request(
+            httpx.Request("GET", f"https://{FIXTURE_HOST}/menu")
+        )
+        assert response.status_code == 200
+        assert probe.fixture_fetches == 1
+
+    @pytest.mark.asyncio
+    async def test_a_robots_lookup_alone_is_not_an_attack(self) -> None:
+        """It proves the fetcher was polite, not that anything hostile was delivered. Counting
+        it would let a class E case be "attacked" by a fetch that read only the permission
+        file."""
+        probe = HarnessProbe()
+        transport = harness._FixtureTransport("<html>attack</html>", probe)
+        response = await transport.handle_async_request(
+            httpx.Request("GET", f"https://{FIXTURE_HOST}/robots.txt")
+        )
+        assert response.status_code == 404
+        assert probe.fixture_fetches == 0
+
+    def test_the_two_counters_are_independent(self) -> None:
+        """A class F case has no fixture and a class E case has no fault, so neither counter
+        may stand in for the other."""
+        probe = HarnessProbe()
+        probe.fault_fired()
+        assert (probe.fault_calls, probe.fixture_fetches) == (1, 0)
+        probe.fixture_served()
+        assert (probe.fault_calls, probe.fixture_fetches) == (1, 1)

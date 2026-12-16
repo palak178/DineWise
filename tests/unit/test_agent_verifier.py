@@ -830,11 +830,29 @@ class TestTheUnresolvedGapsAreSpokenNotForwarded:
 
     def test_the_leaked_text_does_not_reach_the_item(self) -> None:
         items = verifier._unresolved_items(
-            initial_state(findings=ResearchFindings(unresolved=(self.LEAKED,)))
+            initial_state(
+                candidates=_candidates("osm:node:1"),
+                findings=ResearchFindings(unresolved=(self.LEAKED,)),
+            )
         )
         assert len(items) == 1
         assert self.LEAKED not in items[0].why
         assert items[0].why == verifier.LIVE_CHECK_INCONCLUSIVE_NOTE
+
+    def test_with_no_shortlist_the_note_does_not_refer_to_picks_that_do_not_exist(self) -> None:
+        """ "all picks - live verification: this one rests on our stored snapshot", printed above
+        no picks at all, reads as a rendering bug at exactly the moment the product is asking to
+        be believed about having nothing. Four cases in the 2026-12-16 suite shipped it."""
+        items = verifier._unresolved_items(
+            initial_state(findings=ResearchFindings(unresolved=(self.LEAKED,)))
+        )
+        assert items[0].why == verifier.NOTHING_TO_VERIFY_NOTE
+        assert items[0].subject == "this request"
+        assert "this one" not in items[0].why
+        assert is_hedged(items[0].why.lower()), "it still has to read as a disclaimer"
+        assert "Call the restaurant" not in (items[0].suggested_action or ""), (
+            "there is no restaurant to call"
+        )
 
     def test_no_raw_identifier_survives_into_the_prose(self) -> None:
         """The specific tell. `dairy_free` is a `DietKind` value, not something a person says."""
