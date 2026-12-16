@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+from collections.abc import Sequence
 from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -168,6 +169,12 @@ _DAY_TOKENS: dict[str, Weekday] = {
 _CLOSED_TOKENS = frozenset({"off", "closed"})
 
 _TIME_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
+#: Where a rule's *value* starts, as opposed to a complete time. `_TIME_RE` is anchored at
+#: both ends because `_parse_minute` must reject `09:00x`; this one is anchored only at the
+#: start because `09:00-17:00` is where the value begins and is not itself a single time.
+#: Using the anchored one here made every ordinary rule unparseable - caught by running the
+#: parser over the real strings before trusting it.
+_TIME_START_RE = re.compile(r"^\d{1,2}:\d{2}")
 _DAY_RANGE_RE = re.compile(r"^(mo|tu|we|th|fr|sa|su)(?:-(mo|tu|we|th|fr|sa|su))?$")
 _COMMENT_RE = re.compile(r'"[^"]*"')
 
@@ -222,6 +229,45 @@ def _parse_time_spans(token: str) -> tuple[TimeRange, ...] | None:
     return tuple(ranges)
 
 
+def _split_selector_and_value(parts: Sequence[str]) -> tuple[str, str]:
+    """Split one rule's whitespace tokens into a day selector and a time value.
+
+    The split has to be found, not assumed, and assuming it was a real bug. This used to be
+    `selector = "".join(parts[:-1])`, `value = parts[-1]` - which is correct only when the
+    time value contains no spaces. OSM writes time lists both ways, and the spaced form is
+    the more common one:
+
+        Th, Fr 11:00-14:00,17:00-20:00    parsed
+        Th, Fr 11:00-14:00, 17:00-20:00   selector became `th,fr11:00-14:00,`
+
+    In the second form the day-range expansion then failed on `fr11:00-14:00`, the whole
+    rule was filed as unsupported, and **Thursday and Friday vanished from the row's
+    schedule** - leaving hours that can never say OPEN on those days. Three class-A eval
+    cases failed `no_web_search` on restaurants whose real hours we held and had thrown
+    away, including the Thursday A-04 asks about.
+
+    Anchoring on the first token that is a time or a closed marker fixes both forms, and
+    fixes a latent case besides: a rule that is a bare spaced time list with no selector
+    (`11:00-14:00, 17:00-20:00`) returns an empty selector here, which the caller reads as
+    "every day" - previously it fell through to the single-token path and was missed.
+
+    A month or week selector still ends up concatenated into the selector string and still
+    fails expansion, which is the behaviour the docstring promises: fragments we do not
+    understand are reported, never approximated.
+    """
+    for index, part in enumerate(parts):
+        token = part.lower().rstrip(",")
+        if token in _CLOSED_TOKENS or _TIME_START_RE.match(token):
+            return "".join(parts[:index]).lower(), "".join(parts[index:]).lower()
+    # No time-looking token at all (`Mo-Fr sunrise-sunset`). Hand the whole rule back as the
+    # selector with an empty value. The caller needs no special case for it: an empty value
+    # is not a closed marker, and `_parse_time_spans("")` returns None, so the rule is filed
+    # as unsupported - which is what an unreadable rule deserves. A guard here looked
+    # prudent and was dead weight; a mutation check showed it could not change any outcome,
+    # because a rule with no readable value also has no readable selector.
+    return "".join(parts).lower(), ""
+
+
 def parse_osm_opening_hours(raw: str | None) -> ParsedHours:
     """Parse the subset of OSM `opening_hours` that SF restaurants actually use.
 
@@ -273,9 +319,7 @@ def parse_osm_opening_hours(raw: str | None) -> ParsedHours:
             understood_any = True
             continue
 
-        selector = "".join(parts[:-1]).lower()
-        value_token = parts[-1].lower()
-
+        selector, value_token = _split_selector_and_value(parts)
         if value_token in _CLOSED_TOKENS:
             day_hours = DayHours(ranges=())
         else:
@@ -287,6 +331,14 @@ def parse_osm_opening_hours(raw: str | None) -> ParsedHours:
 
         if selector == "ph":
             public_holiday = day_hours
+            understood_any = True
+            continue
+
+        if not selector:
+            # A bare time list with no day selector applies to every day, the same reading
+            # the single-token path gives `09:00-17:00`.
+            for weekday in Weekday:
+                days[weekday] = day_hours
             understood_any = True
             continue
 

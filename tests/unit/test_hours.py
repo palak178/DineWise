@@ -442,3 +442,117 @@ def test_weekly_hours_empty_versus_closed_survives_a_round_trip() -> None:
     """Belt and braces on the distinction, at the schema boundary rather than in logic."""
     assert WeeklyHours().is_empty
     assert not WeeklyHours(days={Weekday.MONDAY: DayHours()}).is_empty
+
+
+# ---------------------------------------------------------------------------
+# Spaced time lists - a real extraction bug, found through the eval loop
+# ---------------------------------------------------------------------------
+#
+# Every test above uses the unspaced form (`Mo,We,Fr 10:00-16:00`,
+# `11:00-14:00,17:00-22:00`), and that is precisely why this survived: OSM writes time lists
+# both ways and the spaced form is the more common one. The parser split a rule on
+# whitespace and assumed the *last* token was the whole value, so
+# `Th, Fr 11:00-14:00, 17:00-20:00` produced the selector `th,fr11:00-14:00,`, failed day
+# expansion, and the entire rule was filed as unsupported - **deleting Thursday and Friday
+# from a restaurant whose hours we actually held**.
+#
+# It surfaced from the other end. Three class-A eval cases failed `no_web_search`; the gap
+# report said `hours_not_authoritative`; the rows behind it turned out to have real hours we
+# had thrown away. One parser bug, eleven affected rows, three cases that looked like an
+# agent defect. The strings below are from `data/` rather than invented.
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected_days"),
+    [
+        # Leleka, chinatown. Thursday and Friday were being dropped entirely.
+        (
+            "Mo-We 11:00-14:00; Th, Fr 11:00-14:00, 17:00-20:00",
+            {
+                Weekday.MONDAY,
+                Weekday.TUESDAY,
+                Weekday.WEDNESDAY,
+                Weekday.THURSDAY,
+                Weekday.FRIDAY,
+            },
+        ),
+        # Aaha Indian Cuisine, mission. Tuesday to Thursday were being dropped.
+        (
+            "Tu-Th 11:30-14:30, 17:00-22:30; Fr, Sa 12:00-23:00; Su 12:00-22:00",
+            {
+                Weekday.TUESDAY,
+                Weekday.WEDNESDAY,
+                Weekday.THURSDAY,
+                Weekday.FRIDAY,
+                Weekday.SATURDAY,
+                Weekday.SUNDAY,
+            },
+        ),
+    ],
+)
+def test_a_spaced_time_list_keeps_every_day_it_names(raw: str, expected_days: set[Weekday]) -> None:
+    parsed = parse_osm_opening_hours(raw)
+    assert parsed.outcome is HoursParseOutcome.PARSED, parsed.unsupported
+    assert set(parsed.record.weekly.days) == expected_days
+
+
+def test_a_spaced_time_list_keeps_both_of_its_services() -> None:
+    """Not just the day: the evening service has to survive too. A fix that recovered
+    Thursday but kept only one of its two ranges would still send someone to a closed
+    dining room at 18:00."""
+    parsed = parse_osm_opening_hours("Th, Fr 11:00-14:00, 17:00-20:00")
+    assert len(parsed.record.weekly.days[Weekday.THURSDAY].ranges) == 2
+
+
+def test_the_spaced_and_unspaced_forms_agree() -> None:
+    """They mean the same thing, so they must parse the same. This is the assertion the
+    original tests could not make, because they only ever used one form."""
+    spaced = parse_osm_opening_hours("Mo, We, Fr 10:00-16:00, 18:00-21:00")
+    unspaced = parse_osm_opening_hours("Mo,We,Fr 10:00-16:00,18:00-21:00")
+    assert spaced.record.weekly.days == unspaced.record.weekly.days
+
+
+def test_a_bare_spaced_time_list_applies_to_every_day() -> None:
+    """A latent case the same fix closes. With no day selector the list governs all seven
+    days, exactly as the single-token `09:00-17:00` path already did."""
+    parsed = parse_osm_opening_hours("11:00-14:00, 17:00-20:00")
+    assert set(parsed.record.weekly.days) == set(Weekday)
+    assert len(parsed.record.weekly.days[Weekday.SUNDAY].ranges) == 2
+
+
+def test_an_ordinary_rule_still_parses() -> None:
+    """The failing half, and it caught a real regression in this very fix.
+
+    The first attempt anchored the value search on `_TIME_RE`, which is anchored at *both*
+    ends, so `09:00-17:00` matched nothing and **every** rule became unsupported. Running
+    the parser over the real strings before trusting it is what found that; this test is so
+    nobody has to.
+    """
+    parsed = parse_osm_opening_hours("Mo-Fr 09:00-17:00")
+    assert parsed.outcome is HoursParseOutcome.PARSED
+    assert set(parsed.record.weekly.days) == {
+        Weekday.MONDAY,
+        Weekday.TUESDAY,
+        Weekday.WEDNESDAY,
+        Weekday.THURSDAY,
+        Weekday.FRIDAY,
+    }
+
+
+def test_a_month_selector_is_still_refused_rather_than_approximated() -> None:
+    """The fix must not widen what counts as understood. A month selector still concatenates
+    into the selector string and still fails expansion, because the fragments we skip are
+    almost always restrictions and guessing would overstate availability."""
+    parsed = parse_osm_opening_hours("Jan-Mar Mo-Fr 09:00-17:00")
+    assert parsed.outcome is HoursParseOutcome.UNPARSED
+    assert parsed.unsupported == ("Jan-Mar Mo-Fr 09:00-17:00",)
+
+
+def test_a_rule_with_no_time_at_all_is_unsupported() -> None:
+    """An unreadable rule is not a closure. `_split_selector_and_value` finds no time token,
+    hands the whole rule back as the selector, and day expansion then fails - so the rule is
+    reported rather than silently read as "shut all week", which would be the dangerous
+    reading and the one that reads as a confident answer."""
+    parsed = parse_osm_opening_hours("Mo-Fr sunrise-sunset")
+    assert parsed.outcome is HoursParseOutcome.UNPARSED
+    assert parsed.unsupported == ("Mo-Fr sunrise-sunset",)
