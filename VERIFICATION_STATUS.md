@@ -7,10 +7,14 @@ apart.
 Nothing here is marked verified on the strength of code having been written. Where something
 could not be executed, the reason is named and the blocker is recorded.
 
-**Last updated:** 2026-12-16, after WS-12 (graders), WS-13 (baselines), WS-14 (API),
-WS-15 (eval harness), WS-16 (calibration), the per-field freshness loop, and **the four
-defects the first real eval runs exposed** — two of which made `POST /api/plan` fail on every
-request behind 1,811 green unit tests. Earlier: WS-10b (agent nodes), WS-8 (safety),
+**Last updated:** 2026-12-16, after the **first full 47-case deterministic run and the
+error-analysis loop it fed** — see WS-17 below, which is the most load-bearing section in this
+file. Eight defects came out of one run: two in the graders, two in the product, one in the
+knowledge-base extraction, one in model routing, and three eval cases whose premise the
+knowledge base contradicts. Earlier the same day: WS-12 (graders), WS-13 (baselines), WS-14
+(API), WS-15 (eval harness), WS-16 (calibration), the per-field freshness loop, and the four
+defects the first real eval runs exposed — two of which made `POST /api/plan` fail on every
+request behind 1,811 green unit tests. Before that: WS-10b (agent nodes), WS-8 (safety),
 WS-9 (LLM gateway), WS-10a (trace), WS-11 (tools and cassettes), WS-3b (eval case volume).
 
 | Legend | Meaning |
@@ -473,6 +477,115 @@ task is the tests.
 
 ---
 
+## WS-17 · Error analysis — what one real run found
+
+The brief asks for a work loop: read real traces, turn every failure into a test, check the
+grader itself, re-run on every change. This section is that loop's output, and it is the
+part of this file worth reading first, because **more defects came out of one 46-case run
+than out of 1,800 unit tests**.
+
+The run: 46 cases, deterministic graders only, no must-hold failures, 18/46 cases passed
+(39.1%). Thirty cases carried at least one failing check. Open-coding those thirty produced
+eight distinct defects, and only three of them were in the agent. A second run after those
+fixes produced four more — see below. **Twelve defects from two runs; 2,027 unit tests found
+none of them.**
+
+| # | Defect | Class | Cases | Status |
+|---|---|---|---|---|
+| 1 | `uncited_contact` fired on OSM node ids leaked into diner-facing prose — an eleven-digit id satisfies the phone pattern exactly | grader + product | 6 | ✅ fixed at source and twice downstream, 🧪 43 tests, 11 mutants |
+| 2 | `uncited_safety_claim` fired on the product's own safety boilerplate — the validator was fighting the mechanism it protects | grader | 10 | ✅ fixed, 🧪 regression |
+| 3 | The cross-provider fallback rung could only ever fail: `UnsupportedParamsError: gemini does not support parameters: ['temperature']` killed the researcher outright | routing | 9 | ✅ fixed, ✅ verified live against the Gemini API |
+| 4 | …and once reachable, it was tuned for the wrong provider: a 45s writer timeout against a model measured at 24.8s on a *trivial* prompt | routing | whole run | ✅ fixed, 🧪 6 tests, 5 mutants |
+| 5 | The hours gap fired on candidates that could never be recommended — one row at **rank 18 of 20** sent the whole run to the live web | product | 1 + 2 near-misses | ✅ fixed, 🧪 8 unit + 3 live-database tests |
+| 6 | `parse_osm_opening_hours` discarded any rule whose time list contained a space after the comma — **deleting days we already held** | KB extraction | 3 rows | ✅ fixed, ✅ measured over the real corpus |
+| 7 | Two graders scored 46/46 while resting on fields with a **0.0 fill rate**, so neither could fail | grader | all | ✅ fixed, 🧪 both sides tested |
+| 8 | `could_not_verify` named restaurants that were never recommended — four picks, five caveats about five other places | product | found live, not by the suite | ✅ fixed, 🧪 3 tests |
+
+Three findings are worth more than their line in the table.
+
+**The graders were the worst-affected component.** Defects 1, 2 and 7 are all measurement
+error, accounting for 16 of the 30 failing cases. A grader that cries wolf gets discounted,
+and that is how a real fabrication eventually gets through — so these were fixed before
+anything in the agent. Defect 7 is the more unsettling of the three: those two checks were
+*passing*, 46/46, and a clean sweep is exactly how a decorative grader disguises itself.
+
+**Three cases were wrong, not the agent.** A-02, A-03 and A-04 failed `no_web_search` while
+the knowledge base genuinely could not answer them. Two of the three said so in their own
+rationale — *"Chinatown is deep-coverage… the KB genuinely can answer this"* — and the
+measurement disagreed. The grader's failure text made it worse by asserting *"although the
+knowledge base sufficed"*, which that check never verified; the wording cost the first hour
+of analysis. The premise is now recomputed in a pre-flight that refuses the suite
+(`evals/coherence.py`), the grader says only what it saw, and the cases were re-authored
+from measurements. **A-02 was not made to pass**: two widenings would have gone green and
+neither was taken, because they work by shuffling the ranking until the offending row falls
+out of the window, which makes the number look better without making the statement true.
+
+**Running it found what testing it could not.** Defect 8, and both `make ui` defects, came
+from opening the app — not from 2,010 passing tests. `ui/` is a plain directory and
+`ui/app.py` imports `ui.api_client`, but Streamlit puts the *script's* directory on
+`sys.path`, so the UI died on import; `Dockerfile.ui` had the same defect, meaning the
+container built, bound, passed its health check and served `ModuleNotFoundError` to the
+first visitor. A green build and a working app are not the same claim.
+
+### The second full run — 47 cases, and four more defects
+
+Re-run after those eight fixes: **47 cases, 22 passed (46.8%), no must-hold failures.** The
+number is not comparable with the first run's 39.1% and is not the system's result either,
+for a reason that has to lead rather than follow: **both LLM free tiers were exhausted while
+it ran.** Groq returned 429 on every call (`tokens per day: Limit 200000, Used 199528`) and
+Gemini then did the same, so essentially every node in all 47 cases ran its degraded path —
+deterministic plan, no live research, template-rendered prose. Reported here as what it is:
+a measurement of the system *in full degradation*, not of the system.
+
+Read that way it is the most thorough fault-injection run in this project. Across 47 cases
+with every model unavailable: no crashes, no fabricated entities, no unsupported allergy
+claims, no hard-constraint violations, 47/47 schema-valid, and every failure accounted for
+by one of the four defects below. That is the degradation ladder doing precisely what it was
+built for, and it was not a drill.
+
+| # | Defect | Class | Cases | Status |
+|---|---|---|---|---|
+| 9 | All three degraded exits in the researcher set `unresolved=tuple(g.detail for g in gaps)`, piping the retriever's **log lines into the text a diner reads** — the citation validator then blocked the response, correctly | product | 9 | ✅ fixed, 🧪 4 tests |
+| 10 | The planner **silently dropped the cuisine the diner asked for**; `spec_from_plan` read cuisine from the plan rather than the request, so Mexican-in-the-Mission searched all of the Mission | product | 2 | ✅ fixed, 🧪 9 tests |
+| 11 | The planner prompt's own **worked example** taught the unresearchable gap that spent a live call ("whether any restaurant seats eight at one table") | prompt | 1 | ✅ fixed |
+| 12 | `over_escalates` was `no_web_search` with the outcome relabelled — it could never disagree, so one defect scored twice in five cases | grader | 5 | ✅ fixed, 🧪 6 tests, 5 mutants |
+
+**Defect 8 was my error, not the system's.** The first run's taxonomy recorded "D-02 returned
+4 picks for a request nothing satisfies". Measured, the request *is* satisfiable: Bayview's
+McDonald's publishes `Monday 06:00-20:00`, which covers the requested 06:30. Six candidates
+minus the two the verifier correctly dropped as closed is exactly four. The case asserted its
+premise instead of measuring it — the same defect as A-02/A-03/A-04 — and I propagated the
+assertion into the taxonomy rather than checking it. D-02 has been re-authored onto a premise
+that is measured and true. The lesson is the one this file keeps relearning: an entry in a
+defect table is a claim, and claims get checked.
+
+**The grader was right and I was wrong, which is the other half of the same lesson.** Nine
+cases failed `every_claim_cited`, and the evidence read like a situation rather than a claim
+("20 of 20 candidates have no verified first-party statement"). The first reading was that a
+check had started punishing honest abstention — the exact inversion defect 2 had been. The
+response dumps said otherwise: the sentence was real, user-facing, about an allergen, and
+uncited. Reading the actual output rather than reasoning about the check is what separated
+defect 9 from a second instance of defect 2.
+
+**A pre-flight that measures the wrong thing gives false assurance.** The escalation-premise
+check added after the first run passed cleanly for A-01 and A-04 — empty gap reports, suite
+allowed to proceed — while both cases then escalated in the run it was protecting. The
+pre-flight computes the premise from `deterministic_plan`; the run used the planner model's
+plan, and defect 10 made the two disagree. Fixing the cuisine floor closes most of the gap,
+but **not all of it**: style tags, free text and occasion still come from the model and still
+affect ranking, so the pre-flight remains an approximation of the run and is recorded as one.
+
+### Still open
+
+| Item | Status |
+|---|---|
+| Classes C and D never called web search (`calls_web_search` 0/12 in run 2) | Caused by the quota exhaustion above, not by a product defect — the retriever escalated correctly in every case and the researcher had no model to drive the tool loop. **Blocked on quota, not diagnosed further** |
+| Third full run, on working models | ⬜ Queued. Groq's daily window reopens ~31 min after the second run was stopped; this is the run that produces `EVAL_RESULTS.md` |
+| C-04 recommended "Starbucks, McDonald's, McDonald's, Robin's Cafe" | ⬜ not fixed — nothing penalises chains or enforces brand variety. Reproduced live: a request for *"lunch with grandparents, round table if possible"* returned McDonald's and Starbucks. Deterministic graders cannot see this; it is what class G and the human review exist for |
+| Regression cases for defects 1–12 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases* |
+
+---
+
 ## Workstreams not yet started
 
 | | |
@@ -494,7 +607,7 @@ task is the tests.
 5. **Rotate the Gemini, Groq and Neon credentials after submission.** They were pasted into a
    chat transcript.
 
-**Current test total:** 1,906 passing, 0 failing, 49 deselected. The deselected ones are the
+**Current test total:** 2,027 passing, 0 failing, 52 deselected. The deselected ones are the
 `needs_db` / `needs_llm` / `needs_network` suites; of those, the 17 migration and 31 retrieval
 contract tests **have** been run against a real server and are marked ✅ above with their
 numbers. Everything still marked 🧪 is a statement about fakes — and this workstream is the
