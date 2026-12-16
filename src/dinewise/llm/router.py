@@ -157,6 +157,19 @@ class RoutingConfig(BaseModel):
         "an outage becomes a slower way to fail. The floor raises the timeout for that "
         "provider only, so the fast path stays fast.",
     )
+    provider_fixed_temperature: Mapping[str, float] = Field(
+        default_factory=dict,
+        description="Providers whose models pin their own sampling temperature, and the one "
+        "value they accept. Distinct from the parameter-dropping in "
+        "`_without_unsupported_params`, and the distinction is the whole reason this field "
+        "exists: that function asks LiteLLM whether a model supports `temperature` at all, and "
+        "for Claude 5 on Bedrock the honest answer is yes - "
+        "`get_supported_openai_params` lists it. What the model rejects is every *value* "
+        "except 1. A supported-but-value-constrained parameter is invisible to a "
+        "supported-parameter check, so it needs its own declaration. Keyed by provider rather "
+        "than by model id because the whole `bedrock` profile is Claude 5; a non-Claude model "
+        "added to that profile would need this revisited.",
+    )
     defaults: Defaults = Field(default_factory=Defaults)
     circuit_breaker: BreakerConfig = Field(default_factory=BreakerConfig)
     steps: Mapping[Step, StepConfig]
@@ -533,29 +546,81 @@ class LLMRouter:
         Skipped silently when no key is configured for the other vendor: a rung that would
         fail with an auth error is worse than no rung, because it costs a timeout and writes
         a misleading degradation into the trace.
+
+        **It walks the other provider's tiers, not just its primary one.** This used to be a
+        single rung, on the argument - still in `cross_provider_tier` - that an unavailable
+        provider says nothing about how hard the task is, so the fallback should ask for the
+        same tier rather than a weaker model. That argument is right about an *outage* and
+        wrong about a *quota*, and quota is what actually happens: on 17 December, Gemini's
+        `mid` (`gemini-3.6-flash`) was returning 429 on every call while its `small`
+        (`gemini-3.5-flash-lite`) answered normally and handled tool calls correctly. Groq had
+        spent its hundred requests for the day. So the one working model in the whole
+        configuration was the one tier this ladder could not reach, and twelve eval cases that
+        need a live researcher stayed unmeasured because of a single `return [...]`.
+
+        Primary tier first, so the original preference is preserved and a healthy provider
+        still answers at full strength; the step's own declared fallback tiers after it. Ids
+        are de-duplicated, which matters because Groq's `mid` and `large` resolve to the same
+        model and a repeated rung is a repeated wait for the same refusal.
         """
         other = self._config.cross_provider_fallback
         if other is None:
             return []
-        tier = self._config.cross_provider_tier(step)
-        model = self._config.resolve(other, tier)
-        provider = self._provider_of(model)
-        if provider and provider not in self._settings.configured_providers:
-            return []
-        return [_Attempt(model=model, tier=tier, is_fallback=True)]
+        attempts: list[_Attempt] = []
+        seen: set[str] = set()
+        for tier in self._config.ladder(step):
+            model = self._config.resolve(other, tier)
+            if model in seen:
+                continue
+            seen.add(model)
+            provider = self._provider_of(model)
+            if provider and provider not in self._settings.configured_providers:
+                return []
+            attempts.append(_Attempt(model=model, tier=tier, is_fallback=True))
+        return attempts
 
     def call_kwargs(self, step: Step, tier: Tier, model: str | None = None) -> dict[str, Any]:
         cfg = self._config.steps[step]
         defaults = self._config.defaults
         resolved = model or self._config.resolve(self._profile, tier)
+        wanted = cfg.temperature if cfg.temperature is not None else defaults.temperature
         kwargs: dict[str, Any] = {
             "model": resolved,
-            "temperature": cfg.temperature if cfg.temperature is not None else defaults.temperature,
+            "temperature": self._temperature_for(resolved, wanted),
             "timeout": self._timeout_for(resolved, cfg.timeout_s or defaults.timeout_s),
         }
         if cfg.max_tokens:
             kwargs["max_tokens"] = cfg.max_tokens
         return kwargs
+
+    def _temperature_for(self, model: str, step_temperature: float) -> float:
+        """The step's temperature, or the single value this provider's models allow.
+
+        An *override* rather than a floor, which is the opposite of `_timeout_for` and is
+        deliberate: a timeout floor still honours a step that asks for longer, because more
+        time is never wrong. Here there is no range to negotiate. Claude 5 accepts exactly
+        `1`, so there is one correct value and the step's preference is not a preference the
+        provider can satisfy.
+
+        MEASURED 2026-12-17 against `bedrock/us.anthropic.claude-haiku-5-5`:
+        `temperature=1` OK - `temperature=1.0` OK - omitted OK - `temperature=0`
+        `UnsupportedParamsError`. The failure is raised by LiteLLM before the request leaves
+        the process, so every rung of the Bedrock ladder failed identically and instantly, and
+        the run fell through to Gemini for a reason that had nothing to do with Bedrock being
+        unavailable.
+
+        THE COST, which belongs in the write-up rather than only here: `config/models.yaml`
+        says `temperature: 0.0  # determinism first; evals depend on it`, and on this profile
+        that is no longer true. Runs are not sampling-deterministic. The other two legs of
+        reproducibility are untouched - `reference_now` is pinned per eval case and the HTTP
+        cassettes replay search and fetch byte-for-byte - so what varies is the models' own
+        sampling, not the inputs or the retrieved evidence. The practical consequence is that
+        a single eval case's pass/fail is noisier than it was on Groq, which is an argument for
+        reading the suite rather than individual cases, and for the Wilson intervals
+        EVAL_RESULTS.md already commits to reporting.
+        """
+        fixed = self._config.provider_fixed_temperature.get(self._provider_of(model))
+        return step_temperature if fixed is None else fixed
 
     def _timeout_for(self, model: str, step_timeout_s: float) -> float:
         """A step's timeout, raised to the provider's floor if it has one.

@@ -1,0 +1,143 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001182
+    },
+    "total_tokens_in": 3240,
+    "total_tokens_out": 84,
+    "total_usd": 0.001182
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Columbus Burger",
+      "suggested_action": "Call +14156056181 to confirm.",
+      "why": "no hours on file for Friday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:32:13.939200Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:32:31.127832Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is in Chinatown serving cafe. Listed as open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is in Chinatown serving american. Listed as open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "211 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Chipotle",
+      "neighborhood": "chinatown",
+      "phone": "+14155904199",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2613888359",
+      "website": "https://locations.chipotle.com/ca/san-francisco/211-sutter-st",
+      "why": "Chipotle is in Chinatown serving mexican. Listed as open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "57 Columbus Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "no hours on file for Friday",
+      "is_fallback": true,
+      "name": "Columbus Burger",
+      "neighborhood": "chinatown",
+      "phone": "+14156056181",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:3969664043",
+      "website": "https://www.columbusburger.com/",
+      "why": "Columbus Burger is in Chinatown serving american. no hours on file for Friday."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_b4f848eb2199",
+  "started_at": "2026-12-16T18:32:13.939399Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Chinatown that fit a party of 2: Starbucks, McDonald's, Chipotle, Columbus Burger.",
+  "trace_id": "trace_ceeb1a5d7d26"
+}

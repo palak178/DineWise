@@ -18,17 +18,6 @@ LOCAL = "postgresql+asyncpg://dinewise:dinewise@localhost:5433/dinewise"
 
 #: Every credential `Settings` reads. Cleared from the environment for the whole module by the
 #: fixture below.
-_CREDENTIAL_ENV_VARS = (
-    "ANTHROPIC_API_KEY",
-    "OPENAI_API_KEY",
-    "GEMINI_API_KEY",
-    "GROQ_API_KEY",
-    "AZURE_API_KEY",
-    "TAVILY_API_KEY",
-    "GOOGLE_PLACES_API_KEY",
-)
-
-
 @pytest.fixture(autouse=True)
 def _no_ambient_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make every assertion about an *absent* provider independent of who is running the suite.
@@ -40,11 +29,23 @@ def _no_ambient_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     `configured_providers` come back non-empty and three tests fail for a reason that has
     nothing to do with the code. Found exactly that way.
 
-    Clearing the variables is strictly stronger than `_env_file=None`: the tests now assert
-    what they always meant to assert, rather than what the ambient shell happened to allow.
+    DERIVED from `Settings.model_fields` rather than hand-listed, and that change has its own
+    bug behind it. This fixture used to carry a literal tuple of seven credential variable
+    names. Adding Bedrock as a provider added `aws_bearer_token_bedrock` to `Settings` and
+    nobody added it here, so with that token exported `configured_providers` returned
+    `('bedrock',)` where the test asserted `()` - the exact failure this fixture exists to
+    prevent, reintroduced by the exact mechanism its docstring described. A list that must be
+    updated by hand every time a provider is added will eventually not be.
+
+    So it now clears the environment variable for *every* settings field, not just the ones
+    judged to be secrets. That is deliberately broader than the name suggests: it makes these
+    tests hermetic rather than merely credential-safe, it needs no opinion about which field
+    counts as sensitive, and it cannot rot when a field is added. `Settings` sets no
+    `env_prefix` and is case-insensitive, so the variable for a field is simply its name
+    upper-cased; the tests below all pass what they need explicitly.
     """
-    for name in _CREDENTIAL_ENV_VARS:
-        monkeypatch.delenv(name, raising=False)
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
 
 
 def settings(**kw: object) -> Settings:
@@ -255,3 +256,26 @@ def test_settings_can_be_constructed_without_reading_the_developers_dotenv() -> 
     s = Settings(database_url="postgresql://u:p@host/db", _env_file=None)
     assert s.configured_providers == ()
     assert not s.llm_configured
+
+
+def test_bedrock_is_configured_by_its_token_and_not_by_its_region() -> None:
+    """The region has a default and the token does not, which is the whole trap.
+
+    `aws_region_name` defaults to `us-east-1`, so it is *always* truthy. Keying Bedrock's
+    availability off it - the obvious thing to do, since a region is what the other AWS
+    settings look like - would report Bedrock as configured on a checkout with no AWS
+    credentials at all, and the first real call would then fail with an auth error instead of
+    the router cleanly skipping a provider it cannot reach. Both halves are asserted because
+    only asserting the positive would let that bug through.
+    """
+    without = Settings(database_url="postgresql://u:p@host/db", _env_file=None)
+    assert without.aws_region_name == "us-east-1"  # the default is present...
+    assert "bedrock" not in without.configured_providers  # ...and does not imply a provider
+
+    with_token = Settings(
+        aws_bearer_token_bedrock="bedrock-api-key-test",
+        database_url="postgresql://u:p@host/db",
+        _env_file=None,
+    )
+    assert with_token.llm_configured
+    assert with_token.configured_providers == ("bedrock",)

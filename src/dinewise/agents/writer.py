@@ -35,7 +35,14 @@ from dinewise.llm.voice import with_voice
 from dinewise.neighborhoods import load_neighborhood_config
 from dinewise.safety.citations import validate_response
 from dinewise.safety.hedging import is_hedged
-from dinewise.schemas import ConstraintStatus, Degradation, Pick, PriceBand, Severity
+from dinewise.schemas import (
+    ANYWHERE,
+    ConstraintStatus,
+    Degradation,
+    Pick,
+    PriceBand,
+    Severity,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -411,7 +418,11 @@ def _template_summary(
     point of the honesty rules and it must not depend on a model following them.
     """
     names = [rows[p.restaurant_id].name for p in bundle.picks if p.restaurant_id in rows]
-    where = ", ".join(_neighborhood_name(s) for s in state.request.neighborhoods) or "San Francisco"
+    # `ANYWHERE` is a sentinel, not a neighborhood, and title-casing it produced "4 place(s)
+    # in Anywhere that fit a party of 2" in a real run. A slug that means "no constraint"
+    # has no display name, so the city is the only honest rendering of it.
+    slugs = [s for s in state.request.neighborhoods if s != ANYWHERE]
+    where = ", ".join(_neighborhood_name(s) for s in slugs) or "San Francisco"
     lead = (
         f"{len(names)} place(s) in {where} that fit a party of "
         f"{state.request.party_size}: {', '.join(names)}."

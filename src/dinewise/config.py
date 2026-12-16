@@ -76,6 +76,15 @@ class Settings(BaseSettings):
     groq_api_key: str | None = None
     azure_api_key: str | None = None
 
+    #: Bedrock authenticates with a bearer token rather than an API key, and LiteLLM reads it
+    #: from `AWS_BEARER_TOKEN_BEDROCK` itself. Declared for the same reason as the others -
+    #: so health and profile selection can see it - plus one of its own: the token is a
+    #: *temporary* STS credential with an expiry baked into it, so a run that worked an hour
+    #: ago can fail on auth alone, and a reader of `/api/health` deserves to know the
+    #: difference between "no Bedrock configured" and "Bedrock configured but stale".
+    aws_bearer_token_bedrock: str | None = None
+    aws_region_name: str = "us-east-1"
+
     # ---- Web search -----------------------------------------------------------------
     tavily_api_key: str | None = None
     web_search_max_calls: int = Field(default=6, ge=1, le=20)
@@ -191,6 +200,7 @@ class Settings(BaseSettings):
                 self.gemini_api_key,
                 self.groq_api_key,
                 self.azure_api_key,
+                self.aws_bearer_token_bedrock,
             )
         )
 
@@ -203,6 +213,9 @@ class Settings(BaseSettings):
         instead of failing at the first call with a confusing auth error.
         """
         present = {
+            # First: on this account it is the only profile with three genuinely distinct
+            # tiers, which is what the verifier-above-writer design actually requires.
+            "bedrock": self.aws_bearer_token_bedrock,
             "anthropic": self.anthropic_api_key,
             "openai": self.openai_api_key,
             "gemini": self.gemini_api_key,

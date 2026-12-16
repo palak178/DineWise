@@ -958,13 +958,51 @@ class TestTheCrossProviderFallback:
             "groq/mid-model",
             "groq/small-model",
             "gemini/mid-model",
+            "gemini/small-model",
         ]
 
-    def test_it_asks_the_other_vendor_for_the_primary_tier(self) -> None:
+    def test_it_asks_the_other_vendor_for_the_primary_tier_first(self) -> None:
         """The first provider being unavailable says nothing about how hard the task is, so
-        the rung is the step's own tier rather than the bottom of the ladder."""
+        the *first* rung over there is the step's own tier, not the bottom of the ladder."""
         plan = _cross_router(lambda **_k: None).plan_for(Step.VERIFIER)
-        assert plan[-1].model == "gemini/large-model"
+        gemini = [a.model for a in plan if a.model.startswith("gemini/")]
+        assert gemini[0] == "gemini/large-model"
+
+    def test_it_walks_the_other_vendors_tiers_rather_than_stopping_at_one(self) -> None:
+        """The single-rung version could not reach a working model.
+
+        On 17 December Gemini's `mid` was returning 429 on every call while its `small`
+        answered normally and handled tool calls correctly, and Groq had spent its hundred
+        requests for the day. The only working model in the whole configuration sat on the one
+        tier this ladder did not try, and twelve eval cases needing a live researcher stayed
+        unmeasured because of it. An outage justifies asking for the same tier; a per-model
+        quota does not, and quota is what actually happens.
+        """
+        plan = _cross_router(lambda **_k: None).plan_for(Step.WRITER)
+        gemini = [a.model for a in plan if a.model.startswith("gemini/")]
+        assert gemini == ["gemini/mid-model", "gemini/small-model"]
+        assert all(a.is_fallback for a in plan if a.model.startswith("gemini/"))
+
+    def test_the_committed_config_can_actually_reach_the_working_gemini_model(self) -> None:
+        """Against `config/models.yaml` rather than a fixture, because the claim that matters
+        is about the shipped configuration. The researcher is the step that was stuck: its
+        ladder has to arrive at `gemini-3.5-flash-lite`, the one id on that account answering
+        on 17 December, or the twelve live-web eval cases cannot run at all."""
+        committed = load_routing_config()
+        assert committed.cross_provider_fallback == "gemini"
+        reachable = [
+            committed.resolve("gemini", tier) for tier in committed.ladder(Step.RESEARCHER)
+        ]
+        assert "gemini/gemini-3.5-flash-lite" in reachable, (
+            f"the researcher's cross-provider ladder reaches only {reachable}"
+        )
+
+    def test_a_repeated_id_is_not_a_repeated_rung(self) -> None:
+        """Groq's `mid` and `large` resolve to the same model, and a duplicate rung is a
+        second wait for the same refusal."""
+        plan = _cross_router(lambda **_k: None).plan_for(Step.WRITER)
+        models = [a.model for a in plan]
+        assert len(models) == len(set(models))
 
     def test_it_is_skipped_when_no_key_for_the_other_vendor_is_configured(self) -> None:
         """A rung that can only fail with an auth error is worse than no rung: it costs a
@@ -1297,3 +1335,67 @@ class TestTheProviderTimeoutFloor:
         floor at or below that would be no floor at all."""
         config = load_routing_config()
         assert config.provider_timeout_floor_s.get("gemini", 0) > 24.8
+
+
+class TestTheProviderTemperaturePin:
+    """A parameter can be supported and still reject the value you send.
+
+    Found by probing the real Bedrock endpoint through this gateway rather than through curl,
+    which is the only reason it was found before an eval run rather than during one. Every
+    Claude 5 model accepts `temperature=1` and nothing else, so the planner at 0.0 and the
+    writer at 0.3 both failed - and failed *client-side*, before the request was sent, so all
+    three Bedrock rungs died instantly and the ladder fell through to Gemini for a reason that
+    had nothing to do with Bedrock being unavailable. A trace of that run would have read as a
+    Bedrock outage.
+
+    `_without_unsupported_params` cannot catch this and is not broken for failing to: it asks
+    LiteLLM whether the model supports `temperature`, and the honest answer for Claude 5 is
+    yes. Supported-but-value-constrained is a third state, and it needed its own declaration.
+    """
+
+    def test_the_pin_overrides_the_step_temperature(self) -> None:
+        router = _router(None, provider_fixed_temperature={"bedrock": 1.0})
+        assert router._temperature_for("bedrock/us.anthropic.claude-haiku-5-5", 0.0) == 1.0
+
+    def test_it_overrides_rather_than_floors(self) -> None:
+        """The deliberate opposite of `_timeout_for`. More time is never wrong, so a timeout
+        negotiates; Claude 5 accepts exactly one value, so there is nothing to negotiate. The
+        writer asks for 0.3 and must still be given 1.0, where a floor would have left 0.3 in
+        place and failed the call."""
+        router = _router(None, provider_fixed_temperature={"bedrock": 1.0})
+        assert router._temperature_for("bedrock/us.anthropic.claude-opus-5-5", 0.3) == 1.0
+
+    def test_a_provider_without_a_pin_keeps_its_temperature(self) -> None:
+        """Determinism is still the default everywhere it is actually available. The pin must
+        not become a global surrender of temperature control."""
+        router = _router(None, provider_fixed_temperature={"bedrock": 1.0})
+        assert router._temperature_for("groq/openai/gpt-oss-120b", 0.0) == 0.0
+
+    def test_no_pins_configured_changes_nothing(self) -> None:
+        router = _router(None)
+        assert router._temperature_for("bedrock/us.anthropic.claude-haiku-5-5", 0.0) == 0.0
+
+    def test_the_pin_reaches_the_wire(self) -> None:
+        """The arithmetic being right is not the same claim as the value reaching LiteLLM -
+        the exact gap that let a mutant survive on the parameter filter."""
+        haiku = "bedrock/us.anthropic.claude-haiku-5-5"
+        router = LLMRouter(
+            _config(
+                active_profile="bedrock",
+                profiles={"bedrock": {Tier.SMALL: haiku, Tier.MID: haiku, Tier.LARGE: haiku}},
+                provider_fixed_temperature={"bedrock": 1.0},
+            ),
+            _settings(),
+            completion_fn=lambda **_k: None,
+            profile_override="bedrock",
+        )
+        # The writer is the sharp case: it is the one step that deliberately asks for a
+        # non-zero temperature, so it would fail even if the defaults were left alone.
+        assert router.call_kwargs(Step.WRITER, Tier.MID)["temperature"] == 1.0
+
+    def test_the_shipped_config_pins_the_value_bedrock_actually_accepts(self) -> None:
+        """Binds the test to the real file, and to the measurement. `1.0` is not a tuning
+        choice - it is the only value the probe accepted, so any other value here is a bug
+        rather than a preference."""
+        config = load_routing_config()
+        assert config.provider_fixed_temperature.get("bedrock") == 1.0

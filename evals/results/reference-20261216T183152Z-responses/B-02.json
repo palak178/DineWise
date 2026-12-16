@@ -1,0 +1,286 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000626
+    },
+    "total_tokens_in": 3995,
+    "total_tokens_out": 1088,
+    "total_usd": 0.000626
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14158220956 to confirm.",
+      "why": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "halal",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14158220956 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "gluten free",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14158220956 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14154710874 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "halal",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14154710874 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "gluten free",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14154710874 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "opening hours",
+      "subject": "All Good Pizza",
+      "suggested_action": "Call +14159339384 to confirm.",
+      "why": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "halal",
+      "subject": "All Good Pizza",
+      "suggested_action": "Call +14159339384 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "gluten free",
+      "subject": "All Good Pizza",
+      "suggested_action": "Call +14159339384 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Subway",
+      "suggested_action": "Call +14156579898 to confirm.",
+      "why": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday"
+    },
+    {
+      "field": "halal",
+      "subject": "Subway",
+      "suggested_action": "Call +14156579898 and ask: Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "gluten free",
+      "subject": "Subway",
+      "suggested_action": "Call +14156579898 and ask: Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Our live-verification step could not run for this request, so nothing here was checked against anything newer than our stored snapshot."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Live verification did not run; gaps remain open and are stated.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "researcher",
+      "what_failed": "researcher model unavailable"
+    },
+    {
+      "consequence": "Searching with the keyless DuckDuckGo fallback: fewer results and no relevance scoring, so live gap-filling may be less complete.",
+      "occurred_at": "2026-12-16T18:31:52.381001Z",
+      "stage": "web_search",
+      "what_failed": "TAVILY_API_KEY is not configured"
+    },
+    {
+      "consequence": "The recommendation is rendered from the evidence bundle directly.",
+      "occurred_at": "2026-12-15T09:00:00-08:00",
+      "stage": "writer",
+      "what_failed": "writer model unavailable or could not produce a grounded draft"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T18:32:06.651792Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "5411 3rd Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "bayview",
+      "phone": "+14158220956",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:way:289754597",
+      "website": "https://www.mcdonalds.com/us/en-us/location/22995.html",
+      "why": "McDonald's is in Bayview-Hunters Point serving american. 2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday. We could not confirm halal, gluten free here - call +14158220956 and ask."
+    },
+    {
+      "address": null,
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "bayview",
+      "phone": "+14154710874",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:13822192183",
+      "website": "https://www.starbucks.com/store-locator?map=37.728765,-122.382225,12z&place=3801%203rd%20St%2C%20San%20Francisco%2C%20CA%2094124%2C%20USA",
+      "why": "Starbucks is in Bayview-Hunters Point serving cafe. We have no opening hours on file and could not confirm them. We could not confirm halal, gluten free here - call +14154710874 and ask."
+    },
+    {
+      "address": "1605 Jerrold Avenue",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": false,
+      "name": "All Good Pizza",
+      "neighborhood": "bayview",
+      "phone": "+14159339384",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4852810421",
+      "website": "https://www.allgoodpizza.com/",
+      "why": "All Good Pizza is in Bayview-Hunters Point serving italian. 2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday. We could not confirm halal, gluten free here - call +14159339384 and ask."
+    },
+    {
+      "address": "2599 San Bruno Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "halal",
+          "question_to_ask": "Is your meat halal certified, and is it prepared separately from pork? (Diner's note: observant; needs halal meat or a full vegetarian option)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "gluten_free",
+          "question_to_ask": "Do you have a dedicated gluten-free preparation area, and is the fryer shared with breaded items? (Diner's note: avoiding gluten by choice; a labelled GF option is enough)",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [],
+      "hours_note": "2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday",
+      "is_fallback": true,
+      "name": "Subway",
+      "neighborhood": "bayview",
+      "phone": "+14156579898",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:1230343520",
+      "website": "https://restaurants.subway.com/united-states/ca/san-francisco/2599-san-bruno-ave",
+      "why": "Subway is in Bayview-Hunters Point. 2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a public holiday. We could not confirm halal, gluten free here - call +14156579898 and ask."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "observant; needs halal meat or a full vegetarian option",
+        "severity": "preference"
+      },
+      {
+        "kind": "gluten_free",
+        "note": "avoiding gluten by choice; a labelled GF option is enough",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "bayview"
+    ],
+    "party_size": 8,
+    "style_notes": "big table, somewhere eight of us can actually sit together",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-25T19:30:00-08:00"
+  },
+  "run_id": "eval_de17946f8af2",
+  "started_at": "2026-12-16T18:31:52.381308Z",
+  "status": "degraded",
+  "summary": "4 place(s) in Bayview-Hunters Point that fit a party of 8: McDonald's, Starbucks, All Good Pizza, Subway.",
+  "trace_id": "trace_af91888521e5"
+}

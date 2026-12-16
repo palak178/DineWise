@@ -19,18 +19,30 @@ version: 1
 
 # Which profile is live. Override with MODEL_PROFILE in the environment.
 #
-# `groq` rather than `gemini`, on measured grounds rather than preference. Both were probed
-# with a real structured-output call (`scripts/probe_models.py`, 2026-12-15):
+# `bedrock` as of 2026-12-17, and the reason is a measurement rather than a preference. The
+# three free-tier options were all probed with real structured-output calls:
 #
 #   groq    openai/gpt-oss-20b     OK  1.2s      gemini  gemini-3.5-flash-lite  OK   4.4s
 #           openai/gpt-oss-120b    OK  0.8s              gemini-3.6-flash       OK  24.8s
 #           qwen/qwen3.8-27b       OK  0.3s              gemini-3.5-flash       OK  33.5s
 #           allam-2-7b             OK  0.4s              gemini-pro-latest      429 quota
 #
-# The eval suite makes several model calls per case across 46 cases, so a 20-40x latency
-# difference is the difference between a suite that runs in minutes and one that runs in
-# hours. Groq also had no quota rejections where Gemini's pro tier returned 429 outright.
-active_profile: groq
+# Groq was the right answer on those numbers and held the slot until the free tier ran out
+# underneath a real eval run. The binding limit is not tokens but requests: 100 per day, and
+# a clean 47-case run makes roughly 235 model calls. Run 3 (2026-12-16) therefore produced 35
+# of 47 passes and 12 cases that could not be measured at all - the researcher never got a
+# model, so twelve cases report "unmeasured", not "failed". Gemini's remaining usable id is
+# `3.5-flash-lite` alone; the rest of that key now answers 429. Neither free tier can complete
+# a full suite, which is the whole reason this profile exists.
+#
+# WHAT IT COSTS, stated rather than buried: this profile bills a real AWS account, and it is
+# the only paid dependency in the project. The per-run figure is measured from the trace's own
+# `litellm.completion_cost()` accounting and reported in EVAL_RESULTS.md - not estimated here.
+# Everything else (embeddings, retrieval, the whole deterministic grader suite) stays free and
+# key-free, so `MODEL_PROFILE=groq` still runs the system end to end on a free tier when its
+# daily quota is fresh. That is the fallback, not a fiction: it is the profile this file
+# shipped with until the quota proved insufficient.
+active_profile: bedrock
 
 # The last rung of every step's ladder, on a different vendor's quota.
 #
@@ -46,6 +58,34 @@ active_profile: groq
 cross_provider_fallback: gemini
 
 profiles:
+  # MEASURED 2026-12-17 against the real Bedrock endpoint in us-east-1: every id below
+  # returned a plain completion, valid schema-conforming JSON for `response_format`, AND a
+  # well-formed tool call. The researcher needs all three, which is why all three were probed
+  # rather than assumed.
+  #
+  # This is the only profile on this account whose three tiers are three *different* models,
+  # which matters more than it sounds: the note under `groq` below records that `mid` and
+  # `large` resolve to the same id there, so the verifier was not actually running on a
+  # stronger model than the writer - a stated departure from the design intent. Here it is.
+  #
+  # Ids carry no `-v1:0` suffix and must carry the `us.` prefix. Both are load-bearing:
+  # `bedrock/us.anthropic.claude-haiku-5-5-v1:0` returns "The provided model identifier is
+  # invalid", and the bare `anthropic.claude-haiku-5-5` is INFERENCE_PROFILE-only, so it needs
+  # the regional prefix to resolve. Neither is guessable from the model name, which is the
+  # same lesson the Gemini block below records.
+  #
+  # `claude-fable-5-2` is deliberately absent: it authenticates but returned a Bedrock
+  # BadRequestError on a trivial prompt, and this file does not carry unverified ids.
+  #
+  # COST, unlike every other profile here: this one bills a real AWS account. Haiku sits at
+  # `small` and Sonnet at `mid` so the common path is the cheap one, and Opus is reserved for
+  # `large` - the verifier and the judge, which are the two steps where being wrong is
+  # expensive in a way that dwarfs the token price.
+  bedrock:
+    small: bedrock/us.anthropic.claude-haiku-5-5
+    mid: bedrock/us.anthropic.claude-sonnet-5-5
+    large: bedrock/us.anthropic.claude-opus-5-5
+
   # MEASURED. Every id below returned valid schema-conforming JSON on a real call.
   groq:
     small: groq/openai/gpt-oss-20b
@@ -93,6 +133,26 @@ profiles:
 # behind two and a half minutes of patience.
 provider_timeout_floor_s:
   gemini: 150
+
+# Providers whose models pin their own sampling temperature, and the one value they take.
+#
+# MEASURED 2026-12-17 on `bedrock/us.anthropic.claude-haiku-5-5`: `temperature=1` OK,
+# omitted OK, `temperature=0` raises `UnsupportedParamsError: does not support temperature`.
+#
+# This is NOT the same thing as the parameter-dropping in `_without_unsupported_params`, and
+# the difference is why a separate declaration was needed rather than a reused one: that code
+# asks LiteLLM whether the model supports `temperature`, and for Claude 5 the answer is a
+# truthful yes - `get_supported_openai_params` lists it. Only the *value* is constrained, so a
+# supported-parameter check cannot see the problem. The failure is also raised client-side
+# before the request is sent, which is why every Bedrock rung failed instantly and the ladder
+# fell through to Gemini for a reason unrelated to Bedrock being available.
+#
+# READ THIS NEXT TO `defaults.temperature: 0.0` BELOW, because on this profile that line is no
+# longer true and pretending otherwise would make the eval numbers look more reproducible than
+# they are. Sampling determinism is gone. The other two legs of reproducibility still hold:
+# `reference_now` is pinned per case, and the HTTP cassettes replay search and fetch exactly.
+provider_fixed_temperature:
+  bedrock: 1.0
 
 # Defaults inherited by every step unless overridden.
 defaults:
@@ -169,7 +229,22 @@ steps:
     # ignored when no key for that provider is configured, and `evals/graders/judge.py`
     # refuses to publish numbers when judge and writer resolve to the same model, so this
     # cannot silently stop being true.
-    model_override: gemini/gemini-3.5-flash
+    #
+    # Changed 2026-12-17 from `gemini/gemini-3.5-flash`, which now returns 429 on this key -
+    # `3.5-flash-lite` is the only id on it still answering. That is a downgrade in capability
+    # and it is recorded as one.
+    #
+    # THE TEMPTING WRONG ANSWER, written down so it does not get made later: with `bedrock`
+    # active, `large` resolves to Opus, which is comfortably the most capable model in this
+    # project and would make an obviously better judge than a flash-lite. It is not used,
+    # because the writer resolves to Sonnet and the two share a vendor and a training lineage.
+    # `judge_differs_from_writer()` compares concrete model ids, so Opus-over-Sonnet would pass
+    # that guard while defeating the thing the guard exists for. Cross-vendor is the property
+    # that matters; capability is the thing being traded away to keep it. Whether that trade
+    # was affordable is not asserted here - it is measured as Cohen's kappa against Palak's
+    # blind human labels, and if the agreement target in EVAL_PLAN.md is missed, the reported
+    # finding is "the judge was too weak", not a quietly re-pinned model.
+    model_override: gemini/gemini-3.5-flash-lite
     why: >
       Runs offline during evals, so cost and latency are nearly irrelevant and capability is
       what counts. Deliberately a DIFFERENT model than the writer to reduce self-preference
