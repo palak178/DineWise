@@ -1,0 +1,54 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00094,
+      "researcher": 0.081105
+    },
+    "total_tokens_in": 31168,
+    "total_tokens_out": 2848,
+    "total_usd": 0.082045
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: the shortlist is empty, so there is no restaurant_id to attach a claim to. No restaurant in the Mission with seafood cuisine, price band 2-3 or unknown, and seating for 4 was provided. I ran no searches because my task is to close gaps for shortlisted restaurants, not to find new candidates."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T19:56:27.923318Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "seafood"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy - shared fryers and shellfish stock are the worry",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-27T18:30:00-08:00"
+  },
+  "run_id": "eval_34f56c74d6ef",
+  "started_at": "2026-12-16T19:56:03.778124Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_60f360359bb0"
+}

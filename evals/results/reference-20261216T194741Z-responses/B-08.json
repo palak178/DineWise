@@ -1,0 +1,90 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000801,
+      "writer": 0.017316
+    },
+    "total_tokens_in": 11769,
+    "total_tokens_out": 676,
+    "total_usd": 0.018117
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Panchitas",
+      "suggested_action": "Call +14154314232 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:50:24.920908Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3091 16th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "phone": "+14154314232",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:10555829847",
+      "website": "https://www.panchitaspupuseria.com/",
+      "why": "Panchitas is a casual Latin American counter-service place in the Mission with outdoor seating, which fits the neighbourhood and a relaxed post-gig meal. The catch is that we have no opening hours on file and found none online, so I cannot say it is serving at 23:30. Phone ahead and ask whether the kitchen is still taking orders at half eleven on Friday."
+    },
+    {
+      "address": "3614 18th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "phone": "+14155520434",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10606540535",
+      "website": "https://fayes3614.com/",
+      "why": "Fayes is a casual cafe in the Mission, counter service with outdoor seating. We have no opening hours on file and found none on the live web, so whether it is open at 23:30 on Friday is unconfirmed. As a cafe it is the one I would be more cautious about for late food, but I have no hours to say either way, so call and ask whether they serve food at that time."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "post-gig, somewhere still serving food at half eleven",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-18T23:30:00-08:00"
+  },
+  "run_id": "eval_bab079a042f2",
+  "started_at": "2026-12-16T19:50:17.696543Z",
+  "status": "complete",
+  "summary": "I could not confirm that either place is open at 23:30 on Friday 18 December. Neither Panchitas nor Fayes has opening hours on file, and I found none on the live web, so call before you go; a counter-service spot with no posted hours may well be shut by half eleven. No allergy or dietary need was listed in the request, so nothing there is unverified. Both are in the Mission and fit the $ to $$ budget as far as the bundle shows, but the late-night serving question is open for both.",
+  "trace_id": "trace_8cde0f3767ed"
+}

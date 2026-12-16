@@ -1,0 +1,49 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000807,
+      "researcher": 0.012144
+    },
+    "total_tokens_in": 8653,
+    "total_tokens_out": 841,
+    "total_usd": 0.012951
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "too_few_candidates: This gap isn't a missing fact about a shortlisted restaurant. It says the shortlist has 3 candidates and the product needs at least 4. I can only return quoted facts about the ids on the shortlist (Tastebuds Tastebuds, Diamond Diamond, Cantina Los Mayos Cantina Los Mayos). Any claim about a restaurant not on that list would be discarded, so I did not search for new candidates. Widening the candidate pool (for example, relaxing the hard filters or adding restaurants in neighboring areas) has to happen upstream, not through web research."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:50:33.131141Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "breakfast",
+      "cafe"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 4,
+    "style_notes": "breakfast before the first meeting, somewhere we can sit down",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-22T07:30:00-08:00"
+  },
+  "run_id": "eval_59c77b947d52",
+  "started_at": "2026-12-16T19:50:24.977869Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in inner-richmond that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_9e518651eb71"
+}

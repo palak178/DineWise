@@ -1,0 +1,46 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000958,
+      "researcher": 0.009805
+    },
+    "total_tokens_in": 8381,
+    "total_tokens_out": 957,
+    "total_usd": 0.010763
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: The shortlist I received was empty, so it has no restaurant_ids. I can't attach a claim to an id that isn't on the list, so I made no claims. The empty result looks like a retrieval failure upstream. It doesn't show that no Mission restaurants match."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:47:52.798791Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_2cf6c7e02fc5",
+  "started_at": "2026-12-16T19:47:41.541753Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_3a91e5f32369"
+}

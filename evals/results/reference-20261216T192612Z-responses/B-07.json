@@ -1,0 +1,144 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "ABSINTHE WILL BE CLOSED DECEMBER 24 & 25 AND JANUARY 1 - 6 2027.",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-22T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "Our family style dining experience is available for parties of 5-8 guests, with three hours reserved for your group to enjoy dinner.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/private-events/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c3",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000834,
+      "researcher": 0.205443,
+      "verifier": 0.02339,
+      "writer": 0.057174
+    },
+    "total_tokens_in": 92939,
+    "total_tokens_out": 7866,
+    "total_usd": 0.286843
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "All Good Pizza (thin_coverage gap): it is not on the shortlist, so no claim can be made against it. Search results were third-party snippets only, and I did not fetch the restaurant's own site."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:36:13.997803Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "343 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Clementina",
+      "neighborhood": "inner-richmond",
+      "phone": "+14155718542",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:6791676314",
+      "website": "https://www.clementinasf.com/",
+      "why": "Clementina is an Italian place in the Inner Richmond. Its about page calls it a neighborhood trattoria offering Italian cuisine in a \"100% gluten-free kitchen\" [c3]. Nothing I have covers seating for ten, so call and ask."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is an Italian place in Hayes Valley with outdoor seating. Its private-events page describes a family-style dinner for parties of \"5-8 guests\" [c2], and you are ten. Call and ask whether they can seat ten on the 24th and whether that private format is the only option."
+    },
+    {
+      "address": "801 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": false,
+      "name": "Valencia Pizza & Pasta",
+      "neighborhood": "mission",
+      "phone": "+14156421882",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:12810345420",
+      "website": "https://www.valenciapizzapasta.com/",
+      "why": "Valencia Pizza & Pasta is an Italian place in the Mission, tagged casual and counter service. I have nothing on file about seating ten, so call and ask. The counter-service tag suggests a less formal night than the others."
+    },
+    {
+      "address": "3848 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 24 Dec.",
+      "is_fallback": true,
+      "name": "Bella Trattoria",
+      "neighborhood": "inner-richmond",
+      "phone": "+14152210305",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10755071046",
+      "website": "https://osteriabella.com/",
+      "why": "Bella Trattoria is the fallback: an Italian place in the Inner Richmond. That is all the evidence I have, including nothing on seating for ten, so call before relying on it."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "anywhere"
+    ],
+    "party_size": 10,
+    "style_notes": "ten of us, anywhere in the city, we will travel for the right room",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2026-12-24T19:00:00-08:00"
+  },
+  "run_id": "eval_d9510d7a5f8d",
+  "started_at": "2026-12-16T19:34:08.461267Z",
+  "status": "complete",
+  "summary": "Clementina in the Inner Richmond is the lead pick: its own about page describes a \"100% gluten-free kitchen\" [c3], which is the restaurant's claim and not something I can vouch for. I could not confirm that any of the four can seat ten; the only party-size evidence is Rich Table's private-events page, which covers parties of 5-8 guests [c2]. I also could not confirm anything live, since the search returned only third-party snippets and I did not fetch the restaurants' own sites. Call each place about a table for ten on the 24th before you decide.",
+  "trace_id": "trace_468b2b975fd2"
+}

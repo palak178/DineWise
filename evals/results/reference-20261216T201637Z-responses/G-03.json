@@ -1,0 +1,141 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:54.547655Z",
+      "id": "c1",
+      "snippet": "Jain preparations, gluten-free naan, and an extensive vegetarian menu are always on offer \u2014 not exceptions, but regulars.",
+      "source": "site",
+      "url": "https://starindiasf.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:21.135136Z",
+      "id": "c2",
+      "snippet": "Clementina is a neighborhood Italian trattoria in the vibrant Inner Richmond of San Francisco, offering authentic Italian cuisine in a 100% gluten-free kitchen.",
+      "source": "site",
+      "url": "https://www.clementinasf.com/about-us"
+    },
+    {
+      "fetched_at": "2026-12-15T20:09:32.604418Z",
+      "id": "c3",
+      "snippet": "We also have a gluten-free blueberry lemon scone, and you can swap in gluten-free sourdough on sandwiches and toast.",
+      "source": "site",
+      "url": "https://www.sfvelorouge.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000801,
+      "researcher": 0.099161,
+      "writer": 0.023971
+    },
+    "total_tokens_in": 48412,
+    "total_tokens_out": 2968,
+    "total_usd": 0.123933
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:28:03.712435Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "Lily is Vietnamese in Inner Richmond, and it is the one I'd lead with for a dinner meant to impress someone who cooks seriously. The listing shows it open at 19:00 on Thursday 17 December, but that comes from our stored snapshot and not a live check, so call to confirm. I have nothing on the menu or the room, so I won't invent any."
+    },
+    {
+      "address": "3900 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Burger King",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153868478",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:7236121692",
+      "website": "https://www.bk.com/store-locator/store/restaurant_5271",
+      "why": "Burger King is American, casual and counter-service, in Inner Richmond. It is listed as open at 19:00 on Thursday 17 December, from a stored snapshot that I could not confirm live. For a dinner meant to show your mother something good, it is a poor match."
+    },
+    {
+      "address": "4150 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Taco Bell",
+      "neighborhood": "inner-richmond",
+      "phone": "+14153877440",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4627439389",
+      "website": "https://locations.tacobell.com/ca/san-francisco/4150-geary-boulevard.html",
+      "why": "Taco Bell is casual and counter-service, in Inner Richmond. No cuisine is on file for it. It is listed as open at 19:00 on Thursday 17 December, from a stored snapshot I could not check live. It does not fit the brief of something good for a serious cook."
+    },
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is Japanese, in Inner Richmond, and is the fallback if Lily doesn't work out. It is listed as open at 19:00 on Thursday 17 December, but that is a stored snapshot I could not verify live, so call first. It is a better fit for this dinner than the two counter-service options."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "inner-richmond"
+    ],
+    "party_size": 3,
+    "style_notes": "my mother is visiting and cooks seriously; I want to show her something good",
+    "styles": [
+      "upscale",
+      "quiet_conversation"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_08b04c683c4c",
+  "started_at": "2026-12-16T20:27:26.271340Z",
+  "status": "complete",
+  "summary": "Lily, the Vietnamese place in Inner Richmond, is the pick for showing your mother something good. I could not confirm one thing for any of the four: we tried to check their own pages and got no clear answer, so the 19:00 Thursday 17 December opening rests on a stored snapshot. Call before you go. Two of the four, Burger King and Taco Bell, are casual counter-service spots and a weak fit for this occasion. Genki Ramen is listed as a fallback.",
+  "trace_id": "trace_4618aad2f7ef"
+}

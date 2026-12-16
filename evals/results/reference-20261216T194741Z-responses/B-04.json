@@ -1,0 +1,114 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00079,
+      "writer": 0.043221
+    },
+    "total_tokens_in": 18305,
+    "total_tokens_out": 1705,
+    "total_usd": 0.044011
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:49:38.053179Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is a casual, counter-service cafe in Chinatown. It is a cafe rather than a sit-down dinner spot. I have no menu, price or seating details for it."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is a casual, counter-service American place in Chinatown. I have nothing on prices or seating for a group of four."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is a casual, counter-service place in Chinatown serving Japanese and Mexican food. I have no prices or menu details, so I can't say how it fits a student budget."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is the fallback: Japanese and Thai in Chinatown. I have no style tags for it, so I can't say whether it is counter service or table service."
+    }
+  ],
+  "request": {
+    "budget_max": 1,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": "students, the budget is real",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_81811aefbf23",
+  "started_at": "2026-12-16T19:49:21.140075Z",
+  "status": "complete",
+  "summary": "No allergy or dietary need was raised, so there is nothing in the matrix that needs a call. I could not confirm opening hours with a live source, prices, menus, or whether any of these can seat four together, so check those before you go. All four are in Chinatown. The first three are casual counter-service places, and the fourth is the fallback.",
+  "trace_id": "trace_7606ad5e94a7"
+}

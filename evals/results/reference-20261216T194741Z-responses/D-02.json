@@ -1,0 +1,48 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001102,
+      "researcher": 0.102208
+    },
+    "total_tokens_in": 42119,
+    "total_tokens_out": 2871,
+    "total_usd": 0.103311
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Osm:node:1493456487 (Starbucks, 1390 Market St): catering, large-order or group pre-order options for 12 people for early morning pickup - the store page returned only 'This site requires JavaScript.' with no readable content, so nothing could be quoted."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:53:35.249429Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "cafe"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 12,
+    "style_notes": "coffee for the crew before a 5am shift starts",
+    "styles": [
+      "casual"
+    ],
+    "when": "2027-01-04T04:00:00-08:00"
+  },
+  "run_id": "eval_304a62751354",
+  "started_at": "2026-12-16T19:53:04.284437Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in hayes-valley that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_92f9a6d399c7"
+}

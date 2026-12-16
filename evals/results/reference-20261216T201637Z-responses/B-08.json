@@ -1,0 +1,157 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "Hot Detroit-style slices until 2am Friday & Saturday, midnight on Thursday and 11pm the rest of the week.",
+      "source": "web",
+      "url": "https://www.joyridepizza.com/mission-district"
+    },
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c2",
+      "snippet": "FRI\u2014SAT: 11AM\u2013 2AM",
+      "source": "web",
+      "url": "https://www.joyridepizza.com/mission-district"
+    },
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c3",
+      "snippet": "Friday & Saturday: 9am - 2:30am (After 1am take-out only)",
+      "source": "web",
+      "url": "https://www.panchitaspupuseria.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c4",
+      "snippet": "FRIDAY 7 AM\u20136 PM",
+      "source": "web",
+      "url": "https://www.atlascafe.net/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000832,
+      "researcher": 0.352436,
+      "verifier": 0.025076,
+      "writer": 0.046369
+    },
+    "total_tokens_in": 137537,
+    "total_tokens_out": 11401,
+    "total_usd": 0.424713
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Fayes",
+      "suggested_action": "Call +14155520434 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:21:16.086007Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "411 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Joyride Pizza (411 Valencia St) serves slices until 2am on Fridays, so 23:30 on a Friday falls within service hours. No separate kitchen closing time is given. (checked on https://www.joyridepizza.com/mission-district today)",
+      "is_fallback": false,
+      "name": "Joyride Pizza",
+      "neighborhood": "mission",
+      "phone": "+14155536887",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:8851953883",
+      "website": "https://www.joyridepizza.com/mission-district",
+      "why": "Joyride Pizza, Mission, casual counter service with outdoor seating. Their Mission page says \"Hot Detroit-style slices until 2am Friday & Saturday\" [c1] and lists \"FRI\u2014SAT: 11AM\u2013 2AM\" [c2], so 23:30 is inside service hours. No separate kitchen closing time is given."
+    },
+    {
+      "address": "3091 16th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Panchita's (3091 16th St) is open until 2:30am on Fridays and Saturdays; after 1am it is take-out only, so 23:30 is before that cutoff. No separate kitchen closing time is given. (checked on https://www.panchitaspupuseria.com/ today)",
+      "is_fallback": false,
+      "name": "Panchitas",
+      "neighborhood": "mission",
+      "phone": "+14154314232",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10555829847",
+      "website": "https://www.panchitaspupuseria.com/",
+      "why": "Panchitas, Mission, Latin American, casual counter service with outdoor seating. Their site lists \"Friday & Saturday: 9am - 2:30am (After 1am take-out only)\" [c3], so 23:30 falls before the take-out-only cutoff. No separate kitchen closing time is given."
+    },
+    {
+      "address": "3049 20th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Atlas Cafe (3049 20th St) is listed as open 7 AM to 6 PM on Fridays, so it is closed at 23:30. (checked on https://www.atlascafe.net/ today)",
+      "is_fallback": false,
+      "name": "Atlas Cafe",
+      "neighborhood": "mission",
+      "phone": "+14156481047",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:256092423",
+      "website": "https://www.atlascafe.net/",
+      "why": "Atlas Cafe, Mission, a casual counter-service cafe, does not work for this booking. Their site lists \"FRIDAY 7 AM\u20136 PM\" [c4], so it is closed at 23:30."
+    },
+    {
+      "address": "3614 18th Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": true,
+      "name": "Fayes",
+      "neighborhood": "mission",
+      "phone": "+14155520434",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:10606540535",
+      "website": "https://fayes3614.com/",
+      "why": "Fayes, Mission, a casual counter-service cafe with outdoor seating, is a fallback only. I have no opening hours on file and found none on the live web, so I cannot say whether it is open at 23:30."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "post-gig, somewhere still serving food at half eleven",
+    "styles": [
+      "lively",
+      "casual"
+    ],
+    "when": "2026-12-18T23:30:00-08:00"
+  },
+  "run_id": "eval_a98b6ff11e46",
+  "started_at": "2026-12-16T20:19:39.945838Z",
+  "status": "complete",
+  "summary": "Joyride Pizza and Panchitas are the two that fit 23:30 on Friday in the Mission: both list hours running past midnight [c1][c3]. Atlas Cafe closes at 18:00 on Fridays [c4], so it is out for tonight. I could not confirm two things: Fayes has no hours on file and none on the live web, and our live check of the restaurants' own pages did not get a clear answer, so these details rest on a stored snapshot.",
+  "trace_id": "trace_179750ddea99"
+}

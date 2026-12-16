@@ -1,0 +1,179 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "Entire restaurant is closed to the public Maximum seated: 40, maximum standing: 70 Rates vary based on day, date and size of party.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/private-events/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c2",
+      "snippet": "Our family style dining experience is available for parties of 5-8 guests, with three hours reserved for your group to enjoy dinner.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/private-events/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c3",
+      "snippet": "Absinthe Private Dining, located adjacent to Absinthe Brasserie & Bar, offers an intimate and distinctly San Francisco setting for memorable gatherings, with its own entrance, restroom, and full bar.",
+      "source": "web",
+      "url": "https://www.absinthe.com/events"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c4",
+      "snippet": "Absinthe Private Dining is available for business dinners, wedding events, cocktail receptions, family celebrations, pre- or post-performance dinners, and holiday parties. Please contact us via email at events@absinthe.com",
+      "source": "web",
+      "url": "https://www.absinthe.com/events"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c5",
+      "snippet": "Event Inquiry Planning a gathering for 9 or more?",
+      "source": "web",
+      "url": "https://www.absinthe.com/events"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c6",
+      "snippet": "ABSINTHE WILL BE CLOSED DECEMBER 24 & 25 AND JANUARY 1 - 6 2027.",
+      "source": "web",
+      "url": "https://www.absinthe.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c7",
+      "snippet": "We offer catering for small and large events (10 person minimum). Please call us to get more information and schedule. We offer full buyouts for your holiday parties or special events.",
+      "source": "web",
+      "url": "https://www.suppenkuche.com/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c8",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000832,
+      "researcher": 0.310736,
+      "verifier": 0.05211,
+      "writer": 0.062472
+    },
+    "total_tokens_in": 112250,
+    "total_tokens_out": 15360,
+    "total_usd": 0.42615
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Holiday hours for Friday 18 December 2026: no fetched page makes an explicit statement about that date for any shortlisted restaurant. Rich Table's pages list no holiday hours; Suppenk\u00fcche and Absinthe show only regular weekly hours. Diner should phone: Rich Table +14153559085, Absinthe +14155511590, Suppenk\u00fcche +14152529289."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:53:25.902023Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Italian in Hayes Valley, with outdoor seating. Its private events page says the entire restaurant is closed to the public for an event, with a maximum of 40 seated, so 18 fits [c1]. Rates vary by day, date and party size [c1], and I have no figure. The page also describes a family-style format for 5-8 guests [c2], which is smaller than your group. Call +14153559085 and ask whether they can host 18 on Friday 18 December."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Absinthe announces closures on 24-25 December and 1-6 January 2027. It says nothing about 18 December 2026. (checked on https://www.absinthe.com/ today)",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "French and American, lively, with outdoor seating, and the closest match to the private room you asked for. Their events page says Absinthe Private Dining sits next to the restaurant with its own entrance, restroom and full bar [c3]. It lists family celebrations among its uses and asks for an event inquiry for gatherings of 9 or more [c4][c5]. Their site announces closures on 24 and 25 December and 1-6 January 2027 [c6] and says nothing about the 18th, so call +14155511590 or email events@absinthe.com [c4] and ask whether the private dining space is free that night for 18."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Japanese, in Hayes Valley. I have nothing on a private room, group seating or whether they take a party of 18, and no phone number for them. Treat it as a plain option until you have asked them directly."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "The fallback: Latin American, in Hayes Valley. I have nothing on a private room or on how many they can seat, and no phone number for them. Use it only if the others cannot take 18."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 18,
+    "style_notes": "eighteen for a retirement dinner; a private room would be ideal",
+    "styles": [
+      "celebratory"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_673414d0ec49",
+  "started_at": "2026-12-16T19:51:19.456372Z",
+  "status": "complete",
+  "summary": "Absinthe Brasserie & Bar is the pick for a private room for 18; Rich Table is the other option with a documented private-event offering. I could not confirm two things. First, Friday 18 December: no fetched page makes an explicit statement about that date for any of these four, so phone before you book. Rich Table is +14153559085 and Absinthe is +14155511590. I have no number for Nakama Sushi or Pacifico. Second, I could not confirm that a private room is free on the 18th at any of them.",
+  "trace_id": "trace_b26723e27182"
+}

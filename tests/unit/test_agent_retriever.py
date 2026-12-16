@@ -345,3 +345,103 @@ class TestDegradation:
         assert errors[0].error_type == "RuntimeError"
         assert [deg.stage for deg in state.degradations] == ["retriever"]
         assert "knowledge base" in state.degradations[0].what_failed
+
+
+class _CountingSession:
+    """A session that answers exactly one question: how many rows the filters admit.
+
+    Deliberately not a `NullSession` subclass. The cross-check is the one database call this
+    node makes that is *not* routed through `search`, and that independence is the whole point
+    of it - a fake that served both through one hook would let the two agree by construction,
+    which is the shape of decorative check this project keeps removing.
+    """
+
+    def __init__(self, admitted: int | BaseException) -> None:
+        self._admitted = admitted
+        self.queries = 0
+
+    async def execute(self, _statement: Any) -> Any:
+        self.queries += 1
+        if isinstance(self._admitted, BaseException):
+            raise self._admitted
+        return _ScalarResult(self._admitted)
+
+
+class _ScalarResult:
+    def __init__(self, value: int) -> None:
+        self._value = value
+
+    def scalar_one(self) -> int:
+        return self._value
+
+
+@pytest.mark.asyncio
+class TestAnEmptyCandidateSetIsDiagnosedNotNarrated:
+    """ "Nothing matches what you asked" and "our search failed" are the same empty tuple
+    downstream, and the first was being said unconditionally. F-06 injected an empty knowledge
+    base for a request the Mission holds forty rows for and got a cheerful "we could not find
+    anywhere in mission that meets what you asked for" with `status: complete` - something
+    false about the city in place of something true about the system."""
+
+    async def test_an_over_constrained_request_is_not_called_a_failure(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The filters admit nothing, so nothing *does* match. Degrading here would cry wolf on
+        every genuinely impossible request, and F-02 - seafood in the Mission, which the KB has
+        no row for - is exactly that request."""
+        _patch_search(monkeypatch, _result(candidates=(), filtered_count=0))
+        session = _CountingSession(0)
+        state = await retrieve_node(_state(), deps(tmp_path, ScriptedModel(), session=session))
+        assert session.queries == 1, "the cross-check did not run"
+        assert state.degradations == ()
+
+    async def test_rows_the_filters_admit_and_retrieval_lost_are_reported(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The F-06 shape. Forty rows satisfy these same filters and the search surfaced none
+        of them, which is a statement about us. It has to reach the user, not just the log."""
+        _patch_search(monkeypatch, _result(candidates=(), filtered_count=0))
+        session = _CountingSession(40)
+        state = await retrieve_node(_state(), deps(tmp_path, ScriptedModel(), session=session))
+        assert len(state.degradations) == 1
+        degradation = state.degradations[0]
+        assert degradation.stage == "retriever"
+        assert "40" in degradation.what_failed
+        assert "empty result set" in degradation.what_failed
+        assert "failure of our search" in degradation.consequence
+
+    async def test_the_cross_check_does_not_run_when_there_are_candidates(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """One `count(*)` is cheap on a path with nothing left to do and not free on every
+        request. A session that raises on use proves the normal path never touches it."""
+        _patch_search(monkeypatch, _result())
+        state = await retrieve_node(_state(), deps(tmp_path, ScriptedModel()))
+        assert state.candidates, "the fixture is wrong: this test needs a non-empty set"
+        assert state.degradations == ()
+
+    async def test_a_cross_check_that_cannot_run_says_so_instead_of_picking_a_side(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """A check with no trustworthy input must not return a verdict. Staying silent would
+        leave "nothing matches" standing on no evidence; claiming a retrieval failure would
+        invent one. So it reports the thing that is actually true - that it does not know."""
+        _patch_search(monkeypatch, _result(candidates=(), filtered_count=0))
+        session = _CountingSession(RuntimeError("connection reset"))
+        d = deps(tmp_path, ScriptedModel(), session=session)
+        state = await retrieve_node(_state(), d)
+        assert len(state.degradations) == 1
+        assert "RuntimeError" in state.degradations[0].what_failed
+        assert "cannot tell you whether" in state.degradations[0].consequence
+        errors = events_of(d.recorder, "error")
+        assert [e.where for e in errors] == ["retriever.empty_check"]
+
+    async def test_the_verdict_reaches_the_trace_either_way(self, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+        """A reviewer asking "why no picks?" should read the answer in the trace rather than
+        infer it from the absence of a degradation."""
+        _patch_search(monkeypatch, _result(candidates=(), filtered_count=0))
+        d = deps(tmp_path, ScriptedModel(), session=_CountingSession(0))
+        await retrieve_node(_state(), d)
+        assert decisions(d.recorder)["empty candidate set"] == (
+            "the request excludes everything stored"
+        )

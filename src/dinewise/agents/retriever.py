@@ -19,19 +19,24 @@ import logging
 from typing import TYPE_CHECKING
 
 from dinewise.agents.state import NodeName
+from dinewise.retrieval.filters import count_query
 from dinewise.retrieval.fuse import explain
-from dinewise.retrieval.search import search
+from dinewise.retrieval.search import filter_spec_from, search
 from dinewise.schemas import Degradation
 
 if TYPE_CHECKING:
+    import datetime as dt
     from collections.abc import Sequence
 
+    from sqlalchemy.ext.asyncio import AsyncSession
+
     from dinewise.agents.state import PlannerGap, PlanState, RunDeps
-    from dinewise.retrieval.search import GapReport
+    from dinewise.retrieval.search import GapReport, SearchSpec
+    from dinewise.trace.recorder import TraceRecorder
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["partition_planner_gaps", "retrieve_node"]
+__all__ = ["diagnose_empty_result", "partition_planner_gaps", "retrieve_node"]
 
 #: How many candidate explanations reach the trace. All of them would make the trace pane
 #: unreadable and the JSONL large; the top handful is what anyone actually inspects.
@@ -72,6 +77,83 @@ def partition_planner_gaps(
     admitted = tuple(gap for gap in proposed if gap.kind not in resolved)
     overruled = tuple(gap for gap in proposed if gap.kind in resolved)
     return admitted, overruled
+
+
+async def diagnose_empty_result(
+    *,
+    session: AsyncSession,
+    spec: SearchSpec,
+    recorder: TraceRecorder,
+    now: dt.datetime,
+) -> Degradation | None:
+    """Why is the candidate set empty - the request, or us?
+
+    Two different sentences reach the diner from the same empty list:
+
+    - *"Nothing we hold matches what you asked for."* A statement about their request. True
+      when the hard filters admit nothing, and the honest answer is to name the filters and
+      suggest which one to widen.
+    - *"Our search did not return what it should have."* A statement about us. True when the
+      filters admit rows and the pipeline still surfaced none of them.
+
+    Nothing downstream can tell those apart from an empty tuple, and the first was being said
+    unconditionally - including by F-06, where the knowledge base had been made to answer with
+    nothing for a request the Mission has forty stored rows for. That is hard rule 10 breached
+    in the direction that matters most: the system told the user something false about the city
+    rather than something true about itself, and `status` stayed `complete`.
+
+    So when the set comes back empty this re-counts the same filters directly, **outside**
+    whatever produced the empty result. That independence is the point, and it is the same
+    discipline the deterministic graders use: a component's own report of what it found cannot
+    be the evidence that it found it. The cost is one `count(*)` on a path that by definition
+    has nothing else left to do.
+
+    Returns the degradation to attach, or `None` when the filters really do admit nothing.
+    A cross-check that cannot run returns a degradation too, naming itself: not knowing which
+    sentence is true is its own thing to report, and reporting neither would leave the false
+    one standing.
+    """
+    filters = filter_spec_from(spec)
+    try:
+        admitted = int((await session.execute(count_query(filters, spec.needs))).scalar_one())
+    except Exception as exc:
+        logger.exception("empty-result cross-check failed")
+        recorder.exception(where="retriever.empty_check", exc=exc, node=NodeName.RETRIEVER.value)
+        return Degradation(
+            stage=NodeName.RETRIEVER.value,
+            what_failed=(
+                f"no candidates were found, and the check on whether the filters are the "
+                f"reason could not be completed: {type(exc).__name__}"
+            ),
+            consequence=(
+                "We cannot tell you whether nothing matches your request or whether our own "
+                "search failed, so treat the empty result as unexplained."
+            ),
+            occurred_at=now,
+        )
+
+    recorder.decision(
+        "empty candidate set",
+        "the request excludes everything stored" if admitted == 0 else "retrieval failed",
+        f"{admitted} stored restaurant(s) satisfy these filters, and retrieval surfaced none",
+        inputs={"admitted_by_filters": admitted},
+        node=NodeName.RETRIEVER.value,
+    )
+    if admitted == 0:
+        return None
+    return Degradation(
+        stage=NodeName.RETRIEVER.value,
+        what_failed=(
+            f"the knowledge base returned an empty result set while {admitted} stored "
+            f"restaurant(s) satisfy the same filters"
+        ),
+        consequence=(
+            "This is a failure of our search rather than an absence of matching restaurants, "
+            "so no picks are shown and nothing here should be read as a statement about "
+            "what the neighborhood has."
+        ),
+        occurred_at=now,
+    )
 
 
 async def retrieve_node(state: PlanState, deps: RunDeps) -> PlanState:
@@ -161,7 +243,7 @@ async def retrieve_node(state: PlanState, deps: RunDeps) -> PlanState:
             node=NodeName.RETRIEVER.value,
         )
 
-    return state.advance(
+    state = state.advance(
         candidates=result.candidates,
         gap_report=result.gap_report,
         filters_applied=result.filters_applied,
@@ -169,3 +251,15 @@ async def retrieve_node(state: PlanState, deps: RunDeps) -> PlanState:
         escalated=escalate,
         escalation_reason=" | ".join(p for p in reason_parts if p),
     )
+
+    # Last, and only on the empty path: an empty candidate set is the one result this node can
+    # produce that is indistinguishable, from the outside, between a request nothing matches
+    # and a retrieval that failed. See `diagnose_empty_result`.
+    if not result.candidates:
+        degradation = await diagnose_empty_result(
+            session=deps.session, spec=spec, recorder=recorder, now=deps.now
+        )
+        if degradation is not None:
+            state = state.with_degradation(degradation)
+
+    return state

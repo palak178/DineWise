@@ -1,0 +1,250 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000759,
+      "researcher": 0.125661,
+      "writer": 0.0504
+    },
+    "total_tokens_in": 65265,
+    "total_tokens_out": 4332,
+    "total_usd": 0.17682
+  },
+  "could_not_verify": [
+    {
+      "field": "shellfish free",
+      "subject": "Aaha Indian Cuisine",
+      "suggested_action": "Call +14158142049 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Aaha Indian Cuisine",
+      "suggested_action": "Call +14158142049 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Namaste Indian Cuisine",
+      "suggested_action": "Call +14157963640 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Namaste Indian Cuisine",
+      "suggested_action": "Call +14157963640 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "YAMO",
+      "suggested_action": "Call +14155538911 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "YAMO",
+      "suggested_action": "Call +14155538911 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "shellfish free",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 and ask: Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "vegetarian",
+      "subject": "Pakwan",
+      "suggested_action": "Call +14152552440 and ask: Do your vegetable dishes use animal stock or rennet?",
+      "why": "No information either way on the restaurant's own pages."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T20:26:18.909036Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "3316 17th Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Aaha Indian Cuisine",
+      "neighborhood": "mission",
+      "phone": "+14158142049",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2026996074",
+      "website": "https://www.aahasfo.com/",
+      "why": "Aaha Indian Cuisine is an Indian place in the Mission and the top pick. Shellfish is unconfirmed because there is no first-party statement, so ask whether shellfish is used in the kitchen and whether dishes are prepared apart from it. Vegetarian options are also unconfirmed."
+    },
+    {
+      "address": "2848 23rd Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Namaste Indian Cuisine",
+      "neighborhood": "mission",
+      "phone": "+14157963640",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:10635743464",
+      "website": "https://namasteindianbistro.com",
+      "why": "Namaste Indian Cuisine is an Indian place in the Mission, tagged lively. Shellfish is unconfirmed because there is no first-party statement, so ask whether shellfish is used in the kitchen and how they handle a shellfish allergy. Vegetarian options are unconfirmed as well."
+    },
+    {
+      "address": "3406 18th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "asian",
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "YAMO",
+      "neighborhood": "mission",
+      "phone": "+14155538911",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4151902171",
+      "website": "https://yamosf.net/",
+      "why": "YAMO is a Mission spot listed as asian and indian. There is no first-party statement on shellfish, so ask directly whether shellfish is used in the kitchen. Vegetarian options are also unconfirmed."
+    },
+    {
+      "address": "3180-82 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "shellfish_free",
+          "question_to_ask": "Is shellfish prepared on the same surfaces or in the same oil as other dishes? (Diner's note: shellfish allergy)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        },
+        {
+          "citation_ids": [],
+          "detail": "No information either way on the restaurant's own pages.",
+          "kind": "vegetarian",
+          "question_to_ask": "Do your vegetable dishes use animal stock or rennet?",
+          "severity": "preference",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "indian"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Pakwan",
+      "neighborhood": "mission",
+      "phone": "+14152552440",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:529117811",
+      "website": "https://pakwanrestaurant.com/guerrero/",
+      "why": "Pakwan is the fallback: an Indian place in the Mission, tagged outdoor seating. Shellfish is unconfirmed because there is no first-party statement, so ask whether shellfish is used in the kitchen before booking for six. Vegetarian options are unconfirmed too."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "indian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy",
+        "severity": "allergy"
+      },
+      {
+        "kind": "vegetarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 6,
+    "style_notes": null,
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_47c324cd5fca",
+  "started_at": "2026-12-16T20:25:39.052798Z",
+  "status": "complete",
+  "summary": "I could not confirm shellfish-free at any of these four, so call before you book. None has a first-party statement on shellfish, and I am not going to infer it from the cuisine. I also could not confirm vegetarian options at any of them, because their own pages say nothing either way. The live check of the restaurants' pages did not return a clear answer, so everything below rests on our stored snapshot. I have no phone numbers in what I was given, so you will need to look them up.",
+  "trace_id": "trace_c38a84a76b81"
+}

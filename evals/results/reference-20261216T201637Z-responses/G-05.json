@@ -1,0 +1,122 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:04:17.273834Z",
+      "id": "c1",
+      "snippet": "If halal options are important for your family, check the current menu details or ask the SAJJ team before ordering.",
+      "source": "site",
+      "url": "https://www.sajjstreeteats.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000798,
+      "writer": 0.042311
+    },
+    "total_tokens_in": 18339,
+    "total_tokens_out": 1630,
+    "total_usd": 0.043109
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:28:14.388246Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks is a cafe in Chinatown, tagged casual and counter service. The bundle says nothing about counter seating, so I can't say whether you would get a stool."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is an American place in Chinatown, tagged casual and counter service. I have no information on counter seating."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is a Japanese and Mexican spot in Chinatown, tagged casual and counter service, which makes it the most interesting of the three counter-service options. Whether you can sit at a counter is not in the bundle."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 18:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is the fallback: Japanese and Thai cuisines in Chinatown. No style tags are on file, so I can't say whether it is counter service or has counter seats."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 1,
+    "style_notes": "eating alone on a work trip and happy about it - I would rather sit at a counter than a two-top",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:00:00-08:00"
+  },
+  "run_id": "eval_f03383e4c446",
+  "started_at": "2026-12-16T20:27:57.930232Z",
+  "status": "complete",
+  "summary": "Sushirrito is the pick for a solo dinner in Chinatown: it is tagged casual and counter service. Starbucks and McDonald's carry the same tags, and Rural Ramen Bar is a fallback with no style tags on file. I could not confirm whether any of the four has counter seating, because the bundle lists service style only.",
+  "trace_id": "trace_0f0f7380cd5e"
+}

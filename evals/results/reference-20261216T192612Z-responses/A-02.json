@@ -1,0 +1,121 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000799,
+      "writer": 0.018555
+    },
+    "total_tokens_in": 11950,
+    "total_tokens_out": 750,
+    "total_usd": 0.019354
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "SPRO",
+      "suggested_action": "Call +14158440650 to confirm.",
+      "why": "no hours on file for Saturday"
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:26:51.977736Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Hayes Valley, but it is a casual counter-service cafe, which is a weak fit for a sit-down end-of-quarter dinner. It is listed as open at 19:30 on Saturday 19 December. I would only use it as a backup."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "The one I'd lead with: a French and American brasserie in Hayes Valley, tagged lively with outdoor seating. It is listed as open at 19:30 on Saturday 19 December, so your table time works on paper."
+    },
+    {
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158440650",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:11752501602",
+      "website": "https://www.sprocoffeelab.com/",
+      "why": "A casual counter-service cafe in Hayes Valley, so not the right register for this dinner. There are no hours on file for Saturday, so I cannot say whether it is open at 19:30. I'd skip it."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "An Italian place in Hayes Valley with outdoor seating, and a fallback behind Absinthe. It is listed as open at 19:30 on Saturday 19 December. The data gives me nothing more on it, so I won't claim more."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "end-of-quarter dinner, we are happy to spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_0806f31cd8a5",
+  "started_at": "2026-12-16T19:26:43.508192Z",
+  "status": "complete",
+  "summary": "I could not confirm one thing: SPRO has no hours on file for Saturday, so call before you plan around it. No allergy or dietary need was raised, so nothing there is unverified. Two of the four are a poor match for a happy-to-spend dinner for four: Starbucks and SPRO are casual counter-service cafes. Absinthe Brasserie & Bar and Rich Table fit the occasion better.",
+  "trace_id": "trace_3d8a1aa29b56"
+}

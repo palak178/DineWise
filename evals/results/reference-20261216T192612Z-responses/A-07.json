@@ -1,0 +1,128 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:04:17.273834Z",
+      "id": "c1",
+      "snippet": "If halal options are important for your family, check the current menu details or ask the SAJJ team before ordering.",
+      "source": "site",
+      "url": "https://www.sajjstreeteats.com/menus/"
+    },
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c2",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000951,
+      "writer": 0.049505
+    },
+    "total_tokens_in": 18502,
+    "total_tokens_out": 2529,
+    "total_usd": 0.050455
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:28:34.494217Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is a Japanese and Thai place in Chinatown. I have nothing on its tables or seating, so I can't say it has a round table or room for six. Ask when you call."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is a casual, counter-service American place in Chinatown. I have no evidence about its seating, so a round table for six is unconfirmed."
+    },
+    {
+      "address": "675 Broadway, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "Dim Sum Bistro",
+      "neighborhood": "chinatown",
+      "phone": "+14157887028",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2071294637",
+      "website": "https://dim-sum-bistro.com/",
+      "why": "Dim Sum Bistro is a Chinese restaurant in Chinatown. I have no information on its tables or group capacity, so ask whether it has a round table and room for six before you go."
+    },
+    {
+      "address": "724 Bush Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": true,
+      "name": "Beanstalk Cafe",
+      "neighborhood": "chinatown",
+      "phone": "+14155761966",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:5468101421",
+      "website": "https://m.facebook.com/Beanstalk-Cafe-722100901151670/",
+      "why": "Beanstalk Cafe is the fallback: a casual, counter-service cafe in Chinatown. I could not confirm that it has a round table or seats six together, so use it only if the others can't take the group."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 6,
+    "style_notes": "lunch with grandparents, round table if possible",
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-20T12:30:00-08:00"
+  },
+  "run_id": "eval_a832eb739cb6",
+  "started_at": "2026-12-16T19:28:10.060104Z",
+  "status": "complete",
+  "summary": "Rural Ramen Bar is the lead pick, followed by McDonald's, Dim Sum Bistro and Beanstalk Cafe as a fallback, all in Chinatown. I could not confirm two things: whether any of them has a round table, and whether any can seat a party of six. Nothing in my evidence covers seating or reservations, so call ahead and ask for a round table for six. No allergy or dietary need was given, and I have no allergen information for any of these.",
+  "trace_id": "trace_5d9b6b7b2e25"
+}

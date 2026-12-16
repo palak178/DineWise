@@ -1,0 +1,113 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000799,
+      "writer": 0.04649
+    },
+    "total_tokens_in": 18376,
+    "total_tokens_out": 2004,
+    "total_usd": 0.047289
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:27:26.204241Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a cafe in the Mission, tagged casual and counter service. I have nothing on its noise level or price band, so I can't say whether you will hear each other."
+    },
+    {
+      "address": "3166 24th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Chili Cha Cha 2",
+      "neighborhood": "mission",
+      "phone": "+14158292960",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4934847364",
+      "website": "https://www.chilisf.com/",
+      "why": "Chili Cha Cha 2 is a Thai restaurant in the Mission. It has no style tags on file, and nothing on noise or price band, so whether it suits a quiet catch-up is unconfirmed."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is an American place in the Mission, tagged casual and counter service. Nothing on file covers noise or price band, so whether you can hear each other is unconfirmed."
+    },
+    {
+      "address": "2500 Bryant Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "asian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "The Spice Jar",
+      "neighborhood": "mission",
+      "phone": "+14158293668",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:3881392634",
+      "website": "http://www.thespicejarsf.com",
+      "why": "The Spice Jar is the fallback: an Asian restaurant in the Mission. It has no style tags and nothing on file about noise or price band, so treat it as a backup."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "we are catching up after a long time; somewhere we can actually hear each other",
+    "styles": [
+      "quiet_conversation",
+      "cosy"
+    ],
+    "when": "2026-12-17T19:30:00-08:00"
+  },
+  "run_id": "eval_538d6d9f1686",
+  "started_at": "2026-12-16T20:27:06.479280Z",
+  "status": "complete",
+  "summary": "Four Mission options, none of which I can match to your request for somewhere quiet enough to talk. I could not establish two things for any of them: how loud the room is, and whether the price band fits $$ to $$$. The only atmosphere information on file is the style tags: Starbucks and McDonald's are tagged casual and counter service, while Chili Cha Cha 2 and The Spice Jar have none. The Spice Jar is a fallback.",
+  "trace_id": "trace_4ba9aed67917"
+}

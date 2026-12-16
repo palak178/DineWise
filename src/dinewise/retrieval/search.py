@@ -65,6 +65,7 @@ __all__ = [
     "GapReport",
     "RetrievalResult",
     "SearchSpec",
+    "filter_spec_from",
     "search",
 ]
 
@@ -347,6 +348,26 @@ def _dietary_gaps(rows: Sequence[RestaurantRow], needs: Sequence[DietaryNeed]) -
     return gaps
 
 
+def filter_spec_from(spec: SearchSpec) -> FilterSpec:
+    """The stage-1 filter this search spec implies.
+
+    Extracted from `search` because a second caller needs the *same* filter rather than a
+    second opinion about it. `agents.retriever` re-counts against this spec when the candidate
+    set comes back empty, to tell "your request excludes everything we hold" from "our search
+    returned nothing it should have" - and a near-copy of this mapping there would be a
+    hard-rule-free way for the two answers to drift apart and for the cross-check to start
+    comparing two different questions.
+    """
+    return FilterSpec(
+        neighborhoods=spec.neighborhoods,
+        cuisines=spec.cuisines,
+        style_tags=spec.style_tags,
+        min_price_band=spec.min_price_band,
+        max_price_band=spec.max_price_band,
+        party_size=spec.party_size,
+    )
+
+
 async def search(
     session: AsyncSession,
     spec: SearchSpec,
@@ -356,14 +377,7 @@ async def search(
     """Filter, rank both ways, fuse, rerank, and report the gaps."""
     at = now or dt.datetime.now(dt.UTC)
 
-    filter_spec = FilterSpec(
-        neighborhoods=spec.neighborhoods,
-        cuisines=spec.cuisines,
-        style_tags=spec.style_tags,
-        min_price_band=spec.min_price_band,
-        max_price_band=spec.max_price_band,
-        party_size=spec.party_size,
-    )
+    filter_spec = filter_spec_from(spec)
     filtered_rows = list(
         (await session.execute(build_filter_query(filter_spec, spec.needs))).scalars().all()
     )

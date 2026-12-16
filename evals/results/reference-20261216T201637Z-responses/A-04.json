@@ -1,0 +1,175 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000809,
+      "writer": 0.051757
+    },
+    "total_tokens_in": 18870,
+    "total_tokens_out": 2402,
+    "total_usd": 0.052566
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "B Star",
+      "suggested_action": "Call +14159339900 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:17:24.257498Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is a Japanese place in Inner Richmond, and it is the top pick for your party of 3. The bundle has nothing more on it, so I won't add anything."
+    },
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is a Vietnamese place in Inner Richmond. It is the pick if you want something other than Japanese. The bundle has no other detail on it."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is in Chinatown and lists Japanese and Thai cuisines. It is the first Chinatown option. The bundle has nothing further on it."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is a casual, counter-service spot in Chinatown mixing Japanese and Mexican. The bundle says nothing more about it."
+    },
+    {
+      "address": "4724 Geary Boulevard",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Listed as open at 18:30 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Bento Peak",
+      "neighborhood": "inner-richmond",
+      "phone": "+14155928069",
+      "price_band": null,
+      "rank": 5,
+      "restaurant_id": "osm:node:11050072939",
+      "website": "https://bentopeak.com",
+      "why": "Bento Peak is a Japanese place in Inner Richmond. The bundle has no other detail, so that is all I can tell you."
+    },
+    {
+      "address": "127 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "asian",
+        "thai",
+        "chinese",
+        "filipino",
+        "korean",
+        "indian"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": true,
+      "name": "B Star",
+      "neighborhood": "inner-richmond",
+      "phone": "+14159339900",
+      "price_band": null,
+      "rank": 6,
+      "restaurant_id": "osm:node:1819811580",
+      "website": "https://www.bstarbar.com/",
+      "why": "B Star is the fallback, in Inner Richmond. It lists Asian, Thai, Chinese, Filipino, Korean and Indian cuisines, and outdoor seating is its one style tag. I could not confirm its hours, so call before you go and ask whether they are serving at your time."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "japanese",
+      "korean",
+      "vietnamese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 5,
+    "neighborhoods": [
+      "inner-richmond",
+      "chinatown"
+    ],
+    "party_size": 3,
+    "style_notes": null,
+    "styles": [
+      "cosy"
+    ],
+    "when": "2026-12-17T18:30:00-08:00"
+  },
+  "run_id": "eval_f3eaf9f396c0",
+  "started_at": "2026-12-16T20:16:58.687104Z",
+  "status": "complete",
+  "summary": "No allergy or dietary need was raised, so nothing in the constraint matrix needs a call. I could not confirm one thing: B Star's opening hours. There are none on file and none on the live web, so call B Star before you go. I have no phone number for it in the bundle. The other five come from the stored hours listing, which fits your Thursday evening slot.",
+  "trace_id": "trace_1ccdf5595d2c"
+}

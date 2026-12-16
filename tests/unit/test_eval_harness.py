@@ -30,6 +30,7 @@ from dinewise.tools.cassette import CassetteMode
 from evals import harness
 from evals.harness import (
     FIXTURE_HOST,
+    FaultProbe,
     FixtureMissing,
     InjectedServerError,
     InjectedTimeout,
@@ -440,3 +441,49 @@ async def test_replay_against_an_absent_cassette_misses_rather_than_reaching_the
         assert deps.searcher is not None
         with pytest.raises(CassetteMiss):
             await deps.searcher.search("anything")
+
+
+class TestTheFaultProbeCountsWhatActuallyFired:
+    """`_validate_fault` answers "is there an injector for this?". Nothing answered "was it
+    ever called?" - and F-02 spent a full suite run being graded as a class F case whose
+    declared HTTP 500 was never served, because its inputs admitted no candidates and the
+    researcher therefore made no requests at all. The failure looked like a finding."""
+
+    @pytest.mark.asyncio
+    async def test_a_search_fault_marks_the_probe_when_it_serves_a_request(self) -> None:
+        probe = FaultProbe()
+        transport = harness._FaultTransport("http_500", probe)
+        request = httpx.Request("GET", "https://example.test/")
+        response = await transport.handle_async_request(request)
+        assert response.status_code == 500
+        assert probe.calls == 1
+
+    @pytest.mark.asyncio
+    async def test_the_probe_stays_at_zero_when_nothing_is_requested(self) -> None:
+        """The F-02 shape, reduced: the injector exists, is installed, and is never reached."""
+        probe = FaultProbe()
+        harness._FaultTransport("http_500", probe)
+        assert probe.calls == 0
+
+    @pytest.mark.asyncio
+    async def test_an_llm_fault_counts_only_the_step_it_targets(self) -> None:
+        """A step let through is not this fault firing. Counting it would make every class F
+        case read as reachable, including one whose target step never runs."""
+        probe = FaultProbe()
+        fn = harness._llm_fault_fn(Step.WRITER, "timeout", probe)
+        with mock.patch("litellm.acompletion", new=mock.AsyncMock(return_value={"ok": True})):
+            await fn(metadata={"dinewise_step": Step.PLANNER.value})
+        assert probe.calls == 0, "a pass-through was counted as a fault"
+        with pytest.raises(InjectedTimeout):
+            await fn(metadata={"dinewise_step": Step.WRITER.value})
+        assert probe.calls == 1
+
+    @pytest.mark.asyncio
+    async def test_the_kb_fault_counts_each_empty_answer_it_gives(self) -> None:
+        probe = FaultProbe()
+        with harness._kb_fault("empty", probe):
+            from dinewise.agents import retriever
+
+            result = await retriever.search(None, None)  # type: ignore[arg-type]
+        assert result.candidates == ()
+        assert probe.calls == 1

@@ -49,7 +49,13 @@ from evals.coherence import (
 )
 from evals.graders.deterministic import grade_case
 from evals.graders.results import CaseResult, CheckOutcome, CheckResult, SuiteResult
-from evals.harness import FixtureMissing, UnsupportedFault, case_deps, requires_isolation
+from evals.harness import (
+    FaultProbe,
+    FixtureMissing,
+    UnsupportedFault,
+    case_deps,
+    requires_isolation,
+)
 from evals.loader import load_cases
 
 if TYPE_CHECKING:
@@ -150,8 +156,11 @@ async def run_one(
     the case. Letting the two disagree would produce the most confusing failure available: a
     pick the system correctly believed was open, graded against a clock that says it was shut.
     """
+    probe = FaultProbe()
     try:
-        async with case_deps(case, session=session, cassette_mode=cassette_mode) as deps:
+        async with case_deps(
+            case, session=session, cassette_mode=cassette_mode, probe=probe
+        ) as deps:
             try:
                 run = await system.run_with_deps(case.inputs, deps)
             except Exception as exc:
@@ -166,6 +175,24 @@ async def run_one(
             response = run.response()
             if response_dir is not None:
                 _save_response(response, case, directory=response_dir)
+
+            # Before grading, and before any judge spend: a declared fault that was never
+            # exercised means the run under the grader is not the run the case describes. See
+            # `harness.FaultProbe` for the case that taught this. Reported as a harness error
+            # rather than a failed check, because the distinction is exactly "the system did the
+            # wrong thing" versus "we did not measure the system" - and only the first is a
+            # finding about the product.
+            if case.fault is not None and probe.calls == 0:
+                logger.error("case %s declared a fault that never fired", case.id)
+                await run.recorder.flush(session)
+                return _harness_error(
+                    case,
+                    f"the declared fault (target={case.fault.target!r}, "
+                    f"mode={case.fault.mode!r}) was installed but never invoked",
+                    notes="nothing was measured: the run never reached the faulting path, so "
+                    "any verdict here would describe an unfaulted run under a class F title",
+                )
+
             result = await grade_case(case, response, run.recorder.events, session=session)
             if judge and case.judge_dimensions:
                 result = await _append_judge(result, case, response, run)

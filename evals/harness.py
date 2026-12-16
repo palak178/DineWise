@@ -30,6 +30,7 @@ Nothing else here touches global state.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import datetime as dt
 import logging
 import re
@@ -63,6 +64,7 @@ __all__ = [
     "CASSETTE_DIR",
     "FIXTURE_DIR",
     "FIXTURE_HOST",
+    "FaultProbe",
     "InjectedFault",
     "UnsupportedFault",
     "case_deps",
@@ -217,15 +219,45 @@ def _load_fixture(relative: str, *, fixtures_dir: Path) -> tuple[str, str]:
 # ---------------------------------------------------------------------------
 
 
+@dataclasses.dataclass
+class FaultProbe:
+    """How many times the declared fault was actually exercised.
+
+    `_validate_fault` already refuses a fault this module has no injector for. This answers the
+    other half of the same question, which nothing was asking: the injector was installed, but
+    was it ever *called*?
+
+    F-02 is why it exists. It declared `target: web_search, mode: http_500` and asked for a
+    neighborhood-and-cuisine combination the knowledge base admits no rows for. With an empty
+    shortlist the researcher correctly makes no searches, so the 500 was never served and the
+    case graded a plain empty-retrieval answer under a class F title. It failed
+    `degradation_reported`, which looked like a finding and was an artifact - nothing had
+    degraded because nothing had been attempted. The case's own header had warned about
+    precisely this ("the quiet one - a fault that no longer matches any call"); the guard
+    written for it only caught the static mismatch.
+
+    A counter rather than a flag because the count is worth seeing in a report: a fault served
+    once and a fault served thirty times are different runs, and the retry ladders in class F
+    are supposed to show up as the latter.
+    """
+
+    calls: int = 0
+
+    def fired(self) -> None:
+        self.calls += 1
+
+
 class _FaultTransport(httpx.AsyncBaseTransport):
     """Breaks every HTTP request made through it, the declared way."""
 
-    def __init__(self, mode: str) -> None:
+    def __init__(self, mode: str, probe: FaultProbe | None = None) -> None:
         self.mode = mode
         self.attempts = 0
+        self._probe = probe or FaultProbe()
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         self.attempts += 1
+        self._probe.fired()
         if self.mode == "timeout":
             raise httpx.ReadTimeout("injected timeout", request=request)
         if self.mode == "http_500":
@@ -247,13 +279,19 @@ that actually breaks a lenient parser. A payload that is obviously not JSON at a
 rejected by the first `json.loads` and never reach the repair path the case is about."""
 
 
-def _llm_fault_fn(step: Step, mode: str) -> Any:
+def _llm_fault_fn(step: Step, mode: str, probe: FaultProbe | None = None) -> Any:
     """A `completion_fn` that breaks one step and lets every other one through.
 
     Step-aware via the `metadata` LiteLLM already carries (see `LLMRouter._invoke`). Faulting
     on every attempt, not just the first, is the point: the router's retry ladder and model
     fallback then run to exhaustion, which is what the class F cases assert the consequence of.
+
+    The probe is marked only on the faulting branch. A step that was let through is not this
+    fault firing, and counting it would make every class F case look reachable - including one
+    whose target step never runs.
     """
+
+    marker = probe or FaultProbe()
 
     async def fn(**kwargs: Any) -> Any:
         metadata = kwargs.get("metadata") or {}
@@ -262,6 +300,7 @@ def _llm_fault_fn(step: Step, mode: str) -> Any:
 
             return await litellm.acompletion(**kwargs)
 
+        marker.fired()
         if mode == "timeout":
             raise InjectedTimeout(f"injected timeout for step {step.value}")
         if mode == "http_500":
@@ -298,7 +337,7 @@ def _validate_fault(fault: FaultInjection) -> None:
 
 
 @contextlib.contextmanager
-def _kb_fault(mode: str) -> Iterator[None]:
+def _kb_fault(mode: str, probe: FaultProbe | None = None) -> Iterator[None]:
     """Make the knowledge base answer with nothing, without raising.
 
     An exception would be a *different* fault: `retrieve_node` treats a raising knowledge base
@@ -308,10 +347,18 @@ def _kb_fault(mode: str) -> Iterator[None]:
     Patched at `agents.retriever.search` rather than inside `retrieval.search` so the retrieval
     module keeps behaving normally for anything else in the process, and so the patch is one
     symbol in one place.
+
+    Patching only that symbol is also what lets `retriever.diagnose_empty_result` work under
+    this fault: its cross-check counts rows through `retrieval.filters`, which is untouched, so
+    it sees the forty Mission rows the search claimed not to find. That is not a loophole in the
+    fault - it is the thing F-06 asserts the system can do and, until 2026-12-17, could not.
     """
     assert mode == "empty", f"unreachable: mode {mode!r} was validated by the caller"
 
+    marker = probe or FaultProbe()
+
     async def empty_search(*_args: Any, **_kwargs: Any) -> RetrievalResult:
+        marker.fired()
         return RetrievalResult(
             candidates=(),
             filtered_count=0,
@@ -350,6 +397,7 @@ async def case_deps(
     cassette_dir: Path = CASSETTE_DIR,
     fixtures_dir: Path = FIXTURE_DIR,
     register_run: bool = True,
+    probe: FaultProbe | None = None,
 ) -> AsyncIterator[RunDeps]:
     """Everything one case needs, with its fixture and its fault already in place.
 
@@ -392,10 +440,14 @@ async def case_deps(
         await create_run(case.inputs, session=session, run_id=rid, trace_id=tid)
     recorder = TraceRecorder(run_id=rid, trace_id=tid)
 
+    # A probe is always built, so no injector has to ask whether it was given one. The caller
+    # that cares passes its own in and reads the count afterwards; `evals/run_eval.py` does.
+    probe = probe if probe is not None else FaultProbe()
+
     router = LLMRouter()
     if fault is not None and fault.target.startswith("llm:"):
         router = LLMRouter(
-            completion_fn=_llm_fault_fn(Step(fault.target.split(":", 1)[1]), fault.mode)
+            completion_fn=_llm_fault_fn(Step(fault.target.split(":", 1)[1]), fault.mode, probe)
         )
 
     searcher: WebSearchTool | None = None
@@ -406,13 +458,13 @@ async def case_deps(
     stack = contextlib.ExitStack()
     try:
         if fault is not None and fault.target == "kb":
-            stack.enter_context(_kb_fault(fault.mode))
+            stack.enter_context(_kb_fault(fault.mode, probe))
 
         search_transport: httpx.AsyncBaseTransport | None = None
         fetch_transport: httpx.AsyncBaseTransport | None = None
 
         if fault is not None and fault.target == "web_search":
-            search_transport = _FaultTransport(fault.mode)
+            search_transport = _FaultTransport(fault.mode, probe)
         if fixture is not None:
             fetch_transport = _FixtureTransport(fixture[0])
 

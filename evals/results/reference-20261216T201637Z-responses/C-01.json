@@ -1,0 +1,130 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001094,
+      "researcher": 0.185729,
+      "writer": 0.044625
+    },
+    "total_tokens_in": 81216,
+    "total_tokens_out": 6687,
+    "total_usd": 0.231447
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Starbucks",
+      "suggested_action": "Call +14154710874 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "opening hours",
+      "subject": "Panda Express",
+      "suggested_action": "Call +14158697968 to confirm they are open.",
+      "why": "no hours on file and none found on the live web"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:22:18.246224Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2599 San Bruno Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "Subway",
+      "neighborhood": "bayview",
+      "phone": "+14156579898",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1230343520",
+      "website": "https://restaurants.subway.com/united-states/ca/san-francisco/2599-san-bruno-ave",
+      "why": "Subway is the first pick: casual counter service in Bayview-Hunters Point. Our stored snapshot lists it as open at 19:00 on Sat 26 Dec, and that was not re-checked live."
+    },
+    {
+      "address": "5411 3rd Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 26 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "bayview",
+      "phone": "+14158220956",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:way:289754597",
+      "website": "https://www.mcdonalds.com/us/en-us/location/22995.html",
+      "why": "McDonald's is American, casual counter service in Bayview-Hunters Point. Our stored snapshot lists it as open at 19:00 on Sat 26 Dec, and that was not re-checked live."
+    },
+    {
+      "address": null,
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "bayview",
+      "phone": "+14154710874",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:13822192183",
+      "website": "https://www.starbucks.com/store-locator?map=37.728765,-122.382225,12z&place=3801%203rd%20St%2C%20San%20Francisco%2C%20CA%2094124%2C%20USA",
+      "why": "Starbucks is a casual counter-service cafe in Bayview-Hunters Point. We have no opening hours on file and could not confirm them, so call first."
+    },
+    {
+      "address": null,
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "We have no opening hours on file and could not confirm them.",
+      "is_fallback": true,
+      "name": "Panda Express",
+      "neighborhood": "bayview",
+      "phone": "+14158697968",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:13822192186",
+      "website": "https://www.pandaexpress.com/locations/ca/san-francisco/3557",
+      "why": "Panda Express is the fallback: casual counter-service Chinese in Bayview-Hunters Point. We have no opening hours on file and could not confirm them, so call first."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "bayview"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_a329a214770d",
+  "started_at": "2026-12-16T20:21:16.141044Z",
+  "status": "complete",
+  "summary": "Four casual counter-service options in Bayview-Hunters Point, with Panda Express as the fallback. I could not confirm opening hours for Starbucks or Panda Express: we have none on file and found none on the live web, so call them before you go. None of the four could be checked against the restaurant's own pages, so everything here rests on our stored snapshot.",
+  "trace_id": "trace_c9354606ff13"
+}

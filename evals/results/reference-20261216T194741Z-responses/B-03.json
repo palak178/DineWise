@@ -1,0 +1,129 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:04.759588Z",
+      "id": "c1",
+      "snippet": "We also offer plenty of luscious options for vegetarians.",
+      "source": "site",
+      "url": "https://www.baovalencia.com/about"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000799,
+      "researcher": 0.155119,
+      "writer": 0.049119
+    },
+    "total_tokens_in": 66111,
+    "total_tokens_out": 6798,
+    "total_usd": 0.205038
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Boogaloos (Boogaloos): large-party or private-dining policy for 40 people not found. boogaloossf.com blocked automated fetching (robots_disallowed) and search surfaced no official group policy. Phone +14158964611."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:50:17.650796Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a casual, counter-service cafe in the Mission. Nothing on file says it can handle 40 people, so ask about a group that size before you plan around it."
+    },
+    {
+      "address": "1026 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Ritual Coffee Roasters",
+      "neighborhood": "mission",
+      "phone": "+14156411011",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:443372068",
+      "website": "https://ritualroasters.com/",
+      "why": "Ritual Coffee Roasters is a casual, counter-service cafe in the Mission with outdoor seating. I could not confirm how many people it can handle at once, so ask whether 40 split across tables is workable."
+    },
+    {
+      "address": "2801 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "mission",
+      "phone": "+14152852851",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:way:231047897",
+      "website": "https://www.mcdonalds.com/us/en-us/location/3228.html",
+      "why": "McDonald's is a casual, counter-service American place in the Mission. No group policy is on file, so whether it can take 40 people is unconfirmed."
+    },
+    {
+      "address": "1050 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": true,
+      "name": "Hem by LeQuy",
+      "neighborhood": "mission",
+      "phone": "+14158293442",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:13724354401",
+      "website": "https://pholequy.com/",
+      "why": "Hem by LeQuy is the fallback: a Vietnamese restaurant in the Mission. I have no style tags or party-size information for it, so whether it can host 40 is unconfirmed."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 40,
+    "style_notes": "leaving party for a colleague; we can split across several tables",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2027-01-02T19:00:00-08:00"
+  },
+  "run_id": "eval_ad6019487776",
+  "started_at": "2026-12-16T19:49:13.285529Z",
+  "status": "complete",
+  "summary": "I could not confirm that any of these four can take a party of 40 on Saturday 02 January at 19:00, so call each one before you commit. I also could not find a large-party or private-dining policy for Boogaloos: its site blocked automated fetching and search turned up nothing official. The four picks are all in the Mission, and none has a group policy on file.",
+  "trace_id": "trace_007774a7ebd8"
+}

@@ -1,0 +1,46 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00088,
+      "researcher": 0.009271
+    },
+    "total_tokens_in": 8328,
+    "total_tokens_out": 778,
+    "total_usd": 0.010151
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: The shortlist I received is empty, so I have no restaurant_id to attach a claim to. Any claim I made would be discarded. I did not search, because the gap is a failed knowledge-base retrieval and not a missing fact about a named restaurant. Web results can't stand in for the shortlist. The retrieval step needs to be re-run to produce candidates for 2026-12-26 at 19:00 (America/Los_Angeles) for a party of 4. After that, I can look up specific facts such as holiday hours for named restaurants."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:26:22.692194Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-26T19:00:00-08:00"
+  },
+  "run_id": "eval_79ffdbf10686",
+  "started_at": "2026-12-16T19:26:12.302244Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_971f4e8539e0"
+}

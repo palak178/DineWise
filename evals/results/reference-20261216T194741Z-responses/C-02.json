@@ -1,0 +1,68 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000809,
+      "researcher": 0.100385,
+      "writer": 0.034555
+    },
+    "total_tokens_in": 56307,
+    "total_tokens_out": 2476,
+    "total_usd": 0.13575
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Jay's Grill (Jay's Grill): I could not fetch jaysgrills.com or jaysgrills.com/menu because every fetch failed with an encoding error. The only evidence is search snippets, which I cannot quote as the restaurant's own words. I did not confirm that the menu is described as mezze or that it is Middle Eastern or Turkish."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:51:15.817551Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1400 Market Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mediterranean"
+      ],
+      "hours_note": "Listed as open at 19:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Jay's Grill",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158759356",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1493456472",
+      "website": "https://jaysgrills.com/",
+      "why": "Jay's Grill is a casual, counter-service Mediterranean place in Hayes Valley. Whether it does proper mezze rather than a Mediterranean approximation is unconfirmed, because I could not read its menu."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "turkish"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "somewhere with proper mezze, not a mediterranean approximation",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:30:00-08:00"
+  },
+  "run_id": "eval_277fe3aff18a",
+  "started_at": "2026-12-16T19:50:36.245240Z",
+  "status": "complete",
+  "summary": "I could not confirm that Jay's Grill serves proper mezze, which is what you asked for. Every attempt to fetch its website and menu failed, and all I have is search snippets, which I can't quote as the restaurant's own words. I also could not confirm whether the menu is Middle Eastern or Turkish.",
+  "trace_id": "trace_c095e2294ebf"
+}

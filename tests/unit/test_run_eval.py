@@ -277,12 +277,16 @@ async def test_isolated_cases_run_before_everything_else(cases: list[EvalCase]) 
 
     order: list[str] = []
 
-    def _recording_grade(case: EvalCase, *a: Any, **k: Any) -> Any:
+    # Recorded at `run_one` rather than at `grade_case`: ordering is `run_suite`'s own
+    # responsibility and `run_one` is the call it makes, while grading now happens behind a
+    # guard that can refuse a case between running and grading (a declared fault that never
+    # fired), so a case can legitimately run without ever being graded.
+    async def _recording_run_one(case: EvalCase, *a: Any, **k: Any) -> Any:
         order.append(case.id)
-        return _passing_grade(case, *a, **k)
+        return _passing_case_result(case)
 
     with (
-        mock.patch("evals.run_eval.grade_case", _recording_grade),
+        mock.patch("evals.run_eval.run_one", _recording_run_one),
         mock.patch("evals.run_eval.session_scope", _fake_session_scope),
     ):
         await run_suite(
@@ -926,3 +930,43 @@ def test_no_cost_table_when_nothing_was_priced() -> None:
         checks=(CheckResult(behavior="harness", outcome=CheckOutcome.ERROR, detail="boom"),),
     )
     assert "Cost and latency" not in render_markdown(_suite(errored))
+
+
+async def test_a_fault_that_never_fires_is_an_error_not_a_verdict(cases: list[EvalCase]) -> None:
+    """The other half of the decorative-case guard, and the half that was missing.
+
+    `UnsupportedFault` catches a fault with no injector. This catches a fault whose injector
+    was installed correctly and never called - F-02, whose `web_search: http_500` was never
+    served because its inputs admitted no candidates and the researcher therefore made no
+    requests. The suite graded an unfaulted run under a class F title and reported a
+    `degradation_reported` failure, which read like a finding about the product and was a
+    statement about the harness.
+
+    An ERROR rather than a failed check, because `applicable` excludes errors: a case nothing
+    measured must not be scored in either direction.
+    """
+    case = _plain_case(cases).model_copy(
+        update={
+            "fault": FaultInjection(target="web_search", mode="http_500", expected_degradation="x")
+        }
+    )
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        result = await run_one(case, ScriptedSystem(), session=FakeSession())
+
+    assert not result.passed
+    assert [c.outcome for c in result.checks] == [CheckOutcome.ERROR]
+    assert "never invoked" in result.checks[0].detail
+    assert "web_search" in result.checks[0].detail
+    assert result.applicable == (), "a case nothing measured must not be scored either way"
+
+
+async def test_a_case_with_no_fault_is_untouched_by_the_reachability_check(
+    cases: list[EvalCase],
+) -> None:
+    """Forty-one of the forty-seven cases declare no fault. A reachability check that fired on
+    them would turn the whole suite into errors."""
+    case = _plain_case(cases)
+    assert case.fault is None, "the fixture is wrong: this test needs a case with no fault"
+    with mock.patch("evals.run_eval.grade_case", _passing_grade):
+        result = await run_one(case, ScriptedSystem(), session=FakeSession())
+    assert result.passed

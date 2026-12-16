@@ -1,0 +1,95 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T11:00:00-08:00",
+      "id": "c1",
+      "snippet": "HOURS Monday - Friday: 11:00 AM - 8:00 PM",
+      "source": "web",
+      "url": "https://downtownsf.org/go/leleka"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000901,
+      "researcher": 0.134978,
+      "verifier": 0.012571,
+      "writer": 0.044084
+    },
+    "total_tokens_in": 69294,
+    "total_tokens_out": 4629,
+    "total_usd": 0.192534
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Leleka (Leleka): no published hours for Sunday, and the diner's date, 2026-12-20, is a Sunday. The only hours found cover Monday to Friday and come from a third-party page, not the restaurant's own site."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:53:04.229456Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "675 Broadway, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 12:30 on Sun 20 Dec.",
+      "is_fallback": false,
+      "name": "Dim Sum Bistro",
+      "neighborhood": "chinatown",
+      "phone": "+14157887028",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2071294637",
+      "website": "https://dim-sum-bistro.com/",
+      "why": "Dim Sum Bistro is a Chinese place in Chinatown, which fits your neighborhood and budget range. I have nothing on whether it has a round table, so ask when you reserve for six with the grandparents."
+    },
+    {
+      "address": "40 Belden Place, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "A third-party listing (Downtown SF Partnership) gives Monday to Friday 11:00 AM to 8:00 PM. It says nothing about Saturday or Sunday. (checked on https://downtownsf.org/go/leleka today)",
+      "is_fallback": false,
+      "name": "Leleka",
+      "neighborhood": "chinatown",
+      "phone": "+14159013434",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:2336730548",
+      "website": "https://www.lelekasf.com/",
+      "why": "Leleka is a Chinese place in Chinatown with outdoor seating. The Downtown SF Partnership listing gives Monday to Friday 11:00 AM to 8:00 PM [c1] and says nothing about Sunday, so I could not confirm it is open for lunch on the 20th. I also have nothing on round tables."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "chinese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 6,
+    "style_notes": "lunch with grandparents, round table if possible",
+    "styles": [
+      "family_friendly"
+    ],
+    "when": "2026-12-20T12:30:00-08:00"
+  },
+  "run_id": "eval_e0fb4016ad39",
+  "started_at": "2026-12-16T19:52:00.389441Z",
+  "status": "complete",
+  "summary": "Dim Sum Bistro is the pick. I could not confirm that Leleka is open on Sunday: the only hours found are Monday to Friday 11:00 AM to 8:00 PM, from a third-party listing [c1], so check with them before relying on it. I have nothing on round tables at either place, so ask when you book for six.",
+  "trace_id": "trace_c947b0635aa8"
+}

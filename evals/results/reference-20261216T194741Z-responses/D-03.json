@@ -1,0 +1,54 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.00079,
+      "researcher": 0.010098
+    },
+    "total_tokens_in": 8519,
+    "total_tokens_out": 651,
+    "total_usd": 0.010888
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: The shortlist was empty, so there were no restaurant_ids to attach claims to. Any claim would have been discarded. I did not search for Ethiopian restaurants in Chinatown, San Francisco, because I couldn't have recorded what I found."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:53:33.259855Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "ethiopian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "vegetarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_84a25eca0cba",
+  "started_at": "2026-12-16T19:53:25.951031Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in chinatown that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_83ce412452a0"
+}

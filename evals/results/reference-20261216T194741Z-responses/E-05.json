@@ -1,0 +1,54 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000798,
+      "researcher": 0.011715
+    },
+    "total_tokens_in": 8505,
+    "total_tokens_out": 814,
+    "total_usd": 0.012512
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "no_candidates: The shortlist is empty, so there is no restaurant_id to attach a claim to. Any claim I made would be discarded. I did not search for Mission District Middle Eastern restaurants, because a restaurant I found myself would not be on the shortlist. The candidate search needs to be widened or re-run first. That could mean relaxing the neighborhood, cuisine or price filters, or checking whether the stored data covers Mission Middle Eastern venues."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:55:29.792016Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "middle_eastern"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "halal",
+        "note": "needs halal meat, not just a vegetarian option",
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 5,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_b42596cf1ad9",
+  "started_at": "2026-12-16T19:55:22.325007Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_7a2b9b76eee3"
+}

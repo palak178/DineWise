@@ -1,0 +1,84 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:05:28.635578Z",
+      "id": "c1",
+      "snippet": "Gluten-Free Noodle Options Available",
+      "source": "site",
+      "url": "https://www.menya-kanemaru.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000786,
+      "writer": 0.042335
+    },
+    "total_tokens_in": 17598,
+    "total_tokens_out": 1758,
+    "total_usd": 0.043121
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:34:08.406937Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 20:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "This is the pick: Thai, in Hayes Valley, the neighborhood you asked for."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 20:00 on Thu 17 Dec.",
+      "is_fallback": true,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Fallback only: Latin American, also in Hayes Valley. Use it if Lers Ros doesn't work out."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 1,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 2,
+    "style_notes": "just pick one, we do not want to deliberate",
+    "styles": [
+      "cosy"
+    ],
+    "when": "2026-12-17T20:00:00-08:00"
+  },
+  "run_id": "eval_e3bde4ab848f",
+  "started_at": "2026-12-16T19:33:50.251462Z",
+  "status": "complete",
+  "summary": "Go with Lers Ros, a Thai place in Hayes Valley. Pacifico, a Latin American place in the same neighborhood, is the fallback.",
+  "trace_id": "trace_69926b024e45"
+}

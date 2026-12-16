@@ -1,0 +1,88 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000806,
+      "researcher": 0.09797,
+      "writer": 0.037343
+    },
+    "total_tokens_in": 46392,
+    "total_tokens_out": 4489,
+    "total_usd": 0.13612
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:26:16.363955Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is the first pick: French and American in Hayes Valley, tagged lively with outdoor seating. That makes it the one for an anniversary if you want energy rather than hush. This comes from our stored snapshot and was not re-checked live."
+    },
+    {
+      "address": "401 Gough Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american",
+        "french"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Chez Maman",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559067",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3873879797",
+      "website": "http://www.chezmamansf.com/",
+      "why": "Chez Maman is the second pick: American and French in Hayes Valley, with outdoor seating as its only style tag. This also comes from our stored snapshot and was not re-checked live, so call to confirm your table."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 2,
+    "cuisines": [
+      "french"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 2,
+    "style_notes": "anniversary dinner",
+    "styles": [
+      "romantic"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_d1572527615c",
+  "started_at": "2026-12-16T20:25:37.669335Z",
+  "status": "complete",
+  "summary": "I could not confirm either place live: we tried to check the restaurants' own pages and got no clear answer, so both picks rest on our stored snapshot. Call ahead to confirm they can seat you before you go.",
+  "trace_id": "trace_1e4fee4fc03f"
+}

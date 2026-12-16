@@ -1,0 +1,127 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000806,
+      "researcher": 0.122068,
+      "writer": 0.047416
+    },
+    "total_tokens_in": 63733,
+    "total_tokens_out": 4126,
+    "total_usd": 0.170291
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Taqueria Cazadores",
+      "suggested_action": "Call +14155030340 to confirm.",
+      "why": "no hours on file for Saturday"
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Taqueria Cazadores (Taqueria Cazadores): could not confirm opening hours for Saturday 2026-12-19 at 7:30 PM. The restaurant's own site (taqueriacazadores.net) blocked fetching (robots_disallowed), and its ordering page (taqueria-cazadores.square.site) is not on the fetch allowlist."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:57:54.837692Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1600 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "Taqueria Cazadores",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155030340",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:way:460114150",
+      "website": "http://taqueriacazadores.net/",
+      "why": "Taqueria Cazadores is a Mexican place in Hayes Valley with outdoor seating. I could not establish its Saturday hours, so call before you count on it for a party of eight."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is the top pick: Italian, in Hayes Valley, with outdoor seating. This comes from a stored listing, not a live check, so confirm the table for eight when you book."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is a Latin American restaurant in Hayes Valley. The bundle has nothing further on the room or the menu, so I will not guess at the atmosphere. Call to confirm a table for eight."
+    },
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is the fallback: Thai, in Hayes Valley. Nothing else is on file about it, so call to confirm seating for eight."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 8,
+    "style_notes": "a promotion dinner - we want it to feel like an occasion without anyone having to behave",
+    "styles": [
+      "celebratory",
+      "lively"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_c4c72db88990",
+  "started_at": "2026-12-16T19:57:07.930449Z",
+  "status": "complete",
+  "summary": "I could not confirm whether Taqueria Cazadores is open for your Saturday booking: there are no hours on file for it, and its own site blocked fetching, so call them before you plan around it. I also could not run a live check on any of the four, so what follows is stored listing data only. Confirm the table for eight with whichever place you choose. Rich Table is the top-ranked pick, followed by Pacifico, with Lers Ros as the fallback.",
+  "trace_id": "trace_3f7f6b20bcdc"
+}

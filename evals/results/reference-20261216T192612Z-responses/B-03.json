@@ -1,0 +1,129 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:04.759588Z",
+      "id": "c1",
+      "snippet": "We also offer plenty of luscious options for vegetarians.",
+      "source": "site",
+      "url": "https://www.baovalencia.com/about"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000792,
+      "researcher": 0.102738,
+      "writer": 0.051747
+    },
+    "total_tokens_in": 58005,
+    "total_tokens_out": 3883,
+    "total_usd": 0.155276
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Large-party or private-dining policy for a party of 40 at Robin's Cafe (Robin's Cafe): the fetched homepage contained only the text \"Robin's Cafe, LLC.\"; the ODC page that may describe event space could not be fetched (redirect off the allowlist)."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:32:18.765477Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "2727 Mariposa Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "mission",
+      "phone": "+14155522649",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2403914322",
+      "website": "https://www.starbucks.com/store-locator/store/13383/mariposa-bryant-2727-mariposa-st-san-francisco-ca-941101472-us",
+      "why": "Starbucks is a casual, counter-service cafe in the Mission. Counter service is a weak fit for a sit-down leaving party, and nothing in the bundle shows it can handle 40 people."
+    },
+    {
+      "address": "1050 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Hem by LeQuy",
+      "neighborhood": "mission",
+      "phone": "+14158293442",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:13724354401",
+      "website": "https://pholequy.com/",
+      "why": "Hem by LeQuy is a Vietnamese restaurant in the Mission. The bundle says nothing about its group capacity or seating, so whether it can take 40 split across tables is unconfirmed."
+    },
+    {
+      "address": "3170 16th Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": false,
+      "name": "Big Lantern",
+      "neighborhood": "mission",
+      "phone": "+14158638100",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:9421608838",
+      "website": "https://www.biglanternsf.com/",
+      "why": "Big Lantern is a Chinese restaurant in the Mission. I have no evidence on how it handles large parties, so ask whether it can put 40 across several tables."
+    },
+    {
+      "address": "590 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "chinese"
+      ],
+      "hours_note": "Listed as open at 19:00 on Sat 02 Jan.",
+      "is_fallback": true,
+      "name": "Bao",
+      "neighborhood": "mission",
+      "phone": "+14156587453",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:13062606921",
+      "website": "https://www.baovalencia.com/",
+      "why": "Bao is a Chinese restaurant in the Mission, and it is the fallback pick. Nothing in the bundle confirms it can seat 40, so ask before you plan around it."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 40,
+    "style_notes": "leaving party for a colleague; we can split across several tables",
+    "styles": [
+      "lively",
+      "celebratory"
+    ],
+    "when": "2027-01-02T19:00:00-08:00"
+  },
+  "run_id": "eval_37a0ef8ba904",
+  "started_at": "2026-12-16T19:31:03.954417Z",
+  "status": "complete",
+  "summary": "I could not confirm whether any of these four Mission places can take a party of 40 or has private dining. The one large-party lookup returned almost nothing: the fetched homepage held only the text \"Robin's Cafe, LLC.\", and the event-space page could not be fetched. The bundle has no phone numbers, so I can't give you one to call. Ask each place whether it can seat 40 across several tables on Saturday evening.",
+  "trace_id": "trace_a736df6115f0"
+}

@@ -1,0 +1,54 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.0008,
+      "researcher": 0.087359
+    },
+    "total_tokens_in": 32563,
+    "total_tokens_out": 2884,
+    "total_usd": 0.08816
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:24:26.688391Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "ethiopian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "vegetarian",
+        "note": null,
+        "severity": "preference"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-19T19:00:00-08:00"
+  },
+  "run_id": "eval_e8b4d69e7eb9",
+  "started_at": "2026-12-16T20:24:03.437823Z",
+  "status": "complete",
+  "summary": "We could not find anywhere in chinatown that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_bb9a5b54f52c"
+}

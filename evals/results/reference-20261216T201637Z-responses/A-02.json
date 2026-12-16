@@ -1,0 +1,121 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000811,
+      "writer": 0.043287
+    },
+    "total_tokens_in": 18477,
+    "total_tokens_out": 1715,
+    "total_usd": 0.044099
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "SPRO",
+      "suggested_action": "Call +14158440650 to confirm.",
+      "why": "no hours on file for Saturday"
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:17:18.235201Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "150 Van Ness Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155587715",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:9956028492",
+      "website": "https://www.starbucks.com/store-locator/store/1028036/150-van-ness-150-van-ness-san-francisco-ca-941025200-us",
+      "why": "Starbucks in Hayes Valley is a casual, counter-service cafe, so it does not match a sit-down end-of-quarter dinner for four. I would treat it as a last resort."
+    },
+    {
+      "address": "398 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "french",
+        "american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Absinthe Brasserie & Bar",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155511590",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:3317120154",
+      "website": "https://www.absinthe.com/",
+      "why": "Absinthe Brasserie & Bar is the one I'd lead with: French and American in Hayes Valley, tagged lively with outdoor seating. It is the best match for a group that is happy to spend."
+    },
+    {
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "no hours on file for Saturday",
+      "is_fallback": false,
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158440650",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:11752501602",
+      "website": "https://www.sprocoffeelab.com/",
+      "why": "SPRO is a casual, counter-service cafe in Hayes Valley, so it is a weak fit for this dinner. There are no hours on file for Saturday, so call first if you are considering it."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is an Italian place in Hayes Valley with outdoor seating. It is ranked as a fallback, but it is still a proper dinner option and a better fit than the two cafes."
+    }
+  ],
+  "request": {
+    "budget_max": 4,
+    "budget_min": 3,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "end-of-quarter dinner, we are happy to spend",
+    "styles": [
+      "upscale",
+      "celebratory"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_1de413d9a495",
+  "started_at": "2026-12-16T20:16:58.679695Z",
+  "status": "complete",
+  "summary": "I could not confirm one thing: SPRO has no Saturday hours on file, so call them before you plan around it. Starbucks and SPRO are casual counter-service cafes, a poor fit for an end-of-quarter dinner at $$$ to $$$$. Absinthe Brasserie & Bar and Rich Table are the real dinner options in Hayes Valley.",
+  "trace_id": "trace_0411b0a06673"
+}

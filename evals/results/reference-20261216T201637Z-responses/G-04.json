@@ -1,0 +1,130 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T10:00:00-08:00",
+      "id": "c1",
+      "snippet": "Wed 8:00 AM - 11:00 PM Thu 8:00 AM - 11:00 PM Fri 8:00 AM - 11:00 PM Sat 8:00 AM - 11:00 PM Sun Closed Mon 8:00 AM - 11:00 PM Tue 8:00 AM - 11:00 PM",
+      "source": "web",
+      "url": "https://local.yahoo.com/info-58833635-taqueria-cazadores-san-francisco/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000807,
+      "researcher": 0.125064,
+      "verifier": 0.016416,
+      "writer": 0.047918
+    },
+    "total_tokens_in": 64378,
+    "total_tokens_out": 5063,
+    "total_usd": 0.190205
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T20:28:30.977316Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "1600 Mission Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Yahoo Local, a third-party aggregator, lists Saturday 8:00 AM - 11:00 PM and Sunday closed. It is not the restaurant's own statement and says nothing specific about 2026-12-19. (checked on https://local.yahoo.com/info-58833635-taqueria-cazadores-san-francisco/ today)",
+      "is_fallback": false,
+      "name": "Taqueria Cazadores",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155030340",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:way:460114150",
+      "website": "http://taqueriacazadores.net/",
+      "why": "Taqueria Cazadores is a Mexican place in Hayes Valley with outdoor seating, and the least obvious fit for an occasion dinner. Yahoo Local, a third-party aggregator and not the restaurant itself, lists Saturday 8:00 AM - 11:00 PM [c1], but says nothing specific about 19 December. Call to confirm the hours and a table for eight."
+    },
+    {
+      "address": "199 Gough Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Rich Table",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559085",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4534900789",
+      "website": "https://www.richtablesf.com/",
+      "why": "Rich Table is an Italian restaurant in Hayes Valley with outdoor seating. I have no live confirmation of its hours or group seating for that night, so call and ask whether they can seat eight."
+    },
+    {
+      "address": "201 Franklin Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "latin_american"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": false,
+      "name": "Pacifico",
+      "neighborhood": "hayes-valley",
+      "phone": "+17866009518",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:12356353509",
+      "website": "https://www.pacificosf.com/",
+      "why": "Pacifico is a Latin American place in Hayes Valley. I have no style tags or other detail for it, so I can't say more about the room. Call to ask whether they can seat eight on Saturday."
+    },
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Listed as open at 19:30 on Sat 19 Dec.",
+      "is_fallback": true,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is the fallback: a Thai restaurant in Hayes Valley. The bundle has nothing live on its hours, atmosphere or group seating, so call before relying on it."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 8,
+    "style_notes": "a promotion dinner - we want it to feel like an occasion without anyone having to behave",
+    "styles": [
+      "celebratory",
+      "lively"
+    ],
+    "when": "2026-12-19T19:30:00-08:00"
+  },
+  "run_id": "eval_b9b5cabc1d31",
+  "started_at": "2026-12-16T20:27:37.613789Z",
+  "status": "complete",
+  "summary": "I could not verify any of these four against the restaurants' own pages, so everything here rests on our stored snapshot, and I could not confirm opening hours for the night for any of them. Call each one about a table for eight on Saturday before you commit. No allergy was raised, and I have no allergen information for any of them. For Taqueria Cazadores the only hours source is a third-party aggregator that says nothing specific about 19 December [c1].",
+  "trace_id": "trace_018d63f4c084"
+}

@@ -1,0 +1,104 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T20:11:50.661733Z",
+      "id": "c1",
+      "snippet": "(This dinner can be ordered vegan) Our award winning Grilled Chicken Fajita dinner plate is served with salad, rice, black beans*, guacamole and sour cream, salsa, and tortillas: Flour, Wheat, Spinach or Corn.",
+      "source": "site",
+      "url": "https://www.tlctaco.com/menus/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.00079,
+      "writer": 0.045569
+    },
+    "total_tokens_in": 18017,
+    "total_tokens_out": 1976,
+    "total_usd": 0.046359
+  },
+  "could_not_verify": [],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-16T19:48:14.662207Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "974 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Lol\u00f3",
+      "neighborhood": "mission",
+      "phone": "+14156435656",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:3881392635",
+      "website": "https://www.lolosf.com/",
+      "why": "Lol\u00f3 is a Mexican place in the Mission, and it's the only one of the three tagged with outdoor seating. I have nothing else on file for it."
+    },
+    {
+      "address": "699 Valencia Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria El Buen Sabor",
+      "neighborhood": "mission",
+      "phone": "+14155528816",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4163759705",
+      "website": "https://www.taqueriaelbuensabor.com",
+      "why": "Taqueria El Buen Sabor is a Mexican taqueria in the Mission. That is all the bundle establishes, so I won't guess at the menu or the room."
+    },
+    {
+      "address": "515 Valencia Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 19:00 on Thu 17 Dec.",
+      "is_fallback": false,
+      "name": "Taqueria La Cumbre",
+      "neighborhood": "mission",
+      "phone": "+14158638205",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4818955821",
+      "website": "https://www.tlctaco.com/",
+      "why": "Taqueria La Cumbre is a Mexican taqueria in the Mission. The bundle has nothing else on it, so treat it as a fallback that fits your neighborhood."
+    }
+  ],
+  "request": {
+    "budget_max": 2,
+    "budget_min": 1,
+    "cuisines": [
+      "mexican"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 2,
+    "style_notes": null,
+    "styles": [
+      "lively"
+    ],
+    "when": "2026-12-17T19:00:00-08:00"
+  },
+  "run_id": "eval_0ff944b3bcee",
+  "started_at": "2026-12-16T19:47:52.840133Z",
+  "status": "complete",
+  "summary": "Lol\u00f3 is the pick for two in the Mission, followed by Taqueria El Buen Sabor and Taqueria La Cumbre. All three are Mexican and inside your Mission, $ to $$ search. I have nothing on file beyond name, neighborhood, cuisine and one style tag, so I'm saying nothing about menus, prices or contact details. The one web citation is a menu page from tlctaco.com that I can't tie to any of these three, so I haven't used it.",
+  "trace_id": "trace_413081f4014a"
+}

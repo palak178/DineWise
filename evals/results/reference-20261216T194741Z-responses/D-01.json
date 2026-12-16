@@ -1,0 +1,211 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-15T09:00:00-08:00",
+      "id": "c1",
+      "snippet": "Our team is happy to help guests navigate food allergies and dietary restrictions. Please inform your server of any allergies before ordering so we can review ingredients and available modifications with the kitchen. Because our kitchen handles common allergens, we cannot guarantee an entirely allergen-free environment.",
+      "source": "web",
+      "url": "https://www.amanosf.com/faqs/"
+    },
+    {
+      "fetched_at": "2026-12-15T09:00:00-08:00",
+      "id": "c2",
+      "snippet": "We gladly accommodate any and all allergies and dietary restrictions. If we are provided this information in advance we can better build a menu for you upon your arrival.",
+      "source": "web",
+      "url": "https://www.richtablesf.com/faq/"
+    },
+    {
+      "fetched_at": "2026-12-15T20:07:12.943407Z",
+      "id": "c3",
+      "snippet": "Yes, we offer both vegetarian and vegan options.",
+      "source": "site",
+      "url": "https://italianhomemade.com/pages/contact-us"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000795,
+      "researcher": 0.417896,
+      "verifier": 0.019325,
+      "writer": 0.057748
+    },
+    "total_tokens_in": 187211,
+    "total_tokens_out": 8122,
+    "total_usd": 0.495762
+  },
+  "could_not_verify": [
+    {
+      "field": "peanut free",
+      "subject": "Doppio Zero",
+      "suggested_action": "Call +14156243634 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "The Italian Homemade Company",
+      "suggested_action": "Call +14157570877 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "a Mano",
+      "suggested_action": "Call +14155067401 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "peanut free",
+      "subject": "Patxi's Pizza",
+      "suggested_action": "Call +14155889991 and ask: Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+      "why": "We could not find a first-party statement about this. We will not infer it for an allergy."
+    },
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "Doppio Zero (Doppio Zero): peanut_free / allergy policy not confirmed. The restaurant page could not be fetched because robots.txt disallows it. Phone +14156243634."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-16T19:54:16.661019Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "395 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Doppio Zero",
+      "neighborhood": "hayes-valley",
+      "phone": "+14156243634",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:4004977092",
+      "website": "https://dzpizzeria.com/dz-san-francisco/",
+      "why": "Doppio Zero is an Italian place in Hayes Valley. Peanut-free is unconfirmed: I found no first-party statement, and its page could not be fetched because robots.txt disallows it. Call +14156243634 and ask whether peanuts or peanut oil are used in the kitchen and whether allergy dishes are prepared separately."
+    },
+    {
+      "address": "1 Franklin Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "The Italian Homemade Company",
+      "neighborhood": "hayes-valley",
+      "phone": "+14157570877",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:6177260823",
+      "website": "https://italianhomemade.com/",
+      "why": "The Italian Homemade Company is an Italian place in Hayes Valley. Peanut-free is unconfirmed, as I found no first-party statement. I have no phone number for them, so you will need to find one and ask whether peanuts are used in the kitchen and how cross-contact is handled."
+    },
+    {
+      "address": "450 Hayes Street",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "a Mano",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155067401",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:4865456121",
+      "website": "https://www.amanosf.com",
+      "why": "a Mano is an Italian place in Hayes Valley with outdoor seating. Their FAQ asks guests to tell the server about allergies before ordering and says the kitchen handles common allergens [c1]. That is not a peanut-free statement, so peanut-free is unconfirmed. I have no phone number for them, so ask whether peanuts are in the kitchen and how they prevent cross-contact."
+    },
+    {
+      "address": "511 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [
+        {
+          "citation_ids": [],
+          "detail": "We could not find a first-party statement about this. We will not infer it for an allergy.",
+          "kind": "peanut_free",
+          "question_to_ask": "Do you cook with peanut oil, and are woks or pans washed between orders? (Diner's note: anaphylactic; carries an epi-pen)",
+          "severity": "allergy",
+          "status": "call_to_confirm"
+        }
+      ],
+      "cuisines": [
+        "italian"
+      ],
+      "hours_note": "Listed as open at 19:00 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Patxi's Pizza",
+      "neighborhood": "hayes-valley",
+      "phone": "+14155889991",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:2482675927",
+      "website": "https://patxispizza.com/location/hayes-pizza",
+      "why": "Patxi's Pizza is the fallback option, an Italian place in Hayes Valley. Peanut-free is unconfirmed, as I found no first-party statement. I have no phone number for them, so ask whether peanuts or peanut oil are used and how they prevent cross-contact."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [
+      "italian"
+    ],
+    "dietary_needs": [
+      {
+        "kind": "peanut_free",
+        "note": "anaphylactic; carries an epi-pen",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": null,
+    "styles": [
+      "quiet_conversation"
+    ],
+    "when": "2026-12-18T19:00:00-08:00"
+  },
+  "run_id": "eval_6b4b2fcf3911",
+  "started_at": "2026-12-16T19:52:47.451081Z",
+  "status": "complete",
+  "summary": "I could not confirm peanut-free at any of these four, and for a peanut allergy that is the question that matters: none has a first-party statement I could find, and I will not infer one from the cuisine. Call before you book. The only phone number I have is for Doppio Zero, +14156243634, and I have none for the other three. Ask whether peanuts or peanut oil are used in the kitchen and how they prevent cross-contact. All four are Italian places in Hayes Valley.",
+  "trace_id": "trace_0a0ba7602312"
+}
