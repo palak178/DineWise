@@ -19,9 +19,16 @@ from typing import Any
 
 import pytest
 
-from dinewise.agents.researcher import MAX_TURNS, research_node
+from dinewise.agents.researcher import (
+    MAX_TURNS,
+    RESEARCH_BUDGET_SPENT_NOTE,
+    RESEARCHER_MODEL_UNAVAILABLE_NOTE,
+    WEB_TOOLS_UNAVAILABLE_NOTE,
+    research_node,
+)
 from dinewise.retrieval.fuse import FusedCandidate
 from dinewise.retrieval.search import Gap, GapKind, GapReport
+from dinewise.safety.hedging import is_hedged
 from dinewise.safety.injection import UntrustedContent
 from dinewise.schemas import Degradation
 from dinewise.tools.web_fetch import FetchOutcome
@@ -345,6 +352,94 @@ class TestDegradation:
         state = await research_node(_escalated(), _deps(tmp_path, model))
         assert state.findings is not None and len(state.findings.claims) == 1
         assert len(model.calls) == 2
+
+
+class TestADegradedResearcherSpeaksTheProductsLanguage:
+    """Regression for the defect that blocked nine of forty-seven cases in the first full run.
+
+    All three degraded exits used to set `unresolved=tuple(g.detail for g in gaps)`, piping the
+    retriever's internal diagnostics into the text a diner reads. `agents/verifier.py` turned
+    each one into a `could_not_verify` entry, and `safety/citations.py` then blocked the whole
+    response, reading "peanut_free is declared as an allergy and 20 of 20 candidates have no
+    verified first-party statement" as an allergen claim with no citation. It was right to:
+    the sentence names an allergen, cites nothing, and hedges nothing.
+    """
+
+    def _assert_voiced(self, findings: Any) -> None:
+        assert findings is not None
+        assert findings.unresolved, "a degraded run must still say the check did not happen"
+        for line in findings.unresolved:
+            assert is_hedged(line), f"not recognised as a disclaimer: {line!r}"
+            assert "candidates" not in line, f"internal diagnostics leaked: {line!r}"
+            assert "declared as an allergy" not in line, f"gap detail leaked: {line!r}"
+            assert "osm:" not in line, f"an internal id leaked: {line!r}"
+
+    async def test_losing_the_web_tools_says_so_in_the_products_voice(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        state = await research_node(
+            _escalated(), deps(tmp_path, ScriptedModel(), searcher=None, fetcher=None)
+        )
+        self._assert_voiced(state.findings)
+        assert state.findings is not None
+        assert state.findings.unresolved == (WEB_TOOLS_UNAVAILABLE_NOTE,)
+
+    async def test_losing_every_model_says_so_in_the_products_voice(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        _patch_rows(monkeypatch, row())
+        state = await research_node(
+            _escalated(), _deps(tmp_path, ScriptedModel(RuntimeError("researcher down")))
+        )
+        self._assert_voiced(state.findings)
+        assert state.findings is not None
+        assert state.findings.unresolved == (RESEARCHER_MODEL_UNAVAILABLE_NOTE,)
+
+    async def test_spending_the_turn_budget_says_so_in_the_products_voice(
+        self, tmp_path, monkeypatch
+    ) -> None:  # type: ignore[no-untyped-def]
+        """The model keeps asking for tools until the budget is gone, then fails to summarise."""
+        _patch_rows(monkeypatch, row())
+        model = ScriptedModel(
+            *([tool_reply("web_search", query="again")] * MAX_TURNS),
+            "not json at all",
+            "still not json",
+        )
+        state = await research_node(_escalated(), _deps(tmp_path, model))
+        self._assert_voiced(state.findings)
+        assert state.findings is not None
+        assert state.findings.unresolved == (RESEARCH_BUDGET_SPENT_NOTE,)
+
+    async def test_the_gap_detail_that_caused_this_never_reaches_the_findings(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        """Driven by the verbatim string from the failing run, so the specific regression is
+        pinned rather than the general shape of it."""
+        _patch_rows(monkeypatch, row())
+        leaked = (
+            "peanut_free is declared as an allergy and 20 of 20 candidates have no verified "
+            "first-party statement; inference is not acceptable for an allergy"
+        )
+        state = await research_node(
+            _escalated(
+                gap_report=GapReport(
+                    gaps=(
+                        Gap(
+                            kind=GapKind.ALLERGY_UNVERIFIED,
+                            detail=leaked,
+                            restaurant_ids=("osm:node:1",),
+                        ),
+                    )
+                )
+            ),
+            _deps(tmp_path, ScriptedModel(RuntimeError("researcher down"))),
+        )
+        assert state.findings is not None
+        assert leaked not in state.findings.unresolved
+        assert not is_hedged(leaked), (
+            "if this string ever becomes hedged the regression stops being detectable here"
+        )
 
 
 class TestInternalIdsDoNotReachUserFacingProse:

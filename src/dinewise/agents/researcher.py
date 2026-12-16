@@ -40,7 +40,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Mapping  # runtime: used in an isinstance check in `_call_parts`
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from dinewise.agents.retriever import partition_planner_gaps
 from dinewise.agents.state import Claim, NodeName, ResearchFindings
@@ -71,6 +71,40 @@ MAX_TURNS = 6
 #: model also needs enough of the shortlist to search sensibly. Eight keeps the prompt small
 #: while covering three picks plus alternatives.
 MAX_CANDIDATES_IN_PROMPT = 8
+
+#: What `could_not_verify` says when live verification did not happen, one sentence per cause.
+#:
+#: These replace `tuple(g.detail for g in state.gap_report.gaps)`, which stood at all three
+#: degraded exits and piped the *retriever's internal diagnostics* into the text a diner
+#: reads. A real example, from `evals/results/reference-20261216T163328Z-responses/D-01.json`:
+#:
+#:     "peanut_free is declared as an allergy and 20 of 20 candidates have no verified
+#:      first-party statement; inference is not acceptable for an allergy"
+#:
+#: Three things were wrong with it. It is written in the register of a log line, not of the
+#: product. It duplicates what the verifier already says per restaurant, in better words and
+#: with the phone number and the exact question attached. And `safety/citations.py` reads it
+#: as an allergen claim carrying no citation - correctly, because it names an allergen, cites
+#: nothing, and contains no phrase `safety/hedging.py` recognises as declining to assert. It
+#: blocked nine of forty-seven cases in the first full eval run, and the grader was right to
+#: block them: internal text had reached the user-facing surface.
+#:
+#: One sentence per *cause* rather than one per *gap*, because the gaps are already surfaced
+#: individually. What a diner cannot learn anywhere else in the response is that the live
+#: check did not run at all, and that is what each of these says. Each one carries a phrase
+#: from `HEDGE_PHRASES` so the citation validator reads it as the disclaimer it is.
+WEB_TOOLS_UNAVAILABLE_NOTE: Final = (
+    "We could not reach the live web for this request, so nothing here was checked against "
+    "anything newer than our stored snapshot."
+)
+RESEARCHER_MODEL_UNAVAILABLE_NOTE: Final = (
+    "Our live-verification step could not run for this request, so nothing here was checked "
+    "against anything newer than our stored snapshot."
+)
+RESEARCH_BUDGET_SPENT_NOTE: Final = (
+    "We could not close every open question before the live-verification budget ran out, so "
+    "some of what follows rests on our stored snapshot alone."
+)
 
 
 async def research_node(state: PlanState, deps: RunDeps) -> PlanState:
@@ -109,7 +143,7 @@ async def research_node(state: PlanState, deps: RunDeps) -> PlanState:
             )
         ).advance(
             findings=ResearchFindings(
-                unresolved=tuple(g.detail for g in state.gap_report.gaps),
+                unresolved=(WEB_TOOLS_UNAVAILABLE_NOTE,),
                 notes="live web tools unavailable",
             )
         )
@@ -137,7 +171,7 @@ async def research_node(state: PlanState, deps: RunDeps) -> PlanState:
                 )
             )
             findings = ResearchFindings(
-                unresolved=tuple(g.detail for g in state.gap_report.gaps),
+                unresolved=(RESEARCHER_MODEL_UNAVAILABLE_NOTE,),
                 notes="researcher model unavailable",
             )
 
@@ -337,7 +371,7 @@ async def _run_loop(state: PlanState, deps: RunDeps) -> ResearchFindings:
         )
     except StructuredOutputError:
         return ResearchFindings(
-            unresolved=tuple(g.detail for g in state.gap_report.gaps),
+            unresolved=(RESEARCH_BUDGET_SPENT_NOTE,),
             notes=(
                 "the researcher exhausted its turn budget and did not produce a usable "
                 "summary" + ("" if searched_any else "; no search was performed")
