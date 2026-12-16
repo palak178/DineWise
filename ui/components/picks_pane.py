@@ -19,6 +19,8 @@ and the parts that carry the product's safety story — are the ones given the m
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
 from dinewise.schemas import (
@@ -33,6 +35,7 @@ from dinewise.schemas import (
     UnverifiedItem,
 )
 from ui.components.questionnaire import neighborhood_label
+from ui.theme import link_html, pane_heading, short_url
 
 STATUS_GLYPH: dict[ConstraintStatus, str] = {
     ConstraintStatus.VERIFIED: "✓",
@@ -119,33 +122,66 @@ def cells_needing_a_call(pick: Pick) -> tuple[ConstraintCell, ...]:
 # ---------------------------------------------------------------------------
 
 
-def _render_contact(pick: Pick) -> None:
-    col_site, col_phone = st.columns(2)
-    with col_site:
-        st.markdown(f"🌐 **Website:** [{pick.website}]({pick.website})")
-    with col_phone:
-        st.markdown(f"📞 **Phone:** [{pick.phone}]({tel_href(pick.phone)})")
+def pick_facts(pick: Pick) -> str:
+    """Neighborhood, cuisines and price band as one line.
+
+    The API returns the stored slug, which is right for an API and wrong for a person:
+    "bayview" and "hayes-valley" are internal keys. Mapped here rather than in the response, so
+    the contract keeps carrying the key the KB is indexed by.
+    """
+    facts = [neighborhood_label(pick.neighborhood)]
+    if pick.cuisines:
+        facts.append(", ".join(c.replace("_", " ") for c in pick.cuisines))
+    if pick.price_band is not None:
+        facts.append(pick.price_band.dollars)
+    return " · ".join(facts)
+
+
+def contact_html(pick: Pick) -> str:
+    """Website and phone on one line, both clickable, neither wrapping.
+
+    The brief makes verifiable contact details mandatory, so these stay prominent - but
+    printing the full URL as the link text put `https://www.sushirrito.com/` across two lines
+    in a column that also has to hold a phone number. `short_url` keeps the host, the `href`
+    keeps everything.
+    """
+    return (
+        '<div class="dw-contact">'
+        f'<span><span class="dw-contact-label">Website</span>'
+        f"{link_html(pick.website, short_url(pick.website))}</span>"
+        f'<span><span class="dw-contact-label">Phone</span>'
+        f"{link_html(tel_href(pick.phone), pick.phone)}</span>"
+        "</div>"
+    )
+
+
+def pick_header_html(pick: Pick) -> str:
+    """Rank chip, name, facts and address as one block.
+
+    Four `st.markdown` calls became one because each one carried Streamlit's paragraph spacing,
+    and a card whose identity block is 120px tall before any content pushes the reasoning - the
+    part a reader actually wants - below the fold.
+    """
+    rank_class = "dw-rank dw-rank-fallback" if pick.is_fallback else "dw-rank"
+    rank_text = "BACKUP" if pick.is_fallback else f"#{pick.rank}"
+    address = (
+        f'<div class="dw-pick-address">{html.escape(pick.address)}</div>' if pick.address else ""
+    )
+    return (
+        '<div class="dw-pick-head">'
+        f'<span class="{rank_class}">{rank_text}</span>'
+        f'<span class="dw-pick-name">{html.escape(pick.name)}</span>'
+        "</div>"
+        f'<div class="dw-pick-facts">{html.escape(pick_facts(pick))}</div>'
+        f"{address}"
+        f"{contact_html(pick)}"
+    )
 
 
 def render_pick(pick: Pick, response: PlanResponse) -> None:
     """One pick: identity, contact, reasoning, evidence, and the constraint matrix."""
     with st.container(border=True):
-        heading = f"Fallback · {pick.name}" if pick.is_fallback else f"#{pick.rank} · {pick.name}"
-        st.markdown(f"### {heading}")
-
-        # The API returns the stored slug, which is right for an API and wrong for a person:
-        # "bayview" and "hayes-valley" are internal keys. Mapped here rather than in the
-        # response, so the contract keeps carrying the key the KB is indexed by.
-        facts = [neighborhood_label(pick.neighborhood)]
-        if pick.cuisines:
-            facts.append(", ".join(c.replace("_", " ") for c in pick.cuisines))
-        if pick.price_band is not None:
-            facts.append(pick.price_band.dollars)
-        st.markdown(" · ".join(facts))
-        if pick.address:
-            st.caption(pick.address)
-
-        _render_contact(pick)
+        st.markdown(pick_header_html(pick), unsafe_allow_html=True)
 
         if pick.is_fallback:
             st.info(
@@ -186,7 +222,7 @@ def render_pick(pick: Pick, response: PlanResponse) -> None:
 
 def render_unverified(items: tuple[UnverifiedItem, ...]) -> None:
     """The "What I couldn't verify" panel. Open whenever it has content."""
-    st.subheader("What I couldn't verify")
+    st.markdown(pane_heading("What I couldn't verify"), unsafe_allow_html=True)
     if not items:
         st.success("Everything claimed above is backed by a cited first-party source.")
         return
@@ -202,7 +238,7 @@ def render_degradations(degradations: tuple[Degradation, ...]) -> None:
     """What was unavailable during the run, and what it cost the answer."""
     if not degradations:
         return
-    st.subheader("Reduced capability on this run")
+    st.markdown(pane_heading("Reduced capability on this run"), unsafe_allow_html=True)
     for degradation in degradations:
         st.warning(
             f"**{degradation.stage}** — {degradation.what_failed}\n\n"
@@ -214,7 +250,14 @@ def render_degradations(degradations: tuple[Degradation, ...]) -> None:
 
 def render_picks_pane(response: PlanResponse) -> None:
     """The whole right-hand pane for a finished run."""
-    st.subheader("Where to eat")
+    ranked_count = sum(1 for p in response.picks if not p.is_fallback)
+    st.markdown(
+        pane_heading(
+            "Where to eat",
+            f"{ranked_count} pick(s)" if response.picks else "nothing cleared the constraints",
+        ),
+        unsafe_allow_html=True,
+    )
 
     if response.status is RunStatus.DEGRADED:
         st.warning(

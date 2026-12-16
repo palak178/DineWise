@@ -37,6 +37,7 @@ from ui.components.trace_pane import render_trace
 from ui.config import UiConfig, load_config
 from ui.fixture_source import FixtureSource
 from ui.fixtures import SCENARIO_LABELS, SCENARIOS
+from ui.theme import inject_theme
 
 #: Built once at import. Re-validating the stored events on every rerun is what keeps
 #: `isinstance` dispatch in the renderers sound across Streamlit module reloads.
@@ -279,6 +280,9 @@ def _render_picks_pane() -> None:
 
 def main() -> None:
     _init_state()
+    # Before anything renders: the stylesheet has to be in the document when the first row
+    # arrives, or the trace flashes unstyled on every rerun.
+    inject_theme()
     request = _render_sidebar(CONFIG)
     _render_mode_banner(CONFIG)
 

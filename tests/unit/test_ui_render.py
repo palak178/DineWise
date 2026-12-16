@@ -56,6 +56,7 @@ from dinewise.schemas import (
     TraceEvent,
     TraceEventPage,
 )
+from ui import theme
 from ui.components import picks_pane, questionnaire, trace_pane
 from ui.config import ENV_API_BASE_URL, ENV_FIXTURE_MODE, load_config
 from ui.fixtures import CLEAN, DEGRADED, HARD_CASE, events_path, plan_path
@@ -342,6 +343,148 @@ def test_degradation_and_error_are_the_kinds_singled_out_for_a_callout() -> None
     assert {EventKind.DEGRADATION, EventKind.ERROR} == trace_pane.ALARMING_KINDS
 
 
+# ---------------------------------------------------------------------------
+# 2c · The presentation layer
+# ---------------------------------------------------------------------------
+#
+# `ui/theme.py` renders raw HTML, which is a liability this project otherwise spends real
+# effort avoiding - so the escaping is tested at every point untrusted text can enter, not
+# assumed from reading the builders. The trace re-renders content this system does not control:
+# a tool's `result_preview` is text lifted off a restaurant's page, a model `error` is a
+# provider's message, and a pick's name and website come from the knowledge base.
+
+
+def _pick_with(**overrides: object) -> Pick:
+    """A minimal valid pick. Every field the presentation tests vary is an override, so a test
+    names only the thing it is about."""
+    base: dict[str, object] = {
+        "rank": 1,
+        "restaurant_id": "ex_1",
+        "name": "Example Grill",
+        "neighborhood": "Bayview-Hunters Point",
+        "website": "https://example.com/example-grill",
+        "phone": "+15555550110",
+        "why": "Placeholder reasoning.",
+    }
+    base.update(overrides)
+    return Pick.model_validate(base)
+
+
+def test_every_event_kind_has_a_rail_colour() -> None:
+    """A kind with no entry would render with the fallback grey and lose its grouping, which is
+    the one thing making a forty-event trace scannable."""
+    assert set(theme.ACCENT) == set(EventKind)
+
+
+def test_a_rows_headline_and_metadata_are_escaped() -> None:
+    row = theme.event_row_html(
+        kind=EventKind.TOOL_CALL,
+        badge="TOOL",
+        headline="<script>alert(1)</script>",
+        meta="+1ms",
+        node="retriever",
+    )
+    assert "<script>" not in row
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in row
+
+
+def test_a_tool_result_preview_from_a_web_page_is_rendered_as_text() -> None:
+    """The specific case: a restaurant publishes a page, we fetch it, the digest reaches the
+    trace. `safety/injection.py` keeps that content out of the model's instructions; this keeps
+    it out of our own DOM."""
+    event = ToolCallEvent(
+        trace_id="t",
+        seq=1,
+        at=dt.datetime(2026, 12, 15, 19, 0, tzinfo=dt.UTC),
+        tool="web_fetch",
+        result_digest="<img src=x onerror=alert(1)>",
+    )
+    detail = trace_pane.detail_html(event)
+    assert "<img" not in detail
+    assert "&lt;img src=x onerror=alert(1)&gt;" in detail
+
+
+def test_a_failed_model_calls_provider_message_is_escaped() -> None:
+    event = ModelCallEvent(
+        trace_id="t",
+        seq=1,
+        at=dt.datetime(2026, 12, 15, 19, 0, tzinfo=dt.UTC),
+        model="m",
+        purpose="writer",
+        ok=False,
+        error="<b>503</b>",
+    )
+    assert "<b>" not in trace_pane.detail_html(event)
+
+
+def test_a_link_escapes_its_href_as_well_as_its_text() -> None:
+    """An unescaped quote in a URL ends the attribute and puts whatever follows into the tag,
+    and these URLs come from the knowledge base and from pages fetched off the live web."""
+    link = theme.link_html('https://evil.test/" onmouseover="alert(1)', "evil.test")
+    assert ' onmouseover="alert(1)"' not in link
+    assert "&quot;" in link
+
+
+def test_a_replayed_tool_call_keeps_a_loud_flag_rather_than_a_dim_clause() -> None:
+    """Conventions: a replayed run must never be mistakable for a live one. A grey clause
+    between a result count and a digest would make it exactly that."""
+    event = ToolCallEvent(
+        trace_id="t",
+        seq=1,
+        at=dt.datetime(2026, 12, 15, 19, 0, tzinfo=dt.UTC),
+        tool="web_search",
+        from_cassette=True,
+        result_count=5,
+    )
+    detail = trace_pane.detail_html(event)
+    assert "dw-flag-replay" in detail
+    assert "REPLAYED FROM CASSETTE" in detail
+
+
+def test_a_decisions_reasoning_keeps_its_own_block() -> None:
+    event = DecisionEvent(
+        trace_id="t",
+        seq=1,
+        at=dt.datetime(2026, 12, 15, 19, 0, tzinfo=dt.UTC),
+        decision="escalate",
+        chosen="yes",
+        because="Bayview is tagged thin",
+    )
+    detail = trace_pane.detail_html(event)
+    assert "dw-because" in detail
+    assert "Bayview is tagged thin" in detail
+
+
+def test_a_url_is_shortened_for_reading_and_never_for_linking() -> None:
+    assert theme.short_url("https://www.sushirrito.com/") == "www.sushirrito.com"
+    long_url = "https://example.com/" + "a" * 80
+    assert len(theme.short_url(long_url)) <= 38
+    assert theme.short_url(long_url).endswith("…")
+
+
+def test_a_pick_name_and_address_from_the_knowledge_base_are_escaped() -> None:
+    pick = _pick_with(name="<script>x</script>", address="<i>226 Kearny</i>")
+    header = picks_pane.pick_header_html(pick)
+    assert "<script>" not in header
+    assert "<i>226 Kearny</i>" not in header
+    assert "&lt;script&gt;x&lt;/script&gt;" in header
+
+
+def test_a_picks_contact_details_stay_clickable_with_the_full_url_in_the_href() -> None:
+    pick = _pick_with(website="https://www.sushirrito.com/menu/lunch", phone="+14155449868")
+    contact = picks_pane.contact_html(pick)
+    assert 'href="https://www.sushirrito.com/menu/lunch"' in contact
+    assert 'href="tel:+14155449868"' in contact
+    assert "https://www.sushirrito.com/menu/lunch</a>" not in contact, (
+        "the full URL as link text is what wrapped across two lines"
+    )
+
+
+def test_a_fallback_pick_is_chipped_as_a_backup_rather_than_ranked() -> None:
+    assert ">BACKUP</span>" in picks_pane.pick_header_html(_pick_with(is_fallback=True, rank=4))
+    assert ">#2</span>" in picks_pane.pick_header_html(_pick_with(rank=2))
+
+
 def test_elapsed_time_is_measured_from_the_first_event() -> None:
     page = TraceEventPage.model_validate_json(events_path(HARD_CASE).read_text())
     origin = trace_pane.trace_origin(page.events)
@@ -594,14 +737,19 @@ def test_the_finished_hard_case_renders_the_trace_and_the_picks_side_by_side(
     assert len(at.session_state["ui_events"]) == 25
 
     body = " ".join(m.value for m in at.markdown)
-    info = " ".join(i.value for i in at.info)
-    # Trace: the decision's `because` text, and the model substitution, both visible.
-    assert "Bayview is tagged thin" in info
+    # Trace: the decision's `because` text, and the model substitution, both visible. `because`
+    # is why the trace explains rather than merely lists, so it keeps its own tinted block in
+    # the row instead of being folded into the dim sub-line beside the timings.
+    assert "Bayview is tagged thin" in body
+    assert "dw-because" in body, "the reasoning must keep its own block, not the dim run"
     assert "Model substituted" in " ".join(e.value for e in at.error)
     assert "anthropic/claude-sonnet-4-5" in " ".join(e.value for e in at.error)
-    # Picks: contact details as links.
-    assert "[https://example.com/example-grill](https://example.com/example-grill)" in body
-    assert "tel:+15555550110" in body
+    # Picks: contact details as clickable links. The href carries the whole URL; the link
+    # text is shortened, because printing the full URL wrapped it across two lines in a column
+    # that also has to hold a phone number.
+    assert 'href="https://example.com/example-grill"' in body
+    assert "example.com/example-grill" in body, "the link text must still name the site"
+    assert 'href="tel:+15555550110"' in body
     # Running totals.
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["Events"] == "25"
@@ -629,8 +777,8 @@ def test_the_what_i_could_not_verify_panel_is_rendered_and_not_collapsed(
     app: AppTest,
 ) -> None:
     at = _play_to_completion(app, HARD_CASE)
-    assert "What I couldn't verify" in [h.value for h in at.subheader]
     body = " ".join(m.value for m in at.markdown)
+    assert "What I couldn&#x27;t verify" in body or "What I couldn't verify" in body
     assert "gluten-free safety for a coeliac diner" in body
     # An honesty surface behind a closed expander is decoration.
     labels = " ".join(e.label for e in at.expander).lower()
@@ -652,15 +800,15 @@ def test_a_degraded_run_says_what_was_lost_in_both_panes(app: AppTest) -> None:
     assert "reduced capability" in warnings.lower()
     assert "Tavily returned 503" in warnings
     assert "Degraded — web_research" in warnings
-    assert "Reduced capability on this run" in [h.value for h in at.subheader]
+    assert "Reduced capability on this run" in " ".join(m.value for m in at.markdown)
 
 
 def test_a_clean_run_shows_no_degradation_panel_and_marks_the_replayed_tool_call(
     app: AppTest,
 ) -> None:
     at = _play_to_completion(app, CLEAN)
-    assert "Reduced capability on this run" not in [h.value for h in at.subheader]
     body = " ".join(m.value for m in at.markdown)
+    assert "Reduced capability on this run" not in body
     assert "REPLAYED FROM CASSETTE" in body, "a replayed tool call must be badged as replayed"
     assert "Everything claimed above is backed by a cited first-party source" not in body
 
@@ -670,8 +818,8 @@ def test_the_fallback_pick_is_labelled_as_a_fallback_not_ranked_with_the_others(
 ) -> None:
     at = _play_to_completion(app, CLEAN)
     body = " ".join(m.value for m in at.markdown)
-    assert "#1 · Example Noodle House" in body
-    assert "Fallback · Example Sample Supper Club" in body
+    assert ">#1</span>" in body and "Example Noodle House" in body
+    assert ">BACKUP</span>" in body and "Example Sample Supper Club" in body
     assert "If none of those work" in body
 
 

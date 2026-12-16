@@ -25,6 +25,7 @@ because the pinned floor is `streamlit>=1.40` and badges arrived later. Function
 from __future__ import annotations
 
 import datetime as dt
+import html
 import json
 from collections.abc import Iterable, Sequence
 from typing import TypeGuard
@@ -45,6 +46,7 @@ from dinewise.schemas import (
     ToolCallEvent,
     TraceEvent,
 )
+from ui.theme import event_row_html, pane_heading
 
 BADGE_TEXT: dict[EventKind, str] = {
     EventKind.RUN_START: "RUN START",
@@ -72,6 +74,15 @@ BADGE_COLOR: dict[EventKind, str] = {
 
 ALARMING_KINDS: frozenset[EventKind] = frozenset({EventKind.DEGRADATION, EventKind.ERROR})
 """Rendered as callouts rather than timeline rows. Impossible to miss, by design."""
+
+EMPHASISED_KINDS: frozenset[EventKind] = frozenset(
+    {EventKind.STEP_START, EventKind.RUN_START, EventKind.RUN_END}
+)
+"""Rows that carry the trace's skeleton, set slightly heavier than the rest.
+
+A run is five steps and forty-odd events. Without a visual spine, finding "where did the
+researcher start?" means reading every row; with one, the five step boundaries are findable at
+a glance and everything else reads as detail hanging off them."""
 
 
 # ---------------------------------------------------------------------------
@@ -243,66 +254,104 @@ def digest_lines(event: ToolCallEvent) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _render_row(event: TraceEvent, origin: dt.datetime | None) -> None:
+def timing_text(event: TraceEvent, origin: dt.datetime | None) -> str:
+    """The `+1234ms · took 56ms` suffix. Pure, so the format is asserted rather than eyeballed."""
+    text = f"+{elapsed_ms(event, origin)}ms"
     took = duration_ms(event)
-    timing = f"+{elapsed_ms(event, origin)}ms"
     if took is not None:
-        timing += f" · took {took}ms"
-
-    with st.container(border=True):
-        st.markdown(f"{badge(event.kind)} &nbsp; **{headline(event)}** &nbsp; `{timing}`")
-        if event.node:
-            st.caption(f"node: {event.node} · seq {event.seq}")
-
-        if is_model_call(event):
-            _render_model_call(event)
-        elif is_tool_call(event):
-            _render_tool_call(event)
-        elif is_decision(event):
-            _render_decision(event)
-        elif is_step_end(event) and event.summary:
-            st.markdown(event.summary)
-        elif is_run_start(event) and event.kb_snapshot_at:
-            st.caption(f"KB snapshot: {event.kb_snapshot_at:%Y-%m-%d %H:%M %Z}")
+        text += f" · took {took}ms"
+    return text
 
 
-def _render_model_call(event: ModelCallEvent) -> None:
-    if event.fallback_from:
+def detail_html(event: TraceEvent) -> str:
+    """The sub-line beneath a row's headline, as escaped HTML.
+
+    Returns `""` for kinds that have nothing to add. Separated from rendering and kept pure
+    because this is where untrusted strings land: a tool's `result_preview` is text lifted off
+    a restaurant's own page, and a model `error` is a provider's message. `_sub` escapes every
+    one of them, and the tags around them are the only HTML in the output.
+    """
+    if is_model_call(event):
+        bits = [
+            f"<code>{html.escape(event.model)}</code>",
+            f"in {event.tokens_in:,} / out {event.tokens_out:,} tok",
+            f"${event.cost_usd:.4f}",
+        ]
+        if event.attempt > 1:
+            bits.append(f"attempt {event.attempt}")
+        if event.prompt_version:
+            bits.append(f"prompt {html.escape(event.prompt_version)}")
+        if not event.ok and event.error:
+            bits.append(f"failed: {html.escape(event.error)}")
+        return _sub(" · ".join(bits))
+    if is_tool_call(event):
+        # The two flags come first and keep their weight. A replayed call and a failed call are
+        # different *kinds* of row, not extra facts about an ordinary one, and the conventions
+        # are explicit that a replayed run must never be mistakable for a live one - which a
+        # grey clause between a result count and a digest would make it.
+        flags = ""
+        if event.from_cassette:
+            flags += '<span class="dw-flag dw-flag-replay">REPLAYED FROM CASSETTE</span>'
+        if not event.ok:
+            flags += '<span class="dw-flag dw-flag-failed">FAILED</span>'
+        bits = []
+        if event.result_count is not None:
+            bits.append(f"{event.result_count} result(s)")
+        if event.result_digest:
+            bits.append(html.escape(event.result_digest))
+        if not flags and not bits:
+            return ""
+        return _sub(flags + " · ".join(bits))
+    if is_decision(event):
+        # `because` is the entire reason the trace explains rather than merely lists, so it
+        # keeps its own tinted block rather than being folded into the dim sub-line.
+        return (
+            f'<div class="dw-because"><strong>Because:</strong> {html.escape(event.because)}</div>'
+        )
+    if is_step_end(event) and event.summary:
+        return _sub(html.escape(event.summary))
+    if is_run_start(event) and event.kb_snapshot_at:
+        return _sub(f"KB snapshot {event.kb_snapshot_at:%Y-%m-%d %H:%M %Z}")
+    return ""
+
+
+def _sub(inner_html: str) -> str:
+    """Wrap an already-escaped fragment as the dim sub-line."""
+    return f'<div class="dw-sub">{inner_html}</div>' if inner_html else ""
+
+
+def _render_row(event: TraceEvent, origin: dt.datetime | None) -> None:
+    # A model substitution is a defect the conventions require the UI to surface, so it stays a
+    # full-width callout above its row rather than becoming one more clause in a dim sub-line.
+    if is_model_call(event) and event.fallback_from:
         st.error(
             f"**Model substituted.** The routing table fell back from "
             f"`{event.fallback_from}` to `{event.model}` (attempt {event.attempt}). "
             "The answer below was produced by the fallback model.",
             icon="🔀",
         )
+
     st.markdown(
-        f"`{event.model}` · in {event.tokens_in:,} / out {event.tokens_out:,} tokens · "
-        f"${event.cost_usd:.4f}" + (f" · attempt {event.attempt}" if event.attempt > 1 else "")
+        event_row_html(
+            kind=event.kind,
+            badge=BADGE_TEXT[event.kind],
+            headline=headline(event),
+            meta=timing_text(event, origin),
+            node=event.node,
+            detail_html=detail_html(event),
+            emphasis=event.kind in EMPHASISED_KINDS,
+        ),
+        unsafe_allow_html=True,
     )
-    if not event.ok:
-        st.error(f"Model call failed: {event.error}", icon="⛔")
-    if event.prompt_version:
-        st.caption(f"prompt: {event.prompt_version}")
 
-
-def _render_tool_call(event: ToolCallEvent) -> None:
-    markers: list[str] = []
-    if event.from_cassette:
-        markers.append(":orange[**REPLAYED FROM CASSETTE**]")
-    if not event.ok:
-        markers.append(":red[**FAILED**]")
-    if markers:
-        st.markdown(" · ".join(markers))
-    lines = digest_lines(event)
-    if lines:
-        with st.expander("arguments and result digest", expanded=False):
-            st.code("\n".join(lines), language="text")
-
-
-def _render_decision(event: DecisionEvent) -> None:
-    # `because` is the point of a decision event, so it gets the prominent treatment and the
-    # machine-readable inputs are the thing tucked away, not the reasoning.
-    st.info(f"**Because:** {event.because}", icon="🧭")
-    if event.inputs:
+    # Drill-downs are real widgets: `st.json` and `st.code` give copy buttons and folding that
+    # a hand-rolled `<pre>` would not, and these are the two places a reviewer digs.
+    if is_tool_call(event):
+        lines = digest_lines(event)
+        if lines:
+            with st.expander("arguments and result digest", expanded=False):
+                st.code("\n".join(lines), language="text")
+    elif is_decision(event) and event.inputs:
         with st.expander("decision inputs", expanded=False):
             st.json(event.inputs)
 
@@ -314,7 +363,13 @@ def render_trace(
     height: int = 620,
 ) -> None:
     """Draw the whole pane: running totals, then the chronological timeline."""
-    st.subheader("Agent trace")
+    st.markdown(
+        pane_heading(
+            "Agent trace",
+            "live" if not run_complete else f"{len(events)} events",
+        ),
+        unsafe_allow_html=True,
+    )
 
     cost = running_cost(events)
     col_events, col_cost, col_tokens = st.columns(3)

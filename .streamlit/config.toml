@@ -1,0 +1,30 @@
+# Streamlit theme. Committed, because the alternative is that the app looks different on
+# every machine that runs it and the screenshots in the README match none of them.
+#
+# Only the six theme keys that exist at the pinned floor (`streamlit>=1.40`) are set here.
+# `borderColor`, `baseRadius` and `linkColor` arrived in 1.44+ and would be silently ignored
+# on the floor, which is worse than not using them: the app would look right on this machine
+# and subtly wrong on a reviewer's.
+#
+# The one decision worth recording: `primaryColor` is amber, not red. Streamlit paints the
+# primary button, focus rings and `:primary[...]` with it, and the default red put the
+# "Find somewhere to eat" button in exactly the same colour as `st.error`. In a product whose
+# whole safety story is told through red callouts - an unverifiable allergy, a failed model
+# call, a degraded run - red has to mean "read this" and nothing else. Amber also happens to
+# suit a restaurant planner better than crimson does.
+
+[theme]
+base = "dark"
+primaryColor = "#E0A245"
+backgroundColor = "#121419"
+secondaryBackgroundColor = "#1B1E26"
+textColor = "#E8E8EC"
+font = "sans serif"
+
+[server]
+# The UI is a thin HTTP client over the API and uploads nothing. Said explicitly so nobody
+# has to wonder what the default is.
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
