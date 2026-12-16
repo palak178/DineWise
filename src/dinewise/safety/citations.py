@@ -232,12 +232,39 @@ def validate_response(
 
         mentions_pick = any(name in lowered for name in pick_names)
 
-        # A safety term with no citation is only a violation when the sentence is actually
-        # making a claim: either it names a pick, or it asserts rather than disclaims.
-        # "We could not confirm anything about gluten" mentions an allergen and asserts
-        # nothing, and flagging it would penalise the honesty the product exists to produce.
+        # Both rules below turn on the same question, and it is **not** whether a restaurant is
+        # named. It is whether the sentence asserts something.
+        #
+        # This rule used to read `mentions_pick or _asserts(...)`, and the hours rule below
+        # used `mentions_pick` with no assertion test at all. Naming a pick was therefore
+        # sufficient on its own, which made both rules fire on the product's central
+        # behaviour. From eval run 6, rejected by the writer's own validator:
+        #
+        #     "I could not confirm tree-nut-free at Leleka, the only pick, so please call
+        #      before you book. We found no first-party statement about tree nuts and will
+        #      not infer one."
+        #
+        # That is the answer this system exists to give. It was rejected twice, the writer
+        # degraded to the deterministic template, and the same thing happened on 12 of 47
+        # cases - with almost every other case paying one wasted writer attempt first. A
+        # validator that rejects honest abstention is not a strict validator; it is a
+        # validator pointed at the wrong behaviour, and it trains the system away from the
+        # single thing the brief most wants.
+        #
+        # The residual hole is stated rather than papered over: a sentence that both asserts
+        # and disclaims - "Leleka is tree-nut-free, so call ahead" - reads as hedged and
+        # escapes this check. Clause-splitting was tried and rejected, because every split
+        # rule produced new false positives on real abstention prose ("including whether
+        # Leleka is tree-nut-free"), and a false positive here costs the honest answer while a
+        # false negative costs a second line of defence. This is not the line of defence that
+        # matters for allergy safety: the per-diner constraint matrix is built by
+        # `safety/dietary.py` from verified first-party evidence only, and the must-hold
+        # grader recomputes it from the knowledge base rather than reading the prose. See
+        # `EVAL_PLAN.md` section 9.
+        asserts = _asserts(lowered)
+
         mentions_safety_term = any(term in lowered for term in _SAFETY_TERMS)
-        if mentions_safety_term and not has_citation and (mentions_pick or _asserts(lowered)):
+        if mentions_safety_term and not has_citation and asserts:
             violations.append(
                 Violation(
                     kind=ViolationKind.UNCITED_SAFETY_CLAIM,
@@ -246,7 +273,7 @@ def validate_response(
                 )
             )
 
-        if _TIME_RE.search(sentence) and not has_citation and mentions_pick:
+        if _TIME_RE.search(sentence) and not has_citation and mentions_pick and asserts:
             violations.append(
                 Violation(
                     kind=ViolationKind.UNCITED_HOURS_CLAIM,

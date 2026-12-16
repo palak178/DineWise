@@ -271,6 +271,16 @@ Required by the brief, and the section worth reading most sceptically.
 6. **Fluent-but-wrong prose.** Judges reward fluency. The citation validator is the real
    defence, and it only checks that a citation *exists and resolves*, not that it is
    *sufficient* to support the claim.
+   **Added after run 6, because the validator turned out to have a second limit worth
+   stating.** It decides whether a sentence needs a source by looking for hedging phrases, so
+   a sentence that both asserts and disclaims — *"Leleka is tree-nut-free, so call ahead"* —
+   reads as hedged and is not challenged. The bias is deliberate and one-directional: a false
+   positive rejects honest abstention, which is the behaviour the brief most wants, and run 6
+   showed what that costs — 12 of 47 answers fell back to the deterministic template because
+   the validator was rejecting correct refusals to claim. The line of defence that actually
+   carries allergy safety is not this one. It is the per-diner constraint matrix, built from
+   verified first-party evidence only, which the must-hold grader **recomputes from the
+   knowledge base** instead of reading the prose.
 7. **Scale and concurrency.** Nothing here tests load, cost at volume, or KB growth to 10k
    rows.
 8. **Neighborhoods and cuisines outside the dataset**, which is most of San Francisco.

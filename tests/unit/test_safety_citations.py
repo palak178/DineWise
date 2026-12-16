@@ -444,3 +444,96 @@ def test_an_uncited_positive_safety_claim_is_still_caught() -> None:
     )
     assert not result.ok
     assert ViolationKind.UNCITED_SAFETY_CLAIM in {v.kind for v in result.blocking}
+
+
+# ---------------------------------------------------------------------------
+# Naming a pick is not the same as claiming something about it
+# ---------------------------------------------------------------------------
+
+
+class TestHonestAbstentionIsNotAnUncitedClaim:
+    """Every sentence below is lifted verbatim from a draft the writer's own validator
+    rejected during eval run 6, with the restaurant renamed to this suite's fixture.
+
+    The safety rule read `mentions_pick or _asserts(...)` and the hours rule read
+    `mentions_pick` with no assertion test at all, so naming a restaurant was sufficient on
+    its own. The consequence was not strictness. Twelve of forty-seven answers fell back to
+    the deterministic template, and nearly every other case paid a wasted writer attempt
+    first, because the thing being rejected was the product's central behaviour: saying
+    plainly that it could not confirm something, and handing over the question to ask.
+    """
+
+    def test_an_allergy_it_could_not_confirm_at_a_named_pick(self) -> None:
+        result = validate_response(
+            "I could not confirm tree-nut-free at Example Cantina, the only pick here, so "
+            "please call before you book. We found no first-party statement about tree nuts "
+            "and will not infer one.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert result.ok, result.summary()
+
+    def test_hours_it_could_not_confirm_at_a_named_pick(self) -> None:
+        result = validate_response(
+            "I could not confirm that Example Cantina is open at 19:30 - the live check "
+            "against its own pages gave no clear answer, so this rests on our stored snapshot.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert result.ok, result.summary()
+
+    def test_a_first_party_statement_it_did_not_find(self) -> None:
+        result = validate_response(
+            "Example Cantina has no first-party gluten-free statement on file, and I am not "
+            "going to infer one from the cuisine, so call before you go.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert result.ok, result.summary()
+
+
+class TestAPositiveClaimAboutANamedPickStillNeedsASource:
+    """The other direction, and the reason the change above is a repair rather than a
+    loosening. If these passed, the rule would excuse everything."""
+
+    def test_a_bare_allergen_assurance_is_still_rejected(self) -> None:
+        result = validate_response("Example Cantina is gluten-free.", citations=[], picks=[pick()])
+        assert not result.ok
+        assert ViolationKind.UNCITED_SAFETY_CLAIM in {v.kind for v in result.blocking}
+
+    def test_a_dedicated_fryer_claim_is_still_rejected(self) -> None:
+        result = validate_response(
+            "Example Cantina maintains a dedicated gluten-free preparation area.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert not result.ok
+
+    def test_an_asserted_opening_time_is_still_rejected(self) -> None:
+        result = validate_response(
+            "Example Cantina opens at 17:30 on Saturday and serves until late.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert not result.ok
+        assert ViolationKind.UNCITED_HOURS_CLAIM in {v.kind for v in result.blocking}
+
+    def test_a_third_party_aggregator_asserting_hours_is_still_rejected(self) -> None:
+        """A-02's real failure in run 6, and the one the rule is for: hours asserted from an
+        aggregator rather than the restaurant's own page, with nothing cited."""
+        result = validate_response(
+            "Third-party aggregator listings put Example Cantina at 7 am to 5 pm Monday to "
+            "Thursday.",
+            citations=[],
+            picks=[pick()],
+        )
+        assert not result.ok
+
+    def test_the_same_claims_pass_once_they_carry_a_citation(self) -> None:
+        result = validate_response(
+            "Example Cantina maintains a dedicated gluten-free preparation area [c1], and "
+            "opens at 17:30 [c1].",
+            citations=[cit()],
+            picks=[pick()],
+        )
+        assert result.ok, result.summary()
