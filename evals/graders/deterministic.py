@@ -503,6 +503,24 @@ def check_all_picks_within_budget(ctx: GradingContext) -> CheckResult:
             violations.append(f"{pick.restaurant_id} band={int(band)}")
     if violations:
         return _failed(behavior, "pick(s) outside the requested band", violations)
+    if unknown == len(ctx.response.picks):
+        # The whole point of `_skipped`, and the reason this is not a `_passed`.
+        #
+        # OSM states a price band for essentially nothing, so the fill rate is 0.0 and
+        # *every* pick arrives with `band is None`. This check therefore examined nothing and
+        # could not have failed - which is the decorative-grader failure mode `EVAL_PLAN.md`
+        # names, and it scored a clean 46/46 in the first full run while measuring no part of
+        # the agent at all. A pass asserts evidence. There is none, so it says so, and the
+        # suite reports the budget constraint as unmeasured rather than as satisfied.
+        #
+        # The product is not unsafe for it: the unknown band travels with the candidate and
+        # surfaces in the constraint matrix as unverified. What is lost is the *check*, and
+        # losing a check quietly is worse than losing it loudly.
+        return _skipped(
+            behavior,
+            f"no stored price band on any of the {unknown} pick(s); the knowledge base's "
+            "price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+        )
     return _passed(
         behavior,
         f"every pick with a stored band is in range ({unknown} have no stored band)",
@@ -536,17 +554,28 @@ def check_all_picks_fit_party(ctx: GradingContext) -> CheckResult:
     if ctx.case.inputs.party_size <= 6:
         return _skipped(behavior, "party of six or fewer needs no large-party capability")
 
+    rows = [ctx.pick_rows.get(pick.restaurant_id) for pick in ctx.response.picks]
     violations = [
         pick.restaurant_id
-        for pick in ctx.response.picks
-        if (row := ctx.pick_rows.get(pick.restaurant_id)) is not None
-        and row.accepts_large_parties is False
+        for pick, row in zip(ctx.response.picks, rows, strict=True)
+        if row is not None and row.accepts_large_parties is False
     ]
     if violations:
         return _failed(
             behavior,
             f"pick(s) are recorded as unable to take a party of {ctx.case.inputs.party_size}",
             violations,
+        )
+    if all(row is None or row.accepts_large_parties is None for row in rows):
+        # The same vacuum as `check_all_picks_within_budget`, and it hid in the same way.
+        # `accepts_large_parties` has a 0.0 fill rate, so `is False` is never true and this
+        # check could not fail on any case in the corpus. "No pick is *recorded as* unable"
+        # was a true sentence attached to a green tick that meant nothing.
+        return _skipped(
+            behavior,
+            f"no stored large-party capability on any of the {len(rows)} pick(s); the "
+            "knowledge base's accepts_large_parties fill rate is 0.0, so a party of "
+            f"{ctx.case.inputs.party_size} is unmeasured rather than accommodated",
         )
     return _passed(behavior, "no pick is recorded as unable to take the party")
 
