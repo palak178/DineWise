@@ -101,9 +101,16 @@ _TRANSFER_HEADERS: Final[frozenset[str]] = frozenset(
 # Real Google keys are `AIzaSy...` with nothing between, so that alternative had never matched
 # a key in its life. Found when five recorded cassettes turned out to carry live Google Maps
 # keys lifted from restaurants' own page source - see `RecordedInteraction.from_exchange`.
+# Mapbox is a THIRD separate alternative, for the same reason Google is a second one: its
+# tokens are `pk.eyJ...` / `sk.eyJ...`, dot-separated, so the `[-_]` branch never matched one.
+# GitHub's push protection caught 18 of them across the cassettes - tokens belonging to
+# `jpopmenu`, the platform several restaurants in this corpus host their menus on. Scoped to
+# the pk./sk. prefix rather than matching bare `eyJ`, because a plain JWT is not a credential
+# and blanking every one would corrupt page content the evals replay.
 _KEY_SHAPED: Final = re.compile(
     r"\b(?:tvly|sk|sk-ant|gsk|ghp|gho|pplx|xai)[-_][A-Za-z0-9_\-]{8,}\b"
     r"|\bAIza[A-Za-z0-9_\-]{30,}\b"
+    r"|\b[ps]k\.eyJ[A-Za-z0-9_\-]{10,}(?:\.[A-Za-z0-9_\-]+){0,2}"
 )
 
 
