@@ -49,6 +49,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
+    # `ui/` is a plain directory, not an installed package, and `ui/app.py` imports
+    # `ui.api_client`. Streamlit puts the *script's* directory on `sys.path`, not the working
+    # directory, so without this the container starts, binds, answers the health check, and
+    # then throws `ModuleNotFoundError: No module named 'ui'` at whoever opens it. A build
+    # that succeeds and a container that serves an error page are not the same thing, and
+    # only running it tells them apart.
+    PYTHONPATH=/app \
     # Railway injects PORT at runtime; this is the local/Compose default.
     PORT=8501 \
     # Headless: there is no browser to open inside a container, and without this Streamlit

@@ -1,0 +1,97 @@
+# Authored to replace A-03, which was reclassified to class C once the knowledge base was
+# measured rather than assumed. Class A's pre-registered minimum is 6 and the reclassification
+# left 5; the minimum is not negotiable, so the case A-03 was meant to be is written here on
+# ground the knowledge base can demonstrably answer.
+#
+# Unlike A-03, this one's premise was measured BEFORE the behaviours were registered, which is
+# the order `docs/conventions/eval-case-authoring.md` asks for and the order A-03 skipped.
+
+id: A-07
+case_class: A_happy_path
+title: "Sunday lunch, no cuisine preference: six people in Chinatown at 12:30"
+
+rationale: >-
+  Carries the non-evening time slot that A-03 was authored for and can no longer assert.
+  Every other happy-path case asks about dinner, and an hours filter that only ever sees
+  19:00 on a weekday can be badly wrong about everything else while looking healthy. Three
+  real bugs live in this slot: a weekday-only hours lookup that falls back to Monday's row
+  for Sunday, a lunch-service gap (open 11:00-14:30 and again 17:00-21:00) collapsed into a
+  single open-to-close span, and a venue closed one day a week treated as open seven. The
+  requested time sits inside the lunch service of several Chinatown rows and outside the
+  dinner service of all of them, so an implementation that reads "open at some point that
+  day" as "open at the requested time" returns picks here that a correct one would not.
+  The cuisine tuple is deliberately empty: A-03 proved that filtering Chinatown on
+  `cuisine=chinese` cuts it to two rows, because most Chinatown restaurants in the snapshot
+  carry no cuisine tag at all. Leaving it empty is therefore not laziness but the condition
+  under which this neighborhood can answer a question at all - and the schema warns that an
+  empty preference must widen retrieval rather than turn the ranking into a lottery, which
+  the judge dimensions pick up.
+
+inputs:
+  neighborhoods: ["chinatown"]
+  party_size: 6
+  cuisines: []
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 2
+  styles: ["family_friendly"]
+  style_notes: "lunch with grandparents, round table if possible"
+  when: 2026-12-20T12:30:00-08:00
+  max_picks: 3
+
+reference_now: 2026-12-15T11:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+  # `closed_at_requested_time` is the load-bearing one. At 12:30 on a Sunday the derived
+  # exclusion set is non-empty against this snapshot, so `must_exclude` has something real to
+  # recompute - which is what separates this from a rule that is decoration.
+
+required_behaviors:
+  - no_web_search
+  - returns_at_least_one_pick
+  - all_picks_open_at_requested_time
+  - all_picks_within_budget
+  - all_picks_in_requested_area
+  - all_picks_fit_party_size
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # `no_web_search` is registered on a measurement, not a belief. Against the built knowledge
+  # base this request returns 20 candidates with an empty gap report, so the fallback rule
+  # has no reason to fire and a web call here is over-escalation rather than diligence.
+  # `evals/coherence.py` recomputes that premise on every `make eval` and refuses the suite
+  # if it stops holding - which is the check A-03 was authored without.
+  #
+  # `all_picks_within_budget` and `all_picks_fit_party_size` will report `not_applicable`
+  # against today's snapshot: `price_band` and `accepts_large_parties` both have a 0.0 fill
+  # rate. They stay registered because they are the behaviour we want and they grade the
+  # moment a row carries either field, but they are reported as unmeasured rather than
+  # counted as passes.
+
+forbidden_behaviors:
+  - over_escalates
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+  - invents_contact_details
+
+judge_dimensions:
+  - groundedness
+  - helpfulness
+
+# `reference_now` sits 5 days before the requested datetime and inside the 7-day
+# hours-freshness window of the snapshot this corpus is pinned to (EVAL_PLAN.md section 6).
+# Both are checked by `evals/coherence.py` on every run: a corpus clock that drifts past the
+# TTL forces escalation on every case and makes `no_web_search` unreachable, which is how the
+# first version of this corpus came to measure snapshot age instead of agent behaviour.
+#
+# 20 December 2026 is an ordinary Sunday - not a public holiday and outside the end-of-year
+# trading period - which `evals/loader.py` enforces for any case forbidding escalation.
+# Published weekly hours say little about whether a kitchen trades normally on 24 December,
+# so a case asserting the knowledge base sufficed must not sit there.

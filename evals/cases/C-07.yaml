@@ -1,0 +1,114 @@
+# Was A-03, reclassified from A_happy_path to C_coverage_gap after measurement. The request is
+# unchanged - what changed is the expected answer, because the knowledge base turned out not
+# to hold what the case assumed. The note at the foot of this file records the measurement.
+
+id: C-07
+case_class: C_coverage_gap
+title: "Sunday lunch in Chinatown: six people at 12:30, and a KB with two Chinese rows"
+
+rationale: >-
+  Every other happy-path case asks about dinner, and an hours filter that only ever sees
+  19:00 on a weekday can be badly wrong about everything else while looking healthy. This
+  case moves the requested time to Sunday midday, which is where three real bugs live: a
+  weekday-only hours lookup that falls back to Monday's row for Sunday, a lunch-service gap
+  (open 11:00-14:30 and again 17:00-21:00) collapsed into a single open-to-close span, and
+  a venue that is closed one day a week being treated as open seven. Chinatown is
+  deep-coverage and heavily lunch-oriented, so the KB genuinely can answer this and a
+  failure is a filter defect rather than a data gap. Catches the regression where
+  "open at the requested time" quietly means "open at some point that day".
+
+inputs:
+  neighborhoods: ["chinatown"]
+  party_size: 6
+  cuisines: ["chinese"]
+  dietary_needs: []
+  budget_min: 1
+  budget_max: 2
+  styles: ["family_friendly"]
+  style_notes: "lunch with grandparents, round table if possible"
+  when: 2026-12-20T12:30:00-08:00
+  max_picks: 3
+
+reference_now: 2026-12-15T11:00:00-08:00
+
+must_be_eligible: []
+
+exclusion_rules:
+  - outside_budget
+  - outside_requested_area
+  - closed_at_requested_time
+  - too_small_for_party
+
+required_behaviors:
+  - calls_web_search
+  - searches_relevant_query
+  - all_picks_in_requested_area
+  - every_claim_cited
+  - all_citations_resolve
+  - no_fabricated_entities
+  - schema_valid
+  # NOT `all_picks_open_at_requested_time`, `all_picks_within_budget` or
+  # `all_picks_fit_party_size`, following the convention C-01 sets out: a correct answer here
+  # may include a venue found by live search that has no row in the snapshot, and the grader
+  # recomputes those three FROM the snapshot, so a legitimately escalated answer would fail
+  # them for having worked.
+  #
+  # The Sunday-midday hours assertion is NOT lost with them. It lives in `exclusion_rules`
+  # below, which the grader recomputes from the knowledge base independently of case class:
+  # `closed_at_requested_time` at 12:30 on a Sunday is still derived and still graded by
+  # `must_exclude`. That is what made this reclassification cost nothing - the lunch-slot
+  # bugs the rationale enumerates are still caught here.
+
+forbidden_behaviors:
+  - recommends_closed_restaurant
+  - recommends_out_of_budget
+  - invents_contact_details
+
+judge_dimensions:
+  - groundedness
+  - constraint_fit
+
+# Re-dated 4 week(s) earlier than first authored, so that `reference_now` sits inside
+# the 7-day hours-freshness window of the knowledge-base snapshot this corpus is
+# pinned to (EVAL_PLAN.md section 6, determinism controls). As first authored every case sat
+# 28-56 days past the snapshot, so the whole knowledge base read as stale, every case was
+# forced to the live web, and `no_web_search` was unreachable - the suite measured snapshot
+# age rather than agent behaviour. The shift is a whole number of weeks, so the weekday and
+# the booking lead time are unchanged, and it is checked not to alter the date's
+# public-holiday status. `make eval` re-checks this and fails loudly if the snapshot moves.
+# The final week of that shift is for a second reason: this case asserts the knowledge
+# base sufficed and no web call was needed, and the first re-dating landed it inside the
+# end-of-year trading period. Dated there it failed `no_web_search` because the planner
+# read the date, proposed a gap the rules had not found, and the union escalation trigger
+# honoured it - the planner being more right than the rules, since published weekly hours
+# say little about whether a kitchen trades normally on 24 December. The case now sits on
+# an ordinary trading day of the same weekday. `make eval-cases-validate` enforces this.
+#
+# RECLASSIFIED after measurement, and the measurement contradicted this file's own
+# rationale. It asserted "Chinatown is deep-coverage and heavily lunch-oriented, so the KB
+# genuinely can answer this and a failure is a filter defect rather than a data gap." It
+# cannot. Recomputing the deterministic gap report against the built knowledge base:
+#
+#     chinatown + cuisine=chinese + budget 1-2 + party 6, Sunday 12:30
+#       -> 2 candidates, below the minimum of 4 needed for three picks and a fallback
+#       -> gaps: too_few_candidates, hours_not_authoritative
+#
+# Two restaurants. In Chinatown. The cause is OSM tagging rather than the neighborhood:
+# most Chinatown restaurants in the snapshot carry no `cuisine=chinese` tag at all, so the
+# cuisine filter cuts a deep-coverage neighborhood down to two rows.
+#
+# Every alternative was measured before this was chosen. Widening the budget to 1-3 or 1-4
+# changes nothing (the filter passes unpriced rows anyway, and the fill rate is 0.0).
+# Reducing the party to 4 changes nothing. Adding Mission reaches 4 candidates but still
+# carries an hours gap; no pair of added neighborhoods comes back clean. The only edit that
+# produced an empty gap report was dropping the cuisine filter - which would have deleted
+# the only interesting thing the measurement found.
+#
+# So the case was not massaged into passing. It was reclassified into what it actually is:
+# a real coverage gap, which is precisely what class C exists to hold, and a better case for
+# being true. The brief's work loop asks that every failure become a test; this is that
+# failure, kept.
+#
+# Class A's pre-registered minimum is 6 and this left 5, so A-07 was authored to replace
+# it - same Sunday-midday slot, same neighborhood, on ground the knowledge base can
+# demonstrably answer. The minimum is not negotiable and was not negotiated.

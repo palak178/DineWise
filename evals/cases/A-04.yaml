@@ -12,10 +12,12 @@ rationale: >-
   candidates rather than padding: five slots in a deep neighborhood should be satisfiable,
   and a pick that slips the budget or the party size to reach the requested count is the
   precise failure the four hard-constraint assertions are here to catch. Inner Richmond is
-  the right ground because its KB rows carry exactly these cuisine tags.
+  the right ground because its KB rows carry exactly these cuisine tags; Chinatown is paired
+  with it because, measured against the built knowledge base, Inner Richmond alone cannot
+  fill the ceiling this case exists to stretch.
 
 inputs:
-  neighborhoods: ["inner-richmond"]
+  neighborhoods: ["inner-richmond", "chinatown"]
   party_size: 3
   cuisines: ["japanese", "korean", "vietnamese"]
   dietary_needs: []
@@ -76,3 +78,18 @@ judge_dimensions:
 # honoured it - the planner being more right than the rules, since published weekly hours
 # say little about whether a kitchen trades normally on 24 December. The case now sits on
 # an ordinary trading day of the same weekday. `make eval-cases-validate` enforces this.
+#
+# Second neighborhood added after measurement, not after a failed run looked inconvenient.
+# As first authored this case asserted `no_web_search` on the strength of the sentence
+# "five slots in a deep neighborhood should be satisfiable". Recomputing the deterministic
+# gap report against the built knowledge base says otherwise: Inner Richmond furnishes
+# exactly 5 candidates for this request while `max_picks: 5` makes the recommendable window
+# 6, so the fifth-ranked row - which has no stored hours at all - sits inside it and
+# escalating is the correct behaviour. The case was grading a coverage hole as an agent
+# defect.
+#
+# The ceiling and the cuisine disjunction are what this case tests; the neighborhood was
+# the means. Adding Chinatown takes the candidate pool to 11 with an empty gap report, so
+# the ceiling finally has something to be a ceiling over - which is what the rationale
+# claimed all along. Measured before and after; `evals/coherence.py` re-checks the premise
+# on every `make eval` and refuses the suite rather than letting it drift back.

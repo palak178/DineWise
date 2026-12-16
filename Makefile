@@ -149,7 +149,16 @@ api:  ## Run the API locally
 	.venv/bin/uvicorn dinewise.api.main:app --reload --port 8000
 
 ui:  ## Run the Streamlit UI locally (expects the API on :8000)
-	.venv/bin/streamlit run ui/app.py --server.port 8501
+	# PYTHONPATH is required, not decorative. `ui/` is a plain directory rather than an
+	# installed package and `ui/app.py` imports `ui.api_client`; Streamlit puts the script's
+	# own directory on `sys.path`, not the working directory. Without it the server binds and
+	# then serves `ModuleNotFoundError: No module named 'ui'` to the first visitor.
+	# `--server.headless` for the second reason Dockerfile.ui already documents: on a machine
+	# that has never run Streamlit it prompts for an email on stdin, and with no tty it exits
+	# 255 without binding. Both defects here were found by running the target rather than
+	# reading it.
+	PYTHONPATH=$(CURDIR) .venv/bin/streamlit run ui/app.py \
+		--server.port 8501 --server.headless true
 
 # ---------------------------------------------------------------------------
 # Containers — the same two images Railway builds, run locally against the

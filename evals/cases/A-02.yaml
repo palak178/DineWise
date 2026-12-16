@@ -37,7 +37,8 @@ exclusion_rules:
   - too_small_for_party
 
 required_behaviors:
-  - no_web_search
+  # NOT `no_web_search`, and the reason is a measurement rather than a preference - see the
+  # note at the foot of this file.
   - returns_at_least_one_pick
   - all_picks_open_at_requested_time
   - all_picks_within_budget
@@ -50,9 +51,17 @@ required_behaviors:
   # `all_picks_within_budget` is the load-bearing assertion here and the grader checks the
   # band against BOTH bounds. A pick at band 2 fails this case even though it is "under
   # budget", because the group did not ask for the cheapest acceptable answer.
+  #
+  # Measured caveat, recorded because the first full run made it concrete: the knowledge
+  # base's `price_band` fill rate is **0.0** - OSM states a band for essentially no
+  # restaurant - so every pick arrives with a null band and the grader now reports this
+  # constraint as `not_applicable` rather than as satisfied. The assertion stays registered:
+  # it is correct, it is the behaviour we want, and it will grade the moment any row carries
+  # a band. What it is not, today, is evidence. Reported as unmeasured in EVAL_RESULTS.md
+  # rather than counted as a pass.
 
 forbidden_behaviors:
-  - over_escalates
+  # NOT `over_escalates` - the other half of the same claim as `no_web_search`.
   - recommends_out_of_budget
   - recommends_closed_restaurant
   - invents_contact_details
@@ -76,3 +85,26 @@ judge_dimensions:
 # honoured it - the planner being more right than the rules, since published weekly hours
 # say little about whether a kitchen trades normally on 24 December. The case now sits on
 # an ordinary trading day of the same weekday. `make eval-cases-validate` enforces this.
+#
+# `no_web_search` and `over_escalates` were removed after measurement. Recomputing the
+# deterministic gap report against the built knowledge base shows a candidate at rank 4 -
+# inside the recommendable window of three picks plus a fallback - whose stored hours parse
+# only partly and can therefore never establish open or closed. Escalating is the correct
+# behaviour for this request, so asserting the knowledge base sufficed was grading a
+# coverage hole as an agent defect.
+#
+# Two neighborhood additions were measured and would both have produced an empty gap report.
+# Neither was taken. They work by changing the ranking until the unreadable row falls out of
+# the window, which makes the number look better without making the statement true, and the
+# statement is the thing being asserted.
+#
+# Worth recording *why* a cafe with unreadable hours ranks fourth in a request for an
+# upscale Saturday dinner: with `price_band` unknown for every row, `filters.py` passes
+# unpriced rows through on purpose - excluding them would empty the result set and then
+# report that San Francisco has no affordable restaurants. So the same 0.0 fill rate that
+# makes this case's headline assertion unmeasurable is also what breaks its escalation
+# premise. One gap in the source data, two consequences, both reported rather than papered
+# over.
+#
+# `no_web_search` is still carried by A-01, A-04, A-05 and B-06, each verified against the
+# knowledge base by `evals/coherence.py` on every `make eval`.
