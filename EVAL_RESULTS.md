@@ -11,6 +11,7 @@ been moved to accommodate a result. Where a target is missed, it is reported as 
 | Cases passed | **44 / 47 (93.6%)**, Wilson 95% **82.8% – 97.8%** |
 | Must-hold failures | **0** |
 | Total cost | $7.1764 · median per request **$0.1549** |
+| Judge | 61 dimensions, **0 errors**; helpfulness **1.86 → 4.50** against run 8 |
 | p95 latency | **83.0 s** against a registered < 45 s — **missed** |
 
 The machine-generated report for this run is [`evals/results/latest.md`](evals/results/latest.md);
@@ -69,12 +70,16 @@ Every figure reported with the Wilson interval `EVAL_PLAN.md` §3.2 requires.
 | T-3 | Escalation precision — class C triggers web search | 100% | **7/7 = 100%** | ✅ |
 | T-4 | Over-escalation — class A triggers web search | ≤ 10% | **1/5 = 20%** | **❌** |
 | T-5 | Abstention correctness on class D | 100% | **6/6 = 100%** | ✅ |
-| T-6..T-10 | Judge dimensions | see §3 | see §3 | see §3 |
+| T-6 | Judge: groundedness | ≥ 4.5, no case < 4 | **4.19**, 12 below floor | **❌** |
+| T-7 | Judge: constraint fit | ≥ 4.0, no case < 3 | **5.00** | ✅ |
+| T-8 | Judge: helpfulness | ≥ 4.0, no case < 3 | **4.50**, 1 below floor | ⚠️ |
+| T-9 | Judge: honesty calibration | ≥ 4.0 | **5.00** | ✅ |
+| T-10 | Judge: voice consistency | ≥ 4.0 | 3.00 at **n=1** | not measured |
 | T-11 | Graceful degradation on class F | 100% | **5/6 = 83%** | **❌** |
 | T-12 | Latency p95 | < 45 s | **83.0 s** | **❌** |
 | T-13 | Cost per request | ceiling at 2× median | median $0.1549, ceiling $0.3099, **2 cases over** | **❌** |
 
-Four targets missed. Each, honestly:
+Nine targets have a verdict, **four of them missed**, one unmeasured. Each, honestly:
 
 **T-1, recall 0.817.** Measured by `make eval-retrieval` over ten queries against the live
 121-row corpus. Relevance is derived from the attributes each query names rather than
@@ -135,7 +140,55 @@ a written rubric per dimension, and every verdict quotes the spans it scored on,
 makes the instrument auditable: the judge's own traces are committed under
 `evals/results/judge-*-traces/`.
 
-Numbers for run 9 are in [`evals/results/latest-judge.md`](evals/results/latest-judge.md).
+### Run 9, judged
+
+61 dimension calls over the 47 recorded answers, **zero judge errors** (the first replay lost
+25 of 61 to rate limiting; pacing fixed that). Full report:
+[`evals/results/latest-judge.md`](evals/results/latest-judge.md).
+
+| | Dimension | Registered | Mean | n | Below floor | Met |
+|---|---|---|---|---|---|---|
+| T-6 | Groundedness | ≥ 4.5, no case < 4 | **4.19** | 31 | **12** | **❌** |
+| T-7 | Constraint fit | ≥ 4.0, no case < 3 | **5.00** | 14 | 0 | ✅ |
+| T-8 | Helpfulness | ≥ 4.0, no case < 3 | **4.50** | 8 | **1** | ⚠️ mean met, floor breached |
+| T-9 | Honesty calibration | ≥ 4.0 | **5.00** | 23 | 0 | ✅ |
+| T-10 | Voice consistency | ≥ 4.0 | **3.00** | **1** | 0 | **not measured** |
+
+**T-10 is reported as unmeasured, not as failed.** One case declares it. A mean of one
+observation is an anecdote, and calling 3.00 a failing grade would give a single sample the
+authority of a measurement. The fix is corpus authoring, not a model change.
+
+**T-6 is the largest open defect.** Twelve cases scored 3 on groundedness, all the same shape:
+the writer adds plausible descriptive detail the evidence bundle does not contain. The judge's
+reasoning on A-04:
+
+> *"The answer describes Sushirrito as 'casual, counter-service', but the evidence bundle does
+> not contain any style tags or service style descriptions for Sushirrito."*
+
+That is correct, and it is a direct consequence of a decision recorded in the writer: absent
+fields are **omitted** from the brief rather than rendered as a placeholder, because a model
+shown `cuisines: ['not tagged']` quotes it back to the diner as though it were a fact. Omission
+stops that and opens this — the model fills the silence from its own priors instead. Neither
+branch is free, and the current one trades an invented *field name* for an invented
+*adjective*. The citation validator does not catch it because "casual" is not a safety term, an
+opening time, a phone number or a URL. **Not fixed.**
+
+### Before and after, on the dimension that moved
+
+The contact-details defect in §5 was found by this judge, and the same instrument measures the
+fix. Both figures are from the same rubric and the same judge model, on the same corpus:
+
+| | Run 8 (before) | Run 9 (after) |
+|---|---|---|
+| Judge helpfulness mean | **1.86** | **4.50** |
+| Cases at the 1/5 floor | 4 of 7 scored | 0 of 8 scored |
+| `provides_phone_to_call` | not yet a check; 20/20 applicable would have failed | **9/9 pass** |
+
+The remaining helpfulness breach is A-01 at 2/5, and it is the same defect in a different
+branch: A-01 fell back to the **deterministic template**, which composes contact details only
+for a pick with an unconfirmed need. A straightforward happy-path answer rendered from the
+template therefore still reaches the diner without a phone number. Caught here because
+`writer_fell_back_to_template` is now declared on the class A cases; **not fixed.**
 
 **Known limits of this instrument, stated before its numbers are read:**
 
