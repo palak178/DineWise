@@ -33,6 +33,7 @@ from dinewise.api.runs import (
     active_run_count,
     active_snapshot_at,
     create_run,
+    failure_response,
     load_run,
     start_run,
     stored_response,
@@ -159,13 +160,27 @@ async def get_plan(run_id: str, session: SessionDep, response: Response) -> Plan
         )
 
     stored = stored_response(row)
-    if stored is None:
-        logger.error("run %s is %s but stored no response", run_id, row.status)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"run {run_id!r} finished as {row.status} but its result was not stored",
-        )
-    return stored
+    if stored is not None:
+        return stored
+
+    if row.status == RunStatus.FAILED.value:
+        # A failed run has an answer, and the answer is "we could not". Serving it as a 500
+        # was the one message in this product that broke the rule the rest of it is built on:
+        # when something goes wrong, say what, plainly, in the product's own voice. A user
+        # saw `run '...' finished as failed but its result was not stored` in a browser.
+        #
+        # `_record_failure` now stores this response itself, so reaching here means the row
+        # predates that or the store failed. Rebuilt rather than 500'd either way: the client
+        # asked a fair question about a run that reached a terminal state, and it has a fair
+        # answer that does not depend on which code path wrote the row.
+        logger.warning("run %s failed with no stored response; rebuilding one", run_id)
+        return failure_response(row)
+
+    logger.error("run %s is %s but stored no response", run_id, row.status)
+    raise HTTPException(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        detail=f"run {run_id!r} finished as {row.status} but its result was not stored",
+    )
 
 
 @router.get("/plan/{run_id}/events", response_model=TraceEventPage)

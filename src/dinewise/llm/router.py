@@ -339,7 +339,24 @@ class AttemptFailure:
     elapsed_ms: int
 
 
-class AllModelsFailed(Exception):
+class ModelUnavailable(Exception):
+    """The model layer could not deliver usable output for a step.
+
+    `AllModelsFailed` and `StructuredOutputError` are different events here - nobody answered,
+    versus somebody answered with the wrong shape - and the nodes do not need to tell them
+    apart, because `llm/structured.py` already translates the first into the second at every
+    call site. So this base class is **not** there to widen a node's `except`.
+
+    It is there so that one question has one answer: *was this failure the model layer's?*
+    `api/runs.py:failure_response` has to ask it, to decide between telling a user "every
+    language model we can reach refused" and "the run stopped partway through" - two different
+    true statements, and saying the wrong one is worse than saying nothing. The alternative is
+    a tuple of exception types at that call site, which is a list that goes stale the first
+    time this module grows a third failure mode.
+    """
+
+
+class AllModelsFailed(ModelUnavailable):
     """Every model on the ladder failed. Carries each attempt, so the trace and the
     degradation message can say what was actually tried rather than 'the model failed'."""
 

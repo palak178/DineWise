@@ -18,6 +18,7 @@ answer. The first two need a deployment and the third is what the eval suite is 
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 from typing import Any
@@ -27,9 +28,11 @@ import pytest
 
 from dinewise.api import routes
 from dinewise.api.limits import MAX_BODY_BYTES
-from dinewise.api.main import create_app
+from dinewise.api.main import create_app, lifespan
+from dinewise.api.runs import _record_failure, failure_response
 from dinewise.db.engine import get_session
 from dinewise.db.models import RunRow
+from dinewise.llm.router import AllModelsFailed, ModelUnavailable, Step
 from dinewise.schemas import PlanRequest, PlanResponse, RunStatus
 from dinewise.trace.recorder import digest_value
 
@@ -282,6 +285,61 @@ class TestResult:
             response = await client.get("/api/plan/run_abc")
         assert response.status_code == 500
 
+    async def test_a_failed_run_is_answered_honestly_not_with_a_500(self) -> None:
+        """Palak saw the old behaviour in a browser: HTTP 500 and `run '...' finished as
+        failed but its result was not stored`.
+
+        A failed run is not a server error from the client's side. The request was valid, the
+        resource exists, the run reached a terminal state - it has an answer, and the answer
+        is "we could not". Serving that as a 500 was the one message in this product that
+        broke the rule the rest of it is built on.
+        """
+        session = FakeSession({"run_abc": _run_row(status=RunStatus.FAILED, response=None)})
+        async with _client(session) as client:
+            response = await client.get("/api/plan/run_abc")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["status"] == "failed"
+        assert body["picks"] == []
+        assert body["summary"], "a failed run still has to say something"
+        assert body["degradations"], "and has to say what went wrong"
+
+    async def test_the_failure_answer_does_not_leak_the_exception(self) -> None:
+        """The raw text belongs in `row.error` and the logs, not in front of a diner. A
+        `RateLimitError` naming an organisation id and a token budget is the same defect as
+        the retriever's log lines reaching the answer, and this is the path where printing the
+        exception is most tempting."""
+        row = _run_row(status=RunStatus.FAILED, response=None)
+        row.error = (
+            "AllModelsFailed: all models failed for step planner: groq/openai/gpt-oss-20b "
+            "(litellm.RateLimitError: Rate limit reached for model `openai/gpt-oss-20b` in "
+            "organization `org_01m9xc1dvce4gta6f6n70j7q08` service tier `on_demand`)"
+        )
+        session = FakeSession({"run_abc": row})
+        async with _client(session) as client:
+            response = await client.get("/api/plan/run_abc")
+
+        shown = json.dumps(response.json())
+        for leak in ("org_01m9xc", "litellm", "RateLimitError", "gpt-oss", "AllModelsFailed"):
+            assert leak not in shown, f"{leak!r} reached the answer"
+
+    async def test_the_failure_answer_names_the_model_layer_when_that_is_what_broke(
+        self,
+    ) -> None:
+        """Rebuilt from a stored row, where the exception object is long gone, so the class of
+        failure has to survive in the row itself. "Something went wrong" is not an answer the
+        brief accepts - it asks specifically what happens when a model is down."""
+        row = _run_row(status=RunStatus.FAILED, response=None)
+        row.error = "AllModelsFailed: all models failed for step planner"
+        session = FakeSession({"run_abc": row})
+        async with _client(session) as client:
+            response = await client.get("/api/plan/run_abc")
+
+        consequence = response.json()["degradations"][0]["consequence"]
+        assert "language model" in consequence
+        assert "guessed" in consequence, "it must say nothing was invented in their absence"
+
 
 class TestEvents:
     async def test_an_unknown_run_is_404_not_an_empty_page(self) -> None:
@@ -341,3 +399,94 @@ class TestOperational:
             "/api/kb/stats",
             "/api/health",
         } <= set(paths)
+
+
+class TestTheRoutingConfigIsCheckedAtBoot:
+    """A server whose code and `config/models.yaml` have drifted apart must not start.
+
+    It used to start cleanly, pass its health check, accept requests and then fail *every*
+    run on `ValidationError: RoutingConfig - provider_timeout_floor_s: Extra inputs are not
+    permitted`, because the config was parsed inside the first model call rather than at boot.
+    A real user hit exactly that. `extra="forbid"` was doing its job; it was doing it once per
+    request, in the one place nobody was looking.
+    """
+
+    async def test_a_config_the_code_cannot_parse_refuses_to_start(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def _boom(*_a: Any, **_kw: Any) -> Any:
+            raise ValueError("provider_timeout_floor_s: Extra inputs are not permitted")
+
+        monkeypatch.setattr("dinewise.api.main.load_routing_config", _boom)
+        # The lifespan directly: `httpx.ASGITransport` does not run startup events, so a test
+        # driven through the client would pass whether or not the check exists.
+        with pytest.raises(ValueError, match="Extra inputs are not permitted"):
+            async with lifespan(create_app()):
+                pass  # pragma: no cover - reaching here is the failure
+
+    async def test_a_config_the_code_can_parse_starts_normally(self) -> None:
+        """The control. A boot check that refused everything would also pass the test above."""
+        async with lifespan(create_app()):
+            pass
+
+
+class TestTheFailureAnswerItself:
+    """`failure_response` and `_record_failure` directly.
+
+    Added because mutation testing found two paths the route-level tests do not reach: the
+    live path, where the exception object is in hand rather than reconstructed from a stored
+    row, and the storing itself. A mutant that deleted the store and one that stopped
+    recognising the model layer both survived the suite before these.
+    """
+
+    async def test_a_model_layer_failure_is_named_as_one(self) -> None:
+        row = _run_row(status=RunStatus.FAILED, response=None)
+        built = failure_response(row, AllModelsFailed(Step.PLANNER, []))
+        assert built.status is RunStatus.FAILED
+        assert built.picks == ()
+        assert "language model" in built.degradations[0].consequence
+
+    async def test_a_failure_from_anywhere_else_does_not_blame_the_models(self) -> None:
+        """The stale-config failure that prompted all of this was not a model failure, and
+        telling a user "every language model refused" would have been a confident falsehood
+        about a system that was fine."""
+        row = _run_row(status=RunStatus.FAILED, response=None)
+        built = failure_response(row, ValueError("provider_timeout_floor_s: not permitted"))
+        assert "language model" not in built.degradations[0].consequence
+        assert built.summary, "it still has to say something"
+        assert "provider_timeout_floor_s" not in json.dumps(built.model_dump(mode="json"))
+
+    async def test_a_subclass_the_names_list_never_heard_of_is_still_the_model_layer(
+        self,
+    ) -> None:
+        """`isinstance` has to be the live path's answer, not a names list. A mutant that
+        replaced it with the list survived until this test, because the list happened to
+        contain every name that existed on the day it was written."""
+
+        class ProviderRefused(ModelUnavailable):
+            pass
+
+        row = _run_row(status=RunStatus.FAILED, response=None)
+        built = failure_response(row, ProviderRefused("quota"))
+        assert "language model" in built.degradations[0].consequence
+
+    async def test_recording_a_failure_stores_an_answer_as_well_as_the_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The store is what keeps the rebuild path in the route a belt-and-braces guard
+        rather than the only thing standing between a failed run and an HTTP 500."""
+        row = _run_row(status=RunStatus.RUNNING, response=None)
+        session = FakeSession({"run_abc": row})
+
+        @contextlib.asynccontextmanager
+        async def _scope() -> Any:
+            yield session
+
+        monkeypatch.setattr("dinewise.api.runs.session_scope", _scope)
+        await _record_failure("run_abc", AllModelsFailed(Step.PLANNER, []))
+
+        assert row.status == RunStatus.FAILED.value
+        assert row.error and "AllModelsFailed" in row.error, "operators still get the raw text"
+        assert row.response is not None, "and the API gets something honest to serve"
+        assert row.response["status"] == "failed"
+        assert "AllModelsFailed" not in json.dumps(row.response), "which is not the raw text"

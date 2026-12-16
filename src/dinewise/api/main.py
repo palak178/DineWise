@@ -34,6 +34,7 @@ from dinewise.api.limits import MAX_BODY_BYTES
 from dinewise.api.routes import router
 from dinewise.config import get_settings
 from dinewise.db.engine import dispose_engine
+from dinewise.llm.router import load_routing_config
 from dinewise.logging_setup import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -46,9 +47,25 @@ TRACE_ID_HEADER = "X-Trace-ID"
 
 @contextlib.asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Configure logging on startup; dispose the connection pool on shutdown."""
+    """Configure logging on startup; dispose the connection pool on shutdown.
+
+    The routing config is parsed here, at boot, and the failure is deliberately fatal.
+
+    It used to be parsed inside the first model call of every run, which meant a server whose
+    code and `config/models.yaml` had drifted apart started cleanly, passed its health check,
+    accepted requests, and then failed **every single run** on a `ValidationError`. That is
+    what a real user hit: a server running code from before `provider_timeout_floor_s` was
+    added to `RoutingConfig`, reading a config file that had it, and `extra="forbid"` doing
+    exactly its job at the worst possible moment - once per request, in the one place nobody
+    was looking. `extra="forbid"` is right and stays; what was wrong was *when* it fired.
+
+    So a mismatch now refuses to start, which is the only honest reading of it: a process that
+    cannot route a model call cannot serve this API, and a process that reports itself healthy
+    while unable to answer anything is worse than one that is plainly down.
+    """
     configure_logging()
     settings = get_settings()
+    routing = load_routing_config()
     logger.info(
         "api starting",
         extra={
@@ -56,6 +73,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
             "version": settings.version,
             "llm_configured": settings.llm_configured,
             "database": settings.masked_database_url(),
+            "routing_steps": len(routing.steps),
         },
     )
     try:

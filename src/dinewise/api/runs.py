@@ -32,7 +32,8 @@ from sqlalchemy import select
 from dinewise.agents.run import execute_plan, plan_response
 from dinewise.db.engine import session_scope
 from dinewise.db.models import KBSnapshotRow, RunRow
-from dinewise.schemas import PlanRequest, PlanResponse, RunStatus
+from dinewise.llm.router import ModelUnavailable
+from dinewise.schemas import Degradation, PlanRequest, PlanResponse, RunStatus
 from dinewise.trace.recorder import digest_value
 
 if TYPE_CHECKING:
@@ -44,6 +45,7 @@ __all__ = [
     "MAX_CONCURRENT_RUNS",
     "active_run_count",
     "create_run",
+    "failure_response",
     "load_run",
     "run_in_background",
     "start_run",
@@ -204,6 +206,90 @@ async def _persist_result(run_id: str, response: PlanResponse, *, session: Async
     await session.commit()
 
 
+#: What a failed run tells the person who asked. Keyed by what broke, because "we could not
+#: answer" is not useful on its own and the raw exception is not fit to show anyone.
+#:
+#: The raw text still goes to `row.error` for whoever is on the other end of the logs. It does
+#: not go here. A `RateLimitError` traceback naming an organisation id and a token budget is
+#: the same defect as the retriever's log lines reaching a diner, and this is the one path
+#: where the temptation to just print the exception is strongest.
+_FAILURE_SUMMARY: Final = (
+    "We could not produce a recommendation for this request. The failure was on our side, "
+    "not in what you asked for, and rather than show you a shortlist we cannot stand behind "
+    "we have shown you none. The trace records how far the run got."
+)
+_MODEL_FAILURE_CONSEQUENCE: Final = (
+    "Every language model this product can reach refused or failed, so no plan, no live "
+    "verification and no write-up could be produced. Nothing here was guessed in their "
+    "absence. Trying again in a few minutes is usually enough."
+)
+_MODEL_LAYER_ERROR_NAMES: Final = frozenset(
+    {"ModelUnavailable", "AllModelsFailed", "StructuredOutputError"}
+)
+"""Only for rebuilding from a stored row. `isinstance` is authoritative whenever the exception
+itself is in hand; this list cannot know about a subclass added after it was written."""
+
+_GENERIC_FAILURE_CONSEQUENCE: Final = (
+    "The run stopped partway through and no shortlist was produced. Nothing was guessed to "
+    "fill the gap. Trying again is usually enough; if it keeps happening the trace and the "
+    "run id are what an engineer needs."
+)
+
+
+def failure_response(row: RunRow, exc: BaseException | None = None) -> PlanResponse:
+    """An honest answer for a run that failed, instead of no answer at all.
+
+    This path used to store nothing, so `GET /api/plan/{run_id}` had nothing to return and
+    answered a browser with HTTP 500 and `run '...' finished as failed but its result was not
+    stored`. A user saw that. It is the one message in the product that breaks the rule the
+    rest of it is built on: when something goes wrong, say what and say it plainly.
+
+    What produced it is worth recording, because it was not the models. The run died on
+    `ValidationError: RoutingConfig - provider_timeout_floor_s: Extra inputs are not
+    permitted`: a long-running server holding code that predated a key added to
+    `config/models.yaml`, which it re-reads per request. Any exception reaching the task
+    wrapper lands here, so this function must not assume the model layer was involved - which
+    is the whole reason it asks rather than assuming.
+
+    A failed run is not a server error from the client's point of view - the request was
+    valid, the resource exists, and the run reached a terminal state. It has an answer, and
+    the answer is "we could not". So it is a `200` carrying a `PlanResponse` with no picks,
+    `status=failed`, and a degradation that names the class of failure. The UI already knows
+    how to render degradations, so this needs no special case there.
+    """
+    # Two paths, kept disjoint. They overlapped in the first version of this - an isinstance
+    # check followed by a name check that re-answered the same question - and the redundancy
+    # made the isinstance branch dead code, which a surviving mutant is how I found out.
+    if exc is not None:
+        model_layer = isinstance(exc, ModelUnavailable)
+    else:
+        # Rebuilt from a stored row, where the exception object is long gone and its class
+        # name in `row.error` is all that survives. A names list is weaker than isinstance -
+        # it cannot know about a subclass added later - so it is only ever the fallback.
+        model_layer = (row.error or "").split(":")[0].strip() in _MODEL_LAYER_ERROR_NAMES
+    return PlanResponse(
+        run_id=row.run_id,
+        trace_id=row.trace_id,
+        status=RunStatus.FAILED,
+        request=PlanRequest.model_validate(row.request),
+        summary=_FAILURE_SUMMARY,
+        degradations=(
+            Degradation(
+                stage="run",
+                what_failed=(
+                    "the language models this product depends on were all unavailable"
+                    if model_layer
+                    else "the run did not finish"
+                ),
+                consequence=(
+                    _MODEL_FAILURE_CONSEQUENCE if model_layer else _GENERIC_FAILURE_CONSEQUENCE
+                ),
+                occurred_at=dt.datetime.now(dt.UTC),
+            ),
+        ),
+    )
+
+
 async def _record_failure(run_id: str, exc: BaseException) -> None:
     """Write the failure on a *fresh* session.
 
@@ -217,6 +303,13 @@ async def _record_failure(run_id: str, exc: BaseException) -> None:
                 return
             row.status = RunStatus.FAILED.value
             row.error = f"{type(exc).__name__}: {exc}"[:2000]
+            # Stored as well as logged, so the API has something honest to serve. Built after
+            # the status and error are set so that a failure to build it cannot cost us the
+            # record of the original failure.
+            try:
+                row.response = failure_response(row, exc).model_dump(mode="json")
+            except Exception:  # pragma: no cover - a malformed request row, nothing more
+                logger.exception("could not build a failure response for run %s", run_id)
             await session.commit()
     except Exception:  # nothing useful remains if this fails too
         logger.exception("could not record the failure of run %s", run_id)

@@ -9,6 +9,7 @@ somewhere other than where the diner asked.
 from __future__ import annotations
 
 import datetime as dt
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -18,9 +19,10 @@ from dinewise.agents.planner import (
     _requested_slugs,
     coverage_table,
     deterministic_plan,
+    plan_node,
     spec_from_plan,
 )
-from dinewise.agents.state import RetrievalPlan, validate_against_request
+from dinewise.agents.state import NodeName, RetrievalPlan, validate_against_request
 from dinewise.neighborhoods import load_neighborhood_config
 from dinewise.schemas import (
     ANYWHERE,
@@ -30,6 +32,7 @@ from dinewise.schemas import (
     PlanRequest,
     Severity,
 )
+from tests.unit.agent_harness import ScriptedModel, deps, events_of, initial_state
 
 WHEN = dt.datetime(2026, 12, 25, 19, 0, tzinfo=dt.UTC)
 
@@ -279,3 +282,77 @@ def test_an_uncounted_neighborhood_reads_as_zero_not_as_absent(config) -> None: 
     """Honest about an empty neighborhood rather than quietly omitting it."""
     table = coverage_table({}, config)
     assert table.count("0 restaurants") == len(config.slugs)
+
+
+class TestPlanNodeSurvivesADeadModelLadder:
+    """`plan_node` had no test at all, which is how this shipped.
+
+    The node carries the most load-bearing fallback in the system - a deterministic plan built
+    from the questionnaire before the model is called at all - and nothing exercised it, so
+    "the planner degrades gracefully" was a claim resting on a reading of the code.
+
+    These tests were written while chasing a production 500 that turned out to have a
+    different cause entirely (a stale `RoutingConfig`, not a dead ladder). The first version
+    of them asserted a bug that did not exist: `llm/structured.py` already translates
+    `AllModelsFailed` into `StructuredOutputError` at every call site, so the narrow `except`
+    here was never the hole it looked like. A mutant that reverted the "fix" survived the
+    whole suite, which is what said so. The tests are kept because the paths genuinely had no
+    coverage; the story they used to tell has been deleted.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _no_database(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        async def _counts(_deps: object) -> dict[str, int]:
+            return {"mission": 40, "chinatown": 25, "bayview": 6}
+
+        monkeypatch.setattr("dinewise.agents.planner._kb_counts", _counts)
+
+    async def test_a_dead_ladder_falls_back_instead_of_failing_the_run(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        request = _request(neighborhoods=("mission",), cuisines=("mexican",))
+        d = deps(tmp_path, ScriptedModel(RuntimeError("every rung is refusing")))
+        state = await plan_node(initial_state(request), d)
+
+        assert state.plan is not None, "the run must continue on the deterministic plan"
+        assert state.search_spec is not None
+        assert state.search_spec.neighborhoods == ("mission",)
+        assert state.search_spec.cuisines == ("mexican",), (
+            "the questionnaire answers are still the search, with or without a model"
+        )
+
+    async def test_the_fallback_is_reported_rather_than_hidden(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        """A shortlist built without the model's reading of the free text is a worse
+        shortlist, and the brief asks what happens when a model is down. Silently degrading
+        would answer that question wrongly."""
+        d = deps(tmp_path, ScriptedModel(RuntimeError("every rung is refusing")))
+        state = await plan_node(initial_state(_request()), d)
+
+        assert state.degradations, "losing the planner must be visible to the user"
+        assert any(deg.stage == NodeName.PLANNER.value for deg in state.degradations)
+        assert events_of(d.recorder, "degradation"), "and visible in the trace"
+
+    async def test_a_schema_failure_still_falls_back_the_same_way(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        """The case that already worked. Widening the catch must not narrow this one - both
+        failures mean the same thing to this node and take the same path."""
+        d = deps(tmp_path, ScriptedModel("not json", "still not json", "and again"))
+        state = await plan_node(initial_state(_request()), d)
+
+        assert state.plan is not None
+        assert state.degradations
+
+    async def test_a_working_model_is_not_treated_as_a_failure(self, tmp_path) -> None:  # type: ignore[no-untyped-def]
+        """The control. A test that only proves the failure paths work would pass just as
+        happily if the node had stopped calling the model at all."""
+        plan = {
+            "neighborhoods": ["mission"],
+            "cuisines": ["mexican"],
+            "style_tags": ["lively"],
+            "suspected_gaps": [],
+            "reasoning": "the diner named the neighborhood and the cuisine",
+        }
+        d = deps(tmp_path, ScriptedModel(json.dumps(plan)))
+        state = await plan_node(
+            initial_state(_request(neighborhoods=("mission",), cuisines=("mexican",))), d
+        )
+
+        assert state.degradations == (), "a model that answered is not a degradation"
+        assert state.plan is not None and state.plan.reasoning.startswith("the diner named")

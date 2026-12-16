@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from dinewise.llm.router import AllModelsFailed, LLMRouter, Step
+from dinewise.llm.router import AllModelsFailed, LLMRouter, ModelUnavailable, Step
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -40,7 +40,7 @@ T = TypeVar("T", bound=BaseModel)
 _FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 
 
-class StructuredOutputError(Exception):
+class StructuredOutputError(ModelUnavailable):
     """The model could not produce output matching the schema, after one repair attempt.
 
     Carries the last raw text so a trace or a bug report can show what actually came back,
