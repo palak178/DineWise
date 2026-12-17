@@ -301,6 +301,17 @@ Required by the brief, and the section worth reading most sceptically.
     to it and the contradiction is invisible to code. The honest reading is that the prose
     layer is judged by the LLM judge and by human review, and by code only where a specific
     hole has already been found and named.
+11. **Two of the three determinism controls in §6 do not hold on the active profile.** Added
+    2026-12-17, after running the regression suite. §6 claims `temperature=0` and exact
+    cassette replay. Claude 5 on Bedrock **rejects** `temperature=0` and pins it to 1, so
+    sampling determinism is gone; and because the researcher words its searches differently
+    from one run to the next, the request key changes and the cassette misses. Measured on the
+    six regression cases: **three replayed, three raised `CassetteMiss`**. The miss is loud by
+    design — an eval that cannot replay must not report a number — but the consequence is that
+    a rerun is not bit-identical, and a one- or two-case move between runs is noise rather than
+    a change. The `reference_now` freeze is the only one of the three that holds
+    unconditionally. §6 is left as written, because it is the pre-registration; this item is
+    the correction.
 
 ---
 

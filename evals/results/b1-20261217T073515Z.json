@@ -1,0 +1,452 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-04",
+      "checks": [
+        {
+          "behavior": "no_web_search",
+          "detail": "no web search; answered from the knowledge base",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "6 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 6 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['inner-richmond', 'chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "over_escalates",
+          "detail": "no web search, so nothing to over-escalate",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 6 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "writer_fell_back_to_template",
+          "detail": "the model wrote the answer and it passed fact validation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 85 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.003604,
+      "graded_at": "2026-12-17T07:35:36.362293Z",
+      "latency_ms": 20369,
+      "notes": "",
+      "run_id": "eval_1c4e133e1b12",
+      "trace_id": "trace_d97af6d29d8e"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-04",
+      "checks": [
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "4 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 104 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.003228,
+      "graded_at": "2026-12-17T07:35:46.723706Z",
+      "latency_ms": 10318,
+      "notes": "",
+      "run_id": "eval_a81eb5d70971",
+      "trace_id": "trace_3d5d6af3ab44"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-02",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "this request/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.001193,
+      "graded_at": "2026-12-17T07:35:48.158978Z",
+      "latency_ms": 1396,
+      "notes": "",
+      "run_id": "eval_ec53682dc0a1",
+      "trace_id": "trace_1ff6552dcb55"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-02",
+      "checks": [
+        {
+          "behavior": "returns_no_picks",
+          "detail": "no picks returned, as required",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 118 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.001165,
+      "graded_at": "2026-12-17T07:35:52.875226Z",
+      "latency_ms": 4680,
+      "notes": "",
+      "run_id": "eval_2d4bd1230ed6",
+      "trace_id": "trace_10bf3305b63a"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-04",
+        "offset_days": -0.08211723469907407,
+        "reference_now": "2026-12-15T09:30:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "B-04",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "C-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "D-02",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": [
+      {
+        "admitted_rows": 10,
+        "case_id": "A-04",
+        "gap_details": [],
+        "gap_kinds": [],
+        "hours_unanswerable_rows": 1
+      }
+    ]
+  },
+  "finished_at": "2026-12-17T07:35:52.879347Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "b1",
+  "started_at": "2026-12-17T07:35:15.949249Z",
+  "total_cost_usd": 0.00919
+}

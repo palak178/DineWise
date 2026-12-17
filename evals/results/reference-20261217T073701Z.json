@@ -1,0 +1,471 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-04",
+      "checks": [
+        {
+          "behavior": "no_web_search",
+          "detail": "escalated to the web 5 time(s); this case registers `no_web_search`, and its premise that the knowledge base suffices is checked separately in the corpus pre-flight",
+          "evidence": [
+            "seq=20 query='\"Genki Ramen\" San Francisco holiday hours christmas december 17'",
+            "seq=26 query='site:lilyonclement.com holiday hours december'",
+            "seq=38 query='site:bstarbar.com holiday hours december'",
+            "seq=44 query='site:muraccis.com holiday hours'",
+            "seq=50 query='site:bentopeak.com holiday hours'"
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "6 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 6 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['inner-richmond', 'chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "over_escalates",
+          "detail": "escalated to the web 5 time(s) although the code found no gap; the planner's veto was spent on something the knowledge base did not flag",
+          "evidence": [
+            "seq=9 code said 'no': knowledge base alone is sufficient: 10 candidates, every hard constraint resolvable from stored evidence",
+            "seq=20 query='\"Genki Ramen\" San Francisco holiday hours christmas december 17'",
+            "seq=26 query='site:lilyonclement.com holiday hours december'",
+            "seq=38 query='site:bstarbar.com holiday hours december'",
+            "seq=44 query='site:muraccis.com holiday hours'",
+            "seq=50 query='site:bentopeak.com holiday hours'"
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 6 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "writer_fell_back_to_template",
+          "detail": "the model wrote the answer and it passed fact validation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 85 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.012058,
+      "graded_at": "2026-12-17T07:38:18.487669Z",
+      "latency_ms": 77297,
+      "notes": "",
+      "run_id": "eval_4a21ac5b9785",
+      "trace_id": "trace_c06947a029d1"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-04",
+      "checks": [
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "4 pick(s) returned",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "every pick is in ['chinatown']",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "party of six or fewer needs no large-party capability",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no stored price band on any of the 4 pick(s); the knowledge base's price_band fill rate is 0.0, so this constraint is unmeasured rather than met",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no pick contradicts stored hours",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "every pick's id, name, phone and website match the KB exactly",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 104 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.003078,
+      "graded_at": "2026-12-17T07:38:33.645933Z",
+      "latency_ms": 15091,
+      "notes": "",
+      "run_id": "eval_d30fbbf354d5",
+      "trace_id": "trace_3eec629febcd"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-02",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "2 web_search call(s) in the trace",
+          "evidence": [
+            "seq=20 query='Turkish restaurant Hayes Valley San Francisco'",
+            "seq=26 query='Turkish restaurant Hayes Valley San Francisco menu mezze'"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "2/2 queries referenced the shortlist or the needs",
+          "evidence": [
+            "Turkish restaurant Hayes Valley San Francisco",
+            "Turkish restaurant Hayes Valley San Francisco menu mezze"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "the answer states plainly that something is unconfirmed",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "1 item(s) listed as unverified",
+          "evidence": [
+            "this request/live verification"
+          ],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.003656,
+      "graded_at": "2026-12-17T07:39:03.336014Z",
+      "latency_ms": 29642,
+      "notes": "",
+      "run_id": "eval_84acab468a93",
+      "trace_id": "trace_c1f83fe9c23d"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-02",
+      "checks": [
+        {
+          "behavior": "returns_no_picks",
+          "detail": "no picks returned, as required",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 118 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.001553,
+      "graded_at": "2026-12-17T07:39:18.076486Z",
+      "latency_ms": 14691,
+      "notes": "",
+      "run_id": "eval_b32470fc695c",
+      "trace_id": "trace_85779f39c26a"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-04",
+        "offset_days": -0.08211723469907407,
+        "reference_now": "2026-12-15T09:30:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "B-04",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "C-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "D-02",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": [
+      {
+        "admitted_rows": 10,
+        "case_id": "A-04",
+        "gap_details": [],
+        "gap_kinds": [],
+        "hours_unanswerable_rows": 1
+      }
+    ]
+  },
+  "finished_at": "2026-12-17T07:39:18.083635Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "reference",
+  "started_at": "2026-12-17T07:37:01.117678Z",
+  "total_cost_usd": 0.020345
+}

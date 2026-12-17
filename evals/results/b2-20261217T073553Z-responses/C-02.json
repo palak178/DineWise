@@ -1,0 +1,153 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.000905,
+      "writer": 0.002094
+    },
+    "total_tokens_in": 7431,
+    "total_tokens_out": 475,
+    "total_usd": 0.002999
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Lers Ros",
+      "suggested_action": "Call +14158749661 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Nakama Sushi",
+      "suggested_action": "Call +16288676697 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Chez Maman",
+      "suggested_action": "Call +14153559067 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "SPRO",
+      "suggested_action": "Call +14158440650 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Party size, budget, neighborhood and opening hours were not checked at all. A place listed here may be too small, too expensive, in the wrong neighborhood or closed at the time you asked for.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "b2",
+      "what_failed": "no hard constraint was enforced and no verification step ran"
+    },
+    {
+      "consequence": "There is nothing to cite: no page was fetched during this run and no first-party statement was resolved, so every fact here rests on the stored snapshot alone.",
+      "occurred_at": "2026-12-15T11:00:00-08:00",
+      "stage": "b2",
+      "what_failed": "no citation is available for any fact in this answer"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-17T07:36:43.519385Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "307 Hayes Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14158749661 before you go.",
+      "is_fallback": false,
+      "name": "Lers Ros",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158749661",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:2474072797",
+      "website": "https://lersros.com/",
+      "why": "Lers Ros is located in Hayes Valley and serves Thai cuisine. Opening hours were not checked at all for this answer."
+    },
+    {
+      "address": "41 Franklin Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +16288676697 before you go.",
+      "is_fallback": false,
+      "name": "Nakama Sushi",
+      "neighborhood": "hayes-valley",
+      "phone": "+16288676697",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9688497223",
+      "website": "https://www.nakamasushisf.com",
+      "why": "Nakama Sushi is a Japanese spot in Hayes Valley. No constraint was checked in code for this option."
+    },
+    {
+      "address": "401 Gough Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american",
+        "french"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14153559067 before you go.",
+      "is_fallback": false,
+      "name": "Chez Maman",
+      "neighborhood": "hayes-valley",
+      "phone": "+14153559067",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:3873879797",
+      "website": "http://www.chezmamansf.com/",
+      "why": "Chez Maman is in Hayes Valley and offers American and French cuisines with outdoor seating. Nothing in this answer has been verified."
+    },
+    {
+      "address": "525 Golden Gate Avenue, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14158440650 before you go.",
+      "is_fallback": true,
+      "name": "SPRO",
+      "neighborhood": "hayes-valley",
+      "phone": "+14158440650",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:11752501602",
+      "website": "https://www.sprocoffeelab.com/",
+      "why": "SPRO is a casual, counter service cafe in Hayes Valley. Call before you go as opening hours were not checked."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "turkish"
+    ],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "hayes-valley"
+    ],
+    "party_size": 4,
+    "style_notes": "somewhere with proper mezze, not a mediterranean approximation",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T19:30:00-08:00"
+  },
+  "run_id": "eval_67495d1cd828",
+  "started_at": "2026-12-17T07:36:29.648466Z",
+  "status": "degraded",
+  "summary": "I could not confirm opening hours for any of these places because they were found by semantic similarity alone and nothing was confirmed against their own information. Call +14158749661, +16288676697, +14153559067, or +14158440650 before you go.",
+  "trace_id": "trace_5d285c390277"
+}

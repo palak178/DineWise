@@ -1,0 +1,129 @@
+{
+  "citations": [
+    {
+      "fetched_at": "2026-12-16T05:57:13.052776Z",
+      "id": "c1",
+      "snippet": "Enjoy relaxed outdoor seating, explore thoughtfully prepared vegan options, and stay connected with free Wi-Fi\u2014making it an easy choice whether you\u2019re dining, meeting, or unwinding.",
+      "source": "site",
+      "url": "https://hinodeyaramen.com/"
+    }
+  ],
+  "cost": {
+    "by_node": {
+      "planner": 0.000763,
+      "researcher": 0.000969,
+      "writer": 0.001346
+    },
+    "total_tokens_in": 9714,
+    "total_tokens_out": 432,
+    "total_usd": 0.003078
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "all picks",
+      "suggested_action": "Call the restaurant to confirm before you go.",
+      "why": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot."
+    }
+  ],
+  "degradations": [],
+  "disclaimer": null,
+  "finished_at": "2026-12-17T07:38:33.604235Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "462 Powell Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "cafe"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Starbucks",
+      "neighborhood": "chinatown",
+      "phone": "+14159562321",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1486063055",
+      "website": "https://www.starbucks.com/store-locator/store/10551/powell-sutter-462-powell-street-san-francisco-ca-941021504-us",
+      "why": "Starbucks fits the student budget in Chinatown. It is casual and counter service. Open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's fits the student budget in Chinatown. It is casual and counter service. Open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "211 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": false,
+      "name": "Chipotle",
+      "neighborhood": "chinatown",
+      "phone": "+14155904199",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:2613888359",
+      "website": "https://locations.chipotle.com/ca/san-francisco/211-sutter-st",
+      "why": "Chipotle fits the student budget in Chinatown. It is casual and counter service. Open at 18:30 on Fri 18 Dec."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Listed as open at 18:30 on Fri 18 Dec.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito (fallback) fits the student budget in Chinatown. It is casual and counter service. Open at 18:30 on Fri 18 Dec."
+    }
+  ],
+  "request": {
+    "budget_max": 1,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": "students, the budget is real",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_d30fbbf354d5",
+  "started_at": "2026-12-17T07:38:18.512645Z",
+  "status": "complete",
+  "summary": "We tried to check this against the restaurant's own pages and could not get a clear answer, so this one rests on our stored snapshot.",
+  "trace_id": "trace_3eec629febcd"
+}

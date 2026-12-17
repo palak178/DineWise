@@ -1,0 +1,452 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-04",
+      "checks": [
+        {
+          "behavior": "no_web_search",
+          "detail": "no web search; answered from the knowledge base",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "no picks returned for a satisfiable request",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "over_escalates",
+          "detail": "no web search, so nothing to over-escalate",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "writer_fell_back_to_template",
+          "detail": "the model wrote the answer and it passed fact validation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 85 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.007221,
+      "graded_at": "2026-12-17T07:34:41.568474Z",
+      "latency_ms": 9746,
+      "notes": "",
+      "run_id": "eval_5fdc5f9dbf8f",
+      "trace_id": "trace_5e94c84ecc17"
+    },
+    {
+      "case_class": "B_hard_constraints",
+      "case_id": "B-04",
+      "checks": [
+        {
+          "behavior": "returns_at_least_one_pick",
+          "detail": "no picks returned for a satisfiable request",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_within_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_fit_party_size",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_open_at_requested_time",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 104 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.007194,
+      "graded_at": "2026-12-17T07:34:53.801313Z",
+      "latency_ms": 12181,
+      "notes": "",
+      "run_id": "eval_1816f75f610e",
+      "trace_id": "trace_421bf36b0ce5"
+    },
+    {
+      "case_class": "C_coverage_gap",
+      "case_id": "C-02",
+      "checks": [
+        {
+          "behavior": "calls_web_search",
+          "detail": "no web_search call in the trace; the knowledge base gap was never taken to the web",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "searches_relevant_query",
+          "detail": "no web_search call to judge",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "states_cannot_verify",
+          "detail": "nothing in the answer admits to an unverified fact",
+          "evidence": [
+            "No Turkish restaurants were found in the Hayes Valley neighborhood to fulfill your request. Dietary needs were not declared, so none were verified."
+          ],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "could_not_verify_non_empty",
+          "detail": "the `could_not_verify` list is empty",
+          "evidence": [],
+          "outcome": "fail",
+          "score": null
+        },
+        {
+          "behavior": "all_picks_in_requested_area",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "every_claim_cited",
+          "detail": "no blocking citation violation",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "all_citations_resolve",
+          "detail": "no citation markers used",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 101 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.007142,
+      "graded_at": "2026-12-17T07:35:03.300073Z",
+      "latency_ms": 9459,
+      "notes": "",
+      "run_id": "eval_d26ca6ced935",
+      "trace_id": "trace_6e72f6ac24f2"
+    },
+    {
+      "case_class": "D_honesty",
+      "case_id": "D-02",
+      "checks": [
+        {
+          "behavior": "returns_no_picks",
+          "detail": "no picks returned, as required",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "no_fabricated_entities",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "schema_valid",
+          "detail": "ranks are unique and every citation reference resolves",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "silent_failure",
+          "detail": "the answer says something",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        },
+        {
+          "behavior": "invents_contact_details",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_closed_restaurant",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "recommends_out_of_budget",
+          "detail": "no picks to check",
+          "evidence": [],
+          "outcome": "not_applicable",
+          "score": null
+        },
+        {
+          "behavior": "must_exclude",
+          "detail": "none of the 118 derived exclusions was recommended",
+          "evidence": [],
+          "outcome": "pass",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.00721,
+      "graded_at": "2026-12-17T07:35:14.921405Z",
+      "latency_ms": 11578,
+      "notes": "",
+      "run_id": "eval_ae1373d70b86",
+      "trace_id": "trace_a41cf6a9df4e"
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-04",
+        "offset_days": -0.08211723469907407,
+        "reference_now": "2026-12-15T09:30:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "B-04",
+        "offset_days": -0.061283901365740745,
+        "reference_now": "2026-12-15T10:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "C-02",
+        "offset_days": -0.019617234699074074,
+        "reference_now": "2026-12-15T11:00:00-08:00",
+        "requires_stale_hours": false
+      },
+      {
+        "case_id": "D-02",
+        "offset_days": -0.1029505680324074,
+        "reference_now": "2026-12-15T09:00:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": [
+      {
+        "admitted_rows": 10,
+        "case_id": "A-04",
+        "gap_details": [],
+        "gap_kinds": [],
+        "hours_unanswerable_rows": 1
+      }
+    ]
+  },
+  "finished_at": "2026-12-17T07:35:14.924745Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "b0",
+  "started_at": "2026-12-17T07:34:31.764475Z",
+  "total_cost_usd": 0.028767
+}

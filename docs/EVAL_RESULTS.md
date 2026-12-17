@@ -19,7 +19,7 @@ the raw grades, every answer and every trace are committed beside it. This file 
 interpretation, and it is hand-written because the half that matters — what the numbers cannot
 see — is not something a generator can produce.
 
-**Read §6 before trusting §1.** At n=47 the interval is about ±10 points, so the difference
+**Read §7 before trusting §1.** At n=47 the interval is about ±10 points, so the difference
 between this run's 44 and the previous run's 45 is not a result, and nothing here calls it one.
 
 ---
@@ -330,7 +330,67 @@ relies on, only the pinned `reference_now` holds unconditionally.
 
 ---
 
-## 6. What these evals cannot see
+## 6. Baselines
+
+`EVAL_PLAN.md` §5 pre-registered three, each with the question it answers. All four arms were
+run on **2026-12-17**, on the **same free Gemini profile**, over the **same four cases**
+(`A-04`, `B-04`, `C-02`, `D-02`), with the same deterministic graders and the same frozen
+`reference_now`. Model-matched on purpose: comparing a Bedrock reference against a Gemini
+baseline would measure the model, not the architecture.
+
+| Arm | What it is | Passed | Must-hold failures | Cost | Median latency |
+|---|---|---|---|---|---|
+| **B0** | One prompt, whole KB in context, no tools | 1/4 | 0 | $0.0288 | 10.7 s |
+| **B1** | Full retrieval and filters, **no web** | **3/4** | 0 | **$0.0092** | **7.5 s** |
+| **B2** | **Vector-only** retrieval, no hard filters | 1/4 | **3** | $0.0128 | 16.0 s |
+| **reference** | The five-node graph | **3/4** | 0 | $0.0203 | 22.4 s |
+
+Raw results: `evals/results/{b0,b1,b2,reference}-20261217T07*.json`, reports at
+`evals/results/baseline-*.md`.
+
+**B2 is the result that justifies the architecture.** Vector-only retrieval produced **three
+must-hold failures** — `B-04` recommended 2 restaurants closed at the requested time, `D-02`
+recommended 4 — plus `must_exclude` violations on three of the four cases. These are
+pre-registered as properties that must hold, not as targets, so this arm fails outright. Nearest
+neighbours in embedding space have no opinion about opening hours; the deterministic SQL filter
+is what makes "open at the requested time" true, and removing it reproduces exactly the defect
+run 5 found when that filter did not yet exist.
+
+**B0 cannot do the job at all.** It failed `returns_at_least_one_pick` on two of four cases — the
+single-prompt baseline given the whole knowledge base returned no recommendation. It also costs
+**3× more than B1**, because the knowledge base in the context window is paid for on every
+request. It passes `D-02` only because abstention is its default behaviour, which is not the same
+as getting it right.
+
+**And the finding that does not flatter the reference: at n=4 it does not beat B1.** Both scored
+3/4. B1 is 2.2× cheaper and 3× faster. The reference's advantage appears on exactly one case —
+`C-02`, the coverage-gap case that requires the live web, which B1 fails by construction because
+it has no web tools. On the three cases where both arms can compete, **B1 went 3/3 and the
+reference went 2/3**: the reference lost `A-04` by escalating to the web five times when the code
+had found no gap (`over_escalates`), spending money and latency on a question the knowledge base
+could already answer.
+
+Read honestly, that is what the brief asked to have reported rather than hidden. Three caveats
+bound it, none of which rescue it:
+
+- **n=4 per arm is far too small to call anything.** Wilson at 3/4 runs roughly 30–95%. The
+  must-hold failures are not subject to this — they are counted defects, not an estimated rate —
+  which is why B2's result stands and the B1-versus-reference comparison does not.
+- **`A-04`'s premise is ranking-dependent**, and the harness says so itself in all four reports:
+  of 10 rows admitted by the filters, 1 cannot answer the datetime, so if the planner ranks that
+  row into the prefix a gap is raised legitimately. `no_web_search` is therefore partly a
+  measurement of ranking luck on this case.
+- **Only the deterministic graders ran.** No judge, so groundedness, honesty calibration and
+  voice are unmeasured here — and those are where a KB-only arm would be expected to lose, since
+  it cannot cite a live source for anything.
+
+The defensible conclusions are the two strong ones: **hard filters are load-bearing** (B2), and
+**retrieval is load-bearing** (B0). The claim that the full graph beats a KB-only pipeline is
+**not** established by this measurement, and is reported as unestablished.
+
+---
+
+## 7. What these evals cannot see
 
 The section to read most sceptically. Full list in `EVAL_PLAN.md` §8.
 
@@ -359,7 +419,7 @@ The section to read most sceptically. Full list in `EVAL_PLAN.md` §8.
 
 ---
 
-## 7. Reproducing this
+## 8. Reproducing this
 
 ```bash
 make db-up && make db-migrate && make db-seed   # 121 rows with embeddings, offline

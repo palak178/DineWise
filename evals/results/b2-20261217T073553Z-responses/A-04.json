@@ -1,0 +1,205 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001189,
+      "writer": 0.002511
+    },
+    "total_tokens_in": 7792,
+    "total_tokens_out": 545,
+    "total_usd": 0.0037
+  },
+  "could_not_verify": [
+    {
+      "field": "opening hours",
+      "subject": "Genki Ramen",
+      "suggested_action": "Call +14157522663 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Rural Ramen Bar",
+      "suggested_action": "Call +14152749942 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "lily",
+      "suggested_action": "Call +14157425285 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Nakorn Thai",
+      "suggested_action": "Call +14157525198 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "McDonald's",
+      "suggested_action": "Call +14153621082 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    },
+    {
+      "field": "opening hours",
+      "subject": "Sushirrito",
+      "suggested_action": "Call +14155449868 to confirm they are open then.",
+      "why": "These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "Party size, budget, neighborhood and opening hours were not checked at all. A place listed here may be too small, too expensive, in the wrong neighborhood or closed at the time you asked for.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "b2",
+      "what_failed": "no hard constraint was enforced and no verification step ran"
+    },
+    {
+      "consequence": "There is nothing to cite: no page was fetched during this run and no first-party statement was resolved, so every fact here rests on the stored snapshot alone.",
+      "occurred_at": "2026-12-15T09:30:00-08:00",
+      "stage": "b2",
+      "what_failed": "no citation is available for any fact in this answer"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-17T07:36:14.039779Z",
+  "kb_snapshot_at": null,
+  "picks": [
+    {
+      "address": "4014 Geary Boulevard, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14157522663 before you go.",
+      "is_fallback": false,
+      "name": "Genki Ramen",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157522663",
+      "price_band": null,
+      "rank": 1,
+      "restaurant_id": "osm:node:1763183949",
+      "website": "http://genkiramen.com",
+      "why": "Genki Ramen is a Japanese restaurant located in the Inner Richmond neighborhood. Call +14157522663 before you go."
+    },
+    {
+      "address": "1059 Powell Street",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "thai"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14152749942 before you go.",
+      "is_fallback": false,
+      "name": "Rural Ramen Bar",
+      "neighborhood": "chinatown",
+      "phone": "+14152749942",
+      "price_band": null,
+      "rank": 2,
+      "restaurant_id": "osm:node:9332776110",
+      "website": "https://ruralramenbar.com/",
+      "why": "Rural Ramen Bar is located in Chinatown and serves Japanese and Thai cuisines. Call +14152749942 before you go."
+    },
+    {
+      "address": "225 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "vietnamese"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14157425285 before you go.",
+      "is_fallback": false,
+      "name": "lily",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157425285",
+      "price_band": null,
+      "rank": 3,
+      "restaurant_id": "osm:node:1819811595",
+      "website": "https://www.lilyonclement.com/",
+      "why": "lily is a Vietnamese restaurant in the Inner Richmond neighborhood. Call +14157425285 before you go."
+    },
+    {
+      "address": "639 Clement Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "thai"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14157525198 before you go.",
+      "is_fallback": false,
+      "name": "Nakorn Thai",
+      "neighborhood": "inner-richmond",
+      "phone": "+14157525198",
+      "price_band": null,
+      "rank": 4,
+      "restaurant_id": "osm:node:6833462308",
+      "website": "https://www.nakornthaisf.com/",
+      "why": "Nakorn Thai is a casual, counter service Thai restaurant in the Inner Richmond neighborhood. Call +14157525198 before you go."
+    },
+    {
+      "address": "441 Sutter Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "american"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14153621082 before you go.",
+      "is_fallback": false,
+      "name": "McDonald's",
+      "neighborhood": "chinatown",
+      "phone": "+14153621082",
+      "price_band": null,
+      "rank": 5,
+      "restaurant_id": "osm:node:4626983989",
+      "website": "https://www.mcdonalds.com/us/en-us/location/36677.html",
+      "why": "McDonald's is a casual, counter service American spot in Chinatown. Call +14153621082 before you go."
+    },
+    {
+      "address": "226 Kearny Street, San Francisco",
+      "citation_ids": [],
+      "constraints": [],
+      "cuisines": [
+        "japanese",
+        "mexican"
+      ],
+      "hours_note": "Opening hours were not checked at all for this answer. These places were found by semantic similarity alone. No constraint was checked in code and nothing was confirmed against the restaurant's own information, so nothing in this answer has been verified. Call +14155449868 before you go.",
+      "is_fallback": true,
+      "name": "Sushirrito",
+      "neighborhood": "chinatown",
+      "phone": "+14155449868",
+      "price_band": null,
+      "rank": 6,
+      "restaurant_id": "osm:node:4632000739",
+      "website": "https://www.sushirrito.com/",
+      "why": "Sushirrito is a casual, counter service restaurant in Chinatown serving Japanese and Mexican cuisines. Call +14155449868 before you go."
+    }
+  ],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 1,
+    "cuisines": [
+      "japanese",
+      "korean",
+      "vietnamese"
+    ],
+    "dietary_needs": [],
+    "max_picks": 5,
+    "neighborhoods": [
+      "inner-richmond",
+      "chinatown"
+    ],
+    "party_size": 3,
+    "style_notes": null,
+    "styles": [
+      "cosy"
+    ],
+    "when": "2026-12-17T18:30:00-08:00"
+  },
+  "run_id": "eval_794571255ab2",
+  "started_at": "2026-12-17T07:35:53.959152Z",
+  "status": "degraded",
+  "summary": "I could not confirm the opening hours for any of these places \u2014 nothing was confirmed against their own information, and opening hours were not checked at all. Call them before you go. Here are the picks.",
+  "trace_id": "trace_600a17f167c5"
+}

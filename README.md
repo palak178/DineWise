@@ -195,6 +195,11 @@ Things worth knowing before you judge the numbers — the full list is in
 * **Recall@10 is measured and the target was missed.** 0.817 macro against a registered 0.85,
   over ten queries — few enough that the Wilson interval (72.7–93.4%) does not establish the
   gap. Reported as missed rather than re-registered; `EVAL_PLAN.md` set 0.85 before the run.
+* **The baselines do not all flatter the architecture.** Vector-only retrieval (B2) produced
+  three must-hold failures — it recommends restaurants that are closed — so the deterministic
+  hard filters are load-bearing. But at n=4 the full graph **did not beat** the KB-only
+  pipeline (both 3/4, B1 2.2× cheaper and 3× faster), and lost a case by over-escalating.
+  Reported as unestablished rather than spun. `EVAL_RESULTS.md` §6.
 * **`ConstraintStatus.FAILS` has never fired on real data** — the knowledge base holds 13
   `verified` and 5 `likely` dietary statements and zero refusals, so that path is unit-tested
   and has never seen a real row.

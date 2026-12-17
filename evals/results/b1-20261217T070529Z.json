@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "case_class": "A_happy_path",
+      "case_id": "A-04",
+      "checks": [
+        {
+          "behavior": "harness",
+          "detail": "the run raised ValueError: b1 was given live web tools; it is defined as knowledge-base-only, and a baseline that reached the web would silently invalidate the comparison",
+          "evidence": [],
+          "outcome": "error",
+          "score": null
+        }
+      ],
+      "cost_usd": 0.0,
+      "graded_at": "2026-12-17T07:05:29.176599Z",
+      "latency_ms": 0,
+      "notes": "b1 did not produce a response",
+      "run_id": null,
+      "trace_id": null
+    }
+  ],
+  "corpus_clock": {
+    "clocks": [
+      {
+        "case_id": "A-04",
+        "offset_days": -0.08211723469907407,
+        "reference_now": "2026-12-15T09:30:00-08:00",
+        "requires_stale_hours": false
+      }
+    ],
+    "snapshot_at": "2026-12-15T19:28:14.929078Z",
+    "snapshot_from_rows": false,
+    "snapshot_id": 6,
+    "ttl_days": 7
+  },
+  "escalation_premises": {
+    "premises": [
+      {
+        "admitted_rows": 10,
+        "case_id": "A-04",
+        "gap_details": [],
+        "gap_kinds": [],
+        "hours_unanswerable_rows": 1
+      }
+    ]
+  },
+  "finished_at": "2026-12-17T07:05:29.183738Z",
+  "kb_snapshot_at": "2026-12-15T19:28:14.929078Z",
+  "label": "b1",
+  "started_at": "2026-12-17T07:05:29.148420Z",
+  "total_cost_usd": 0.0
+}

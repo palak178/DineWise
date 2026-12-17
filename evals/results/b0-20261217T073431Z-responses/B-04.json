@@ -1,0 +1,51 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "writer": 0.007194
+    },
+    "total_tokens_in": 23514,
+    "total_tokens_out": 56,
+    "total_usd": 0.007194
+  },
+  "could_not_verify": [],
+  "degradations": [
+    {
+      "consequence": "The picks come from one model call reading stored rows. Nothing was filtered in code, nothing was re-checked, and nothing was confirmed against a live source.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "b0",
+      "what_failed": "no retrieval, no live web research and no verification step ran"
+    },
+    {
+      "consequence": "There is nothing to cite: no page was fetched during this run and no first-party statement was resolved, so every fact here rests on the stored snapshot alone.",
+      "occurred_at": "2026-12-15T10:00:00-08:00",
+      "stage": "b0",
+      "what_failed": "no citation is available for any fact in this answer"
+    }
+  ],
+  "disclaimer": null,
+  "finished_at": "2026-12-17T07:34:53.760115Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 1,
+    "budget_min": 1,
+    "cuisines": [],
+    "dietary_needs": [],
+    "max_picks": 3,
+    "neighborhoods": [
+      "chinatown"
+    ],
+    "party_size": 4,
+    "style_notes": "students, the budget is real",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-18T18:30:00-08:00"
+  },
+  "run_id": "eval_1816f75f610e",
+  "started_at": "2026-12-17T07:34:41.578994Z",
+  "status": "degraded",
+  "summary": "No restaurants in the requested neighborhood of Chinatown were both casual and verified to be open on Friday, 18 December 2026 at 18:30. Dietary needs were not declared, so none are recorded.",
+  "trace_id": "trace_421bf36b0ce5"
+}
