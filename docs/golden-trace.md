@@ -71,7 +71,7 @@ turn budget, and the model decided when it was done.
 
 **Five fetches succeeded and three failed** (mcdonalds.com, pandaexpress.com,
 allgoodpizza.com/catering). The failures are in the trace as `ok: false` rather than dropped,
-because "we tried and could not read it" is a different fact from "we never tried."
+because "it tried and could not read the page" is a different fact from "it never tried."
 
 **The loop then hit its budget without producing findings in the required shape**, which is
 recorded as a degradation rather than hidden:

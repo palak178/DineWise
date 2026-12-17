@@ -165,7 +165,7 @@ does this quoted sentence actually support this claimed value?
 Hard constraints live in PostgreSQL. BM25 (Postgres FTS) and vector kNN (pgvector HNSW, 384
 dimensions, local embeddings) run in parallel over the filtered set, fuse with Reciprocal Rank
 Fusion, then a rank-bounded rule rerank. LangGraph wires the graph; LiteLLM makes the model
-calls; our own trace recorder is the source of truth for what happened.
+calls; the trace recorder in this repository is the source of truth for what happened.
 
 ---
 

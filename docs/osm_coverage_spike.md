@@ -67,7 +67,7 @@ Query: `amenity in (restaurant, cafe, fast_food)`, nodes + ways.
 
 **The mandatory-field risk is retired.** The brief requires a real website *and* contact
 number for every retained row. Only 33.1% of SF food venues carry both — but that is
-**1,071 venues**, against a KB target of 120–150. We are selecting, not scraping for
+**1,071 venues**, against a KB target of 120–150. This is selection, not scraping for
 scraps: the KB is built by filtering to venues that already satisfy the mandatory fields
 within the target neighborhoods, so **no row ever needs a guessed phone number**. The
 constraint shapes *selection*, which is the honest way to satisfy it.

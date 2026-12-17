@@ -263,7 +263,7 @@ minimum."*
 Why code could not see it: every deterministic check reads the `PlanResponse` fields, because
 those can be recomputed against the database. The prose was checked only for citations and
 fabricated entities — and it passed both, because it cited nothing false and invented nothing.
-It was simply **wrong about what we knew**.
+It was simply **wrong about what the system knew**.
 
 The cause was three missing lines: the writer's evidence brief rendered id, neighborhood,
 cuisine, price, hours and constraints, and never the phone or website. The writer is told to

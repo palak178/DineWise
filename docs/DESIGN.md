@@ -399,7 +399,7 @@ minimum, so we can verify the data behind your work."*
 Why code could not see it: every deterministic check reads the `PlanResponse` fields, because
 those are what can be recomputed against the knowledge base. The summary a diner actually reads
 was checked only for citations and fabricated entities. Both of those passed — the prose cited
-nothing false and invented nothing. It was simply *wrong about what we knew*.
+nothing false and invented nothing. It was simply *wrong about what the system knew*.
 
 The cause was three missing lines: `_bundle_brief` rendered id, neighborhood, cuisine, price,
 hours and constraints, and never the phone or website. The writer is told to hand over a number
@@ -422,12 +422,12 @@ on every run and refuses to publish numbers nobody could interpret.
 
 ## 8. Alternatives considered and rejected
 
-| Instead of | We could have | Why not |
+| Instead of | The alternative | Why not |
 |---|---|---|
-| LangGraph for wiring only | LangChain chains/agents, CrewAI, AutoGen | They own the model call, which LiteLLM already does better for our purpose. Stacking two provider abstractions means debugging malformed structured output through two layers |
+| LangGraph for wiring only | LangChain chains/agents, CrewAI, AutoGen | They own the model call, which LiteLLM already does better for this purpose. Stacking two provider abstractions means debugging malformed structured output through two layers |
 | LiteLLM called directly in nodes | `ChatLiteLLM` / `init_chat_model` | Same reason, one layer closer |
 | Postgres FTS + pgvector in one table | A hosted vector database | A second system to keep consistent with the first, and a network call inside the eval loop. One table means a hard filter and a ranking signal cannot disagree about a row |
-| FastEmbed locally | A hosted embedding API | A second vendor, a per-run cost, and non-reproducible vectors, for quality we have not shown we need |
+| FastEmbed locally | A hosted embedding API | A second vendor, a per-run cost, and non-reproducible vectors, for quality I have not shown is need |
 | RRF | Weighted score blending | A weight nobody could defend; see §3 |
 | Tavily + DuckDuckGo | A provider-native `web_search` tool | It would reintroduce exactly the vendor coupling LiteLLM removes, and it cannot be recorded and replayed for deterministic evals |
 | Streamlit as a thin client | Streamlit calling the agents directly | The brief requires inputs to pass through a backend. Calling agents from the UI would make that false while looking identical |
@@ -459,7 +459,7 @@ Claims deliberately **not** made:
   re-fails identically. A run is 20–45 s and a few cents; re-running beats resumption
   semantics. Checkpointing earns its keep on minutes-to-hours workflows and human-in-the-loop
   interrupts, and this has neither.
-* **Not** "LangGraph's streaming powers the trace UI." The graders depend on our trace schema,
+* **Not** "LangGraph's streaming powers the trace UI." The graders depend on this project's trace schema,
   so LangGraph's event stream would be a second parallel account of what happened. Two sources
   of truth for that is worse than one.
 

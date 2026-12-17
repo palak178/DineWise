@@ -24,7 +24,7 @@ until someone runs `make docker-build` outside the sandbox.
 | PostgreSQL 16 + pgvector (local) | Compose service `db` | `pgvector/pgvector:pg16` |
 
 The UI talks to the API over HTTP and to nothing else — no database connection, no agent
-calls — because the brief requires inputs to pass through a backend we build. That is why the
+calls — because the brief requires inputs to pass through "a backend you build". That is why the
 UI image ships neither `migrations/` nor a model routing table: it has no use for either, and
 an image that cannot migrate cannot migrate production by accident.
 
