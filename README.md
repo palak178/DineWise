@@ -149,6 +149,34 @@ rather than an excuse. It is tracked as an open defect in `VERIFICATION_STATUS.m
 
 Five nodes, **two of which are deliberately not agents**:
 
+```mermaid
+graph TD;
+	__start__([__start__]):::first
+	planner(planner)
+	retriever(retriever)
+	researcher(researcher)
+	verifier(verifier)
+	writer(writer)
+	__end__([__end__]):::last
+	__start__ --> planner;
+	planner --> retriever;
+	researcher --> verifier;
+	retriever -.-> researcher;
+	retriever -.-> verifier;
+	verifier --> writer;
+	writer --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+```
+
+Generated from the code by `make diagram`, and a test fails if this diagram and the graph
+disagree. The dotted edges are the one conditional: the retriever either escalates to the
+researcher or goes straight to the verifier. Which of the two is **not** a model's choice —
+see below.
+
+The same graph with what each node actually is, which the generated diagram cannot show:
+
 ```
 planner ──▶ retriever ──▶ [researcher] ──▶ verifier ──▶ writer
  (LLM)       (CODE)           (LLM)       (CODE+LLM)    (LLM)
@@ -166,6 +194,10 @@ Hard constraints live in PostgreSQL. BM25 (Postgres FTS) and vector kNN (pgvecto
 dimensions, local embeddings) run in parallel over the filtered set, fuse with Reciprocal Rank
 Fusion, then a rank-bounded rule rerank. LangGraph wires the graph; LiteLLM makes the model
 calls; the trace recorder in this repository is the source of truth for what happened.
+
+The full stack diagram, the six-stage request flow, the data layer, model routing and the
+safety gates are in [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — §1 for the shape, §3 for the
+workflow.
 
 ---
 

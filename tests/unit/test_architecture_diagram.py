@@ -1,8 +1,11 @@
-"""The graph diagram in `ARCHITECTURE.md` must be the one the code produces.
+"""Every committed graph diagram must be the one the code produces.
 
 `DESIGN.md` claims LangGraph's real contribution here is a topology diagram that is provably
 in sync with what runs. A hand-copied diagram makes that claim false the first time a node is
 added - and a stale architecture diagram is worse than none, because a reviewer trusts it.
+
+Both `ARCHITECTURE.md` and `README.md` carry the diagram, so both are checked. A diagram the
+suite does not know about is the one that goes stale.
 """
 
 from __future__ import annotations
@@ -10,9 +13,14 @@ from __future__ import annotations
 import pathlib
 import re
 
+import pytest
+
 from dinewise.agents.orchestrator import graph_mermaid
 
-ARCHITECTURE = pathlib.Path(__file__).resolve().parents[2] / "docs" / "ARCHITECTURE.md"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+
+#: Every committed file that renders the agent graph.
+DIAGRAM_FILES = (ROOT / "docs" / "ARCHITECTURE.md", ROOT / "README.md")
 
 
 def _edges(mermaid: str) -> set[str]:
@@ -22,25 +30,25 @@ def _edges(mermaid: str) -> set[str]:
     }
 
 
-def _committed_block() -> str:
-    text = ARCHITECTURE.read_text(encoding="utf-8")
+def _committed_block(path: pathlib.Path) -> str:
+    text = path.read_text(encoding="utf-8")
     match = re.search(r"```mermaid\n(.*?)```", text, re.DOTALL)
-    assert match is not None, "ARCHITECTURE.md has no mermaid block"
+    assert match is not None, f"{path.name} has no mermaid block"
     return match.group(1)
 
 
-def test_the_committed_diagram_has_the_same_edges_as_the_graph() -> None:
-    assert _edges(_committed_block()) == _edges(graph_mermaid())
+@pytest.mark.parametrize("path", DIAGRAM_FILES, ids=lambda p: p.name)
+def test_the_committed_diagram_has_the_same_edges_as_the_graph(path: pathlib.Path) -> None:
+    assert _edges(_committed_block(path)) == _edges(graph_mermaid())
 
 
-def test_the_committed_diagram_names_every_node() -> None:
-    block = _committed_block()
+@pytest.mark.parametrize("path", DIAGRAM_FILES, ids=lambda p: p.name)
+def test_the_committed_diagram_names_every_node(path: pathlib.Path) -> None:
+    block = _committed_block(path)
     for node in ("planner", "retriever", "researcher", "verifier", "writer"):
-        assert node in block, f"{node} is missing from the committed diagram"
+        assert node in block, f"{node} is missing from the diagram in {path.name}"
 
 
-def test_the_conditional_edge_is_drawn_as_conditional() -> None:
-    """The retriever's two outgoing edges are the escalation decision. Drawn as solid edges
-    they would read as "always both", which is the opposite of what the graph does."""
-    dotted = {e for e in _edges(_committed_block()) if "-.->" in e}
-    assert dotted == {"retriever -.-> researcher", "retriever -.-> verifier"}
+def test_the_edge_reader_would_notice_a_missing_edge() -> None:
+    """The comparison above passes vacuously if `_edges` returns nothing. It must not."""
+    assert len(_edges(graph_mermaid())) >= 6
