@@ -45,7 +45,7 @@ The agent graph topology below is **generated from the code** by
 `dinewise.agents.orchestrator.graph_mermaid()`, so it cannot drift from what runs:
 
 ```mermaid
-graph TD;
+graph LR;
 	__start__([__start__]):::first
 	planner(planner)
 	retriever(retriever)

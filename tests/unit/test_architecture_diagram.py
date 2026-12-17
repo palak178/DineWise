@@ -43,6 +43,19 @@ def test_the_committed_diagram_has_the_same_edges_as_the_graph(path: pathlib.Pat
 
 
 @pytest.mark.parametrize("path", DIAGRAM_FILES, ids=lambda p: p.name)
+def test_the_committed_diagram_has_the_graph_direction(path: pathlib.Path) -> None:
+    """Direction is part of the generated output, so it is part of what can drift.
+
+    The edge comparison above is blind to it: `graph TD` and `graph LR` hold the same edges,
+    so one copy could be flipped by hand and nothing would fail.
+    """
+    expected = next(
+        line.strip() for line in graph_mermaid().splitlines() if line.startswith("graph ")
+    )
+    assert expected in _committed_block(path)
+
+
+@pytest.mark.parametrize("path", DIAGRAM_FILES, ids=lambda p: p.name)
 def test_the_committed_diagram_names_every_node(path: pathlib.Path) -> None:
     block = _committed_block(path)
     for node in ("planner", "retriever", "researcher", "verifier", "writer"):

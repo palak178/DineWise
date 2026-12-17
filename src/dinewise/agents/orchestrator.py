@@ -188,4 +188,8 @@ def graph_mermaid() -> str:
     builder.add_edge(NodeName.RESEARCHER.value, NodeName.VERIFIER.value)
     builder.add_edge(NodeName.VERIFIER.value, NodeName.WRITER.value)
     builder.add_edge(NodeName.WRITER.value, END)
-    return str(builder.compile().get_graph().draw_mermaid())
+    drawn = str(builder.compile().get_graph().draw_mermaid())
+    # `draw_mermaid` has no direction argument, so the rewrite happens here rather than in the
+    # two markdown files that embed the result - a direction edited by hand in each copy is a
+    # third place for them to disagree. Five nodes in sequence read better left to right.
+    return drawn.replace("graph TD;", "graph LR;", 1)

@@ -150,7 +150,7 @@ rather than an excuse. It is tracked as an open defect in `VERIFICATION_STATUS.m
 Five nodes, **two of which are deliberately not agents**:
 
 ```mermaid
-graph TD;
+graph LR;
 	__start__([__start__]):::first
 	planner(planner)
 	retriever(retriever)
