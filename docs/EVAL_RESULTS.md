@@ -14,7 +14,7 @@ been moved to accommodate a result. Where a target is missed, it is reported as 
 | Judge | 61 dimensions, **0 errors**; helpfulness **1.86 → 4.50** against run 8 |
 | p95 latency | **83.0 s** against a registered < 45 s — **missed** |
 
-The machine-generated report for this run is [`evals/results/latest.md`](evals/results/latest.md);
+The machine-generated report for this run is [`evals/results/latest.md`](../evals/results/latest.md);
 the raw grades, every answer and every trace are committed beside it. This file is the
 interpretation, and it is hand-written because the half that matters — what the numbers cannot
 see — is not something a generator can produce.
@@ -144,7 +144,7 @@ makes the instrument auditable: the judge's own traces are committed under
 
 61 dimension calls over the 47 recorded answers, **zero judge errors** (the first replay lost
 25 of 61 to rate limiting; pacing fixed that). Full report:
-[`evals/results/latest-judge.md`](evals/results/latest-judge.md).
+[`evals/results/latest-judge.md`](../evals/results/latest-judge.md).
 
 | | Dimension | Registered | Mean | n | Below floor | Met |
 |---|---|---|---|---|---|---|

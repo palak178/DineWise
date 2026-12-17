@@ -94,8 +94,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: eval-results-${{ inputs.suite }}
-          # `make eval` writes EVAL_RESULTS.md; the deterministic and retrieval suites may
-          # not. if-no-files-found: warn, because an absent report is a fact about which
+          # `make eval` writes docs/EVAL_RESULTS.md; the deterministic and retrieval suites
+          # may not. if-no-files-found: warn, because an absent report is a fact about which
           # suite ran, not a failure of the run.
-          path: EVAL_RESULTS.md
+          path: docs/EVAL_RESULTS.md
           if-no-files-found: warn

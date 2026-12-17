@@ -4,7 +4,7 @@
 > They require a person, and a person has not yet sat down with the responses. This file is
 > deliberately committed in this state rather than omitted: a review described but not done is
 > worse than one honestly marked as pending, and
-> [`VERIFICATION_STATUS.md`](../VERIFICATION_STATUS.md) carries the same entry.
+> [`VERIFICATION_STATUS.md`](../docs/VERIFICATION_STATUS.md) carries the same entry.
 
 ## Why these six cases need a human at all
 

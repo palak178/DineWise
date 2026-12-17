@@ -62,7 +62,7 @@ from evals.graders.judge import (
 from evals.graders.results import CheckOutcome
 from tests.unit.agent_harness import ScriptedModel, canonical_request, fake_router, recorder
 
-EVAL_PLAN = Path(__file__).resolve().parents[2] / "EVAL_PLAN.md"
+EVAL_PLAN = Path(__file__).resolve().parents[2] / "docs" / "EVAL_PLAN.md"
 
 NOW = dt.datetime(2026, 12, 15, 9, 0, tzinfo=dt.UTC)
 

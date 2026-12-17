@@ -295,11 +295,13 @@ src/dinewise/
   db/           models · engine
 prompts/        voice.md · planner.md · researcher.md · verifier.md · writer.md · judge/*
 config/         models.yaml · neighborhoods.yaml
-evals/          cases/ (46) · graders/ · baselines/ · calibration/ · fixtures/ · cassettes/
-                harness.py · coherence.py · loader.py · run_eval.py
+evals/          cases/ (47) · graders/ · baselines/ · calibration/ · fixtures/ · cassettes/
+                harness.py · coherence.py · loader.py · run_eval.py · retrieval_eval.py
 ui/             app.py
-tests/          57 test modules
+tests/          61 test modules
 migrations/     Alembic, 4 revisions
+docs/           ARCHITECTURE · DESIGN · EVAL_PLAN · EVAL_RESULTS · VERIFICATION_STATUS
+                deployment.md · conventions/
 ```
 
 ---
@@ -311,6 +313,6 @@ Two containers from one repo — `Dockerfile.api` and `Dockerfile.ui` — with t
 (`localhost:5433`) in development; the same Alembic migrations apply to both.
 
 `docker compose up` brings up database, API and UI together. See
-[`docs/deployment.md`](docs/deployment.md) for the full procedure and
+[`docs/deployment.md`](deployment.md) for the full procedure and
 [`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md) for which parts of it have actually been
 executed against a live host.

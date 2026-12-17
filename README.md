@@ -15,11 +15,11 @@ exact question to ask.
 
 | Document | What it answers |
 |---|---|
-| **[`ARCHITECTURE.md`](ARCHITECTURE.md)** | What the system is. Nodes, data layer, retrieval, routing, traces, API |
-| **[`DESIGN.md`](DESIGN.md)** | **Why** it is that way — the brief's required note on choices, with the alternatives, what was cut, and the blind spots |
-| **[`EVAL_PLAN.md`](EVAL_PLAN.md)** | The pass criteria, **committed before any agent code existed**. The git history is the evidence |
-| **[`EVAL_RESULTS.md`](EVAL_RESULTS.md)** | Measured numbers beside those pre-registered targets, met or not |
-| **[`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md)** | What is implemented / unit-tested / verified against a real system, and what is none of those |
+| **[`ARCHITECTURE.md`](docs/ARCHITECTURE.md)** | What the system is. Nodes, data layer, retrieval, routing, traces, API |
+| **[`DESIGN.md`](docs/DESIGN.md)** | **Why** it is that way — the brief's required note on choices, with the alternatives, what was cut, and the blind spots |
+| **[`EVAL_PLAN.md`](docs/EVAL_PLAN.md)** | The pass criteria, **committed before any agent code existed**. The git history is the evidence |
+| **[`EVAL_RESULTS.md`](docs/EVAL_RESULTS.md)** | Measured numbers beside those pre-registered targets, met or not |
+| **[`VERIFICATION_STATUS.md`](docs/VERIFICATION_STATUS.md)** | What is implemented / unit-tested / verified against a real system, and what is none of those |
 | [`evals/human_review.md`](evals/human_review.md) | The six taste cases, what a human is being asked, and the judgments |
 | [`docs/deployment.md`](docs/deployment.md) | Running it somewhere other than a laptop |
 
@@ -65,7 +65,7 @@ local embedding pass is needed to run the system or reproduce the evals. Verifie
 into an empty database and running a lexical and a vector query against it.
 
 To rebuild the knowledge base from source instead, `make kb` — and please read
-[`DESIGN.md` §2](DESIGN.md#2-data-sourcing-and-what-each-field-costs) on crawl posture first.
+[`DESIGN.md` §2](docs/DESIGN.md#2-data-sourcing-and-what-each-field-costs) on crawl posture first.
 
 ### Running without spending anything
 
@@ -167,8 +167,8 @@ construction rather than by hand.
 ## Honest notes
 
 Things worth knowing before you judge the numbers — the full list is in
-[`DESIGN.md` §9](DESIGN.md#9-what-was-cut-and-what-these-evals-cannot-see) and
-[`VERIFICATION_STATUS.md`](VERIFICATION_STATUS.md):
+[`DESIGN.md` §9](docs/DESIGN.md#9-what-was-cut-and-what-these-evals-cannot-see) and
+[`VERIFICATION_STATUS.md`](docs/VERIFICATION_STATUS.md):
 
 * **Recall@10 is not measured.** It needs a hand-labelled relevance set that does not exist, so
   `make eval-retrieval` exits non-zero saying exactly that rather than printing a number nobody

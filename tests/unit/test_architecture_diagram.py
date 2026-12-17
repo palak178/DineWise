@@ -12,7 +12,7 @@ import re
 
 from dinewise.agents.orchestrator import graph_mermaid
 
-ARCHITECTURE = pathlib.Path(__file__).resolve().parents[2] / "ARCHITECTURE.md"
+ARCHITECTURE = pathlib.Path(__file__).resolve().parents[2] / "docs" / "ARCHITECTURE.md"
 
 
 def _edges(mermaid: str) -> set[str]:

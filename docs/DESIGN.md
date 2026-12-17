@@ -59,7 +59,7 @@ missing either is **dropped during the build, never guessed**. Current fill rate
 both.
 
 This was measured before it was promised. The
-[OSM coverage spike](docs/osm_coverage_spike.md) ran first precisely because the honest answer
+[OSM coverage spike](osm_coverage_spike.md) ran first precisely because the honest answer
 to "can tier-1 sourcing meet this requirement?" was unknown, and the alternative — synthesising
 a plausible phone number — is the single worst thing this project could do.
 

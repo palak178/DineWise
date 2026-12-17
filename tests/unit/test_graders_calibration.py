@@ -315,7 +315,8 @@ class TestTheCommittedSet:
         The plan is the pre-registration. A gate constant edited to clear a result is the
         precise thing `CLAUDE.md` forbids, and this is what would catch it.
         """
-        plan = Path("EVAL_PLAN.md").read_text(encoding="utf-8")
+        plan_path = Path(__file__).resolve().parents[2] / "docs" / "EVAL_PLAN.md"
+        plan = plan_path.read_text(encoding="utf-8")
         match = re.search(r"κ\s*≥\s*([0-9.]+)", plan)
         assert match, "EVAL_PLAN.md no longer states a kappa gate"
         assert float(match.group(1)) == KAPPA_GATE
