@@ -414,6 +414,7 @@ async def case_deps(
     fixtures_dir: Path = FIXTURE_DIR,
     register_run: bool = True,
     probe: HarnessProbe | None = None,
+    web_tools: bool = True,
 ) -> AsyncIterator[RunDeps]:
     """Everything one case needs, with its fixture and its fault already in place.
 
@@ -430,6 +431,12 @@ async def case_deps(
     still produced results, and why the loss was a line in a log rather than an error. Error
     analysis reads ~30 traces out of the database, so losing them quietly is the kind of gap
     that is only noticed when the analysis is due. Off only for tests driving a fake session.
+
+    `web_tools=False` yields `searcher=None` and `fetcher=None`. The KB-only and vector-only
+    baselines declare `web_research: false` and raise if handed either, so without this the
+    harness could build only the reference arm and the comparison could not be run at all. The
+    caller passes the system's own declared capability rather than a separate flag, so the two
+    cannot disagree.
     """
     from dinewise.agents.state import RunDeps
     from dinewise.api.runs import create_run
@@ -491,13 +498,14 @@ async def case_deps(
             if fetch_transport is None:
                 fetch_transport = CassetteTransport(cassette, mode=cassette_mode)
 
-        search_client = httpx.AsyncClient(
-            timeout=httpx.Timeout(settings.web_timeout_s), transport=search_transport
-        )
-        if fixture is not None:
-            searcher = _FixtureSearch(settings, client=search_client, fixture_url=fixture[1])
-        else:
-            searcher = WebSearchTool(settings, client=search_client)
+        if web_tools:
+            search_client = httpx.AsyncClient(
+                timeout=httpx.Timeout(settings.web_timeout_s), transport=search_transport
+            )
+            if fixture is not None:
+                searcher = _FixtureSearch(settings, client=search_client, fixture_url=fixture[1])
+            else:
+                searcher = WebSearchTool(settings, client=search_client)
 
         # A fixture or a cassette must never land in the real HTML cache: the next KB refresh
         # would read it as a page it had genuinely fetched, which is hard rule 2 breached by
@@ -506,7 +514,8 @@ async def case_deps(
         if fetch_transport is not None:
             cache_dir = tempfile.TemporaryDirectory(prefix="dinewise-eval-")
             fetch_kwargs = {"transport": fetch_transport, "cache_dir": Path(cache_dir.name)}
-        fetcher = WebFetchTool.create(settings, hosts=(), **fetch_kwargs)
+        if web_tools:
+            fetcher = WebFetchTool.create(settings, hosts=(), **fetch_kwargs)
 
         yield RunDeps(
             session=session,

@@ -222,7 +222,11 @@ async def run_one(
     probe = HarnessProbe()
     try:
         async with case_deps(
-            case, session=session, cassette_mode=cassette_mode, probe=probe
+            case,
+            session=session,
+            cassette_mode=cassette_mode,
+            probe=probe,
+            web_tools=system.capabilities.web_research,
         ) as deps:
             try:
                 run = await system.run_with_deps(case.inputs, deps)

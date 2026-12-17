@@ -20,6 +20,7 @@ exact question to ask.
 | **[`EVAL_PLAN.md`](docs/EVAL_PLAN.md)** | The pass criteria, **committed before any agent code existed**. The git history is the evidence |
 | **[`EVAL_RESULTS.md`](docs/EVAL_RESULTS.md)** | Measured numbers beside those pre-registered targets, met or not |
 | **[`VERIFICATION_STATUS.md`](docs/VERIFICATION_STATUS.md)** | What is implemented / unit-tested / verified against a real system, and what is none of those |
+| [`docs/golden-trace.md`](docs/golden-trace.md) | One real run annotated event by event, for reading without running anything |
 | [`evals/human_review.md`](evals/human_review.md) | The six taste cases, what a human is being asked, and the judgments |
 | [`docs/deployment.md`](docs/deployment.md) | Running it somewhere other than a laptop |
 
