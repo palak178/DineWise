@@ -123,9 +123,20 @@ and the trace says so explicitly: *"style [...] is NOT filtered — a preference
 constraint; it ranks candidates instead"*.
 
 **The LLM reranker was a hypothesis and it did not ship.** It was to be adopted only if it beat
-RRF + rules on a hand-labelled relevance set. That set does not exist, so the comparison was
-never run — and rather than ship it on vibes, `make eval-retrieval` exits non-zero saying
-exactly that. Recall@10 is **not measured**; see §9.
+RRF + rules on a labelled relevance set. That set now exists — ten queries in
+`evals/retrieval_queries.yaml`, each naming the failure it would expose — and RRF + rules
+measures **0.817** macro recall@10 on it against a registered 0.85, so the target is reported as
+missed rather than quietly dropped. The reranker still did not ship, because 0.817 does not tell
+you a reranker would fix it: the two worst queries (Thai and Chinese in Inner Richmond) miss
+rows the *filter* never admitted, which no amount of reordering recovers. Shipping a reranker
+against that diagnosis would have been motion, not a fix.
+
+The first version of this measurement scored a perfect **1.000 on every query** because it
+derived relevance from the same attributes it passed to the SQL filter, so the relevant set and
+the filtered set were the same set and recall was 1.000 by arithmetic. It is caught here because
+a grader that cannot fail is the failure mode this project spent the most effort hunting; the
+separation between "what makes a row relevant" and "what the hard filter receives" is now pinned
+by a regression test. See §9 for what the number still cannot see.
 
 ---
 
@@ -462,9 +473,12 @@ hosted vector databases, and the LLM reranker.
 
 **What the evaluation cannot see**, which matters more:
 
-* **Recall@10 is not measured.** It needs a hand-labelled relevance set that does not exist.
-  `make eval-retrieval` exits non-zero saying so rather than printing a number that was never
-  computed.
+* **Recall@10 is measured on ten queries, which is not many.** 0.817 macro, Wilson 72.7–93.4%
+  — an interval wide enough that the gap to the registered 0.85 is not established, only
+  unrefuted. One query (seafood in the Mission) is deliberately unanswerable because the whole
+  city has a single seafood row, and it exists to prove the empty-relevant-set path reports
+  honestly instead of scoring zero. **No query uses a price band**, because `price_band` is NULL
+  on all 121 rows and a filter over an empty column measures nothing.
 * **`ConstraintStatus.FAILS` has never fired on real data.** The current knowledge base
   contains 13 `verified` and 5 `likely` dietary statements and **zero refusals**, so the code
   path that handles "this restaurant has stated it cannot accommodate you" is unit-tested and

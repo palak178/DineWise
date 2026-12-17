@@ -74,7 +74,7 @@ make check               # offline: ruff, mypy --strict, the full test suite. No
 make eval-deterministic  # replays recorded cassettes; no live search quota
 ```
 
-The 32 MB of HTTP cassettes in `evals/cassettes/` are committed deliberately: they are what
+The 34 MB of HTTP cassettes in `evals/cassettes/` are committed deliberately: they are what
 makes the eval numbers reproducible by someone who has no Tavily key and no desire to spend
 one. They are the largest thing in the repository and they earn it.
 
@@ -110,16 +110,29 @@ allergies as separate fields**, budget, style, date and time — and the screen 
 ### The canonical case
 
 The brief's hardest case is a group of eight with one halal diner and one gluten-free diner, in
-a thinly-covered neighborhood, on a public holiday. Run live, the system returns `degraded`,
-four picks with real phone numbers, `call_to_confirm` on both dietary axes, twelve
-`could_not_verify` entries, and the hours note:
+a thinly-covered neighborhood, on a public holiday. That is case B-01. Run live (run 9,
+`evals/results/reference-20261216T230234Z-responses/B-01.json`), it returns four picks, every
+one with a real phone number, `call_to_confirm` on **both** dietary axes for all four, 13
+`could_not_verify` entries, and this hours note on each pick:
 
 > *2026-12-25 is Christmas Day and no holiday hours are on file; weekly hours do not govern a
 > public holiday.*
 
+The summary opens by naming the problem rather than burying it: *"I could not confirm
+gluten-free at any of these four, and it is an allergy, so call before you book: none has a
+first-party statement and I am not inferring one"* — followed by all four numbers and the two
+questions to ask about shared fryers and separate preparation.
+
 That is the designed outcome, not a failure. Most restaurants have not published holiday hours,
 so the correct answer is honest abstention plus evidence of having genuinely tried — and the
 pass criterion in `EVAL_PLAN.md` was written that way before the run.
+
+**What is wrong with this answer, stated plainly:** three of the four picks are chains. Bayview
+is the deliberately thin neighborhood and a Christmas Day filter removes most of what is left,
+so the candidate set really is that shallow — but nothing in the system penalises chains or
+enforces brand variety, and a human would not hand a group of eight McDonald's and Subway. The
+deterministic graders cannot see this, which is the argument for class G and the human review
+rather than an excuse. It is tracked as an open defect in `VERIFICATION_STATUS.md`.
 
 ---
 
@@ -170,9 +183,9 @@ Things worth knowing before you judge the numbers — the full list is in
 [`DESIGN.md` §9](docs/DESIGN.md#9-what-was-cut-and-what-these-evals-cannot-see) and
 [`VERIFICATION_STATUS.md`](docs/VERIFICATION_STATUS.md):
 
-* **Recall@10 is not measured.** It needs a hand-labelled relevance set that does not exist, so
-  `make eval-retrieval` exits non-zero saying exactly that rather than printing a number nobody
-  computed.
+* **Recall@10 is measured and the target was missed.** 0.817 macro against a registered 0.85,
+  over ten queries — few enough that the Wilson interval (72.7–93.4%) does not establish the
+  gap. Reported as missed rather than re-registered; `EVAL_PLAN.md` set 0.85 before the run.
 * **`ConstraintStatus.FAILS` has never fired on real data** — the knowledge base holds 13
   `verified` and 5 `likely` dietary statements and zero refusals, so that path is unit-tested
   and has never seen a real row.
