@@ -136,7 +136,7 @@ class SampleLicense(BaseModel):
         "fails rather than stripping one.",
     )
     derived_values: str = (
-        'Values carrying source="derived" were computed by us from other provenanced '
+        'Values carrying source="derived" were computed from other provenanced '
         "values; each carries the derivation in its `note`."
     )
 

@@ -5,7 +5,7 @@
     "excluded_sources": [
       "google_places: fetched live per request for verification, never persisted and never redistributed. No value in this document may carry source=\"places\"; the exporter fails rather than stripping one."
     ],
-    "derived_values": "Values carrying source=\"derived\" were computed by us from other provenanced values; each carries the derivation in its `note`."
+    "derived_values": "Values carrying source=\"derived\" were computed from other provenanced values; each carries the derivation in its `note`."
   },
   "generated_at": "2026-12-16T12:54:39.627214Z",
   "snapshot_at": "2026-12-15T19:28:14.929078Z",
