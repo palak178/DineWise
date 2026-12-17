@@ -107,7 +107,7 @@ the environment that happens to be configured.
 | `docker-compose.yml` with pgvector + healthcheck | 📝 implemented | Not started — blocker 3 |
 | Lint, format, strict type-check | ✅ verified | `ruff check` clean; `mypy --strict` clean across 35 package files plus 11 in `ui/` |
 | `EVAL_PLAN.md` (pass criteria, pre-registered) | ✅ verified | Committed in `de05a83`, **before** any agent or grader code existed. `git show --stat de05a83` and the empty `src/dinewise/agents/` and `evals/graders/` at that commit are the proof, which is the point of having done it in that order |
-| `CLAUDE.md` + `docs/conventions/` | ✅ verified | Committed in `30c7f47`; `engineering.md` (ten hard rules, safety invariants) and `eval-case-authoring.md` |
+| `docs/conventions/` | ✅ verified | Committed in `30c7f47`; `engineering.md` (ten hard rules, safety invariants) and `eval-case-authoring.md` |
 | `config/neighborhoods.yaml`, `config/models.yaml` | 🧪 tested | 13 tests in `tests/unit/test_neighborhoods.py`, including that exactly one neighborhood is intentionally thin and that the per-neighborhood caps sum into the committed 120-150 band |
 | CI workflow | 📝 implemented | Written during WS-5; see that section below. Never triggered — it has not reached GitHub |
 

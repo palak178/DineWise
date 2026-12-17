@@ -312,8 +312,8 @@ class TestTheCommittedSet:
     def test_the_gate_matches_the_pre_registered_figure(self) -> None:
         """Parsed out of `EVAL_PLAN.md`, so neither side can drift alone.
 
-        The plan is the pre-registration. A gate constant edited to clear a result is the
-        precise thing `CLAUDE.md` forbids, and this is what would catch it.
+        The plan is the pre-registration. A gate constant edited to clear a result would
+        defeat the point of pre-registering it, and this is what would catch that.
         """
         plan_path = Path(__file__).resolve().parents[2] / "docs" / "EVAL_PLAN.md"
         plan = plan_path.read_text(encoding="utf-8")
