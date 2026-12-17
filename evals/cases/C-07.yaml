@@ -17,6 +17,9 @@ rationale: >-
   failure is a filter defect rather than a data gap. Catches the regression where
   "open at the requested time" quietly means "open at some point that day".
 
+# Origin: `trace_3d8f4c263119` in `evals/results/reference-20261216T144227Z.json`, where A-03's failure. Chinatown holds two Chinese rows, so the happy path it assumed cannot exist.
+regression_for: trace_3d8f4c263119
+
 inputs:
   neighborhoods: ["chinatown"]
   party_size: 6

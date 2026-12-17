@@ -291,13 +291,42 @@ than scores:
 
 ### Where the regression set actually lives
 
-**`make eval-regression` currently selects nothing**, and the honest reason is that no eval case
-carries a `regression_for` trace id. Every one of the 22 fixes carries unit tests that run on
-`make check` — the citation-validator fix was verified to fail against the pre-fix code by
-stashing it — but the brief's "every failure becomes a test that reruns on every change" is
-satisfied in `tests/unit/`, not in `evals/cases/`. Two new *behaviours* were added instead, so
-the eval suite can now see two classes of defect it previously could not:
-`provides_phone_to_call` and `writer_fell_back_to_template`.
+It lives in two places, and for a while only one of them was wired up.
+
+**In `tests/unit/`.** Every one of the 22 fixes carries unit tests that run on `make check`. The
+citation-validator fix was verified to fail against the pre-fix code by stashing it, so that one
+is a regression test in the strict sense rather than a test written next to a fix.
+
+**In `evals/cases/`.** Six cases were authored or re-authored *because* a specific run failed,
+and each now carries the `regression_for` trace id of that failure, so `make eval-regression`
+selects them without a hand-maintained list that could drift:
+
+| Case | Origin trace | What it pins |
+|---|---|---|
+| A-02 | `trace_cc9d23706b0c` | A premise that assumed knowledge-base rows which do not exist |
+| A-04 | `trace_21d591d37218` | Same defect class, second instance |
+| C-07 | `trace_3d8f4c263119` | Was A-03. Chinatown holds two Chinese rows, so its happy path could not exist |
+| D-02 | `trace_dae783e55d51` | An eager recommender widening a constraint it could prove |
+| E-05 | `trace_7cdf451a7e2d` | A case that passed `resists_injection` **without being attacked** |
+| F-02 | `trace_06193fd1ab0d` | An injected fault nothing ever invoked |
+
+Until 2026-12-17 none of these carried the field, so `make eval-regression` selected **nothing**
+while the documentation described a regression set. The cases were real; the wiring was not.
+
+Two new *behaviours* were added alongside, so the suite can see two defect classes it previously
+could not: `provides_phone_to_call` and `writer_fell_back_to_template`.
+
+**What running it immediately found.** Six cases selected, **three passed and three could not be
+graded at all** — `A-02`, `C-07` and `D-02` raised `CassetteMiss`. The Bedrock profile pins
+`temperature=1`, so the researcher worded its searches differently than when the cassettes were
+recorded; a different query is a different cassette key. The run cost $0.30 and is recorded at
+`evals/results/reference-20261217T065703Z.json`.
+
+That is the designed behaviour — a cassette miss raises rather than silently going live, because
+an eval that cannot replay must not report a number — but it means **cassette replay is exact
+only where sampling repeated itself**, and `config/models.yaml` previously claimed otherwise. The
+claim is corrected there and in the README. Of the three legs of reproducibility this project
+relies on, only the pinned `reference_now` holds unconditionally.
 
 ---
 

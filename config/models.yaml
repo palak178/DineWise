@@ -149,8 +149,12 @@ provider_timeout_floor_s:
 #
 # READ THIS NEXT TO `defaults.temperature: 0.0` BELOW, because on this profile that line is no
 # longer true and pretending otherwise would make the eval numbers look more reproducible than
-# they are. Sampling determinism is gone. The other two legs of reproducibility still hold:
-# `reference_now` is pinned per case, and the HTTP cassettes replay search and fetch exactly.
+# they are. Sampling determinism is gone, and it does not stop at the prose: a researcher that
+# words a search differently sends a different request, which is a different cassette key, so
+# the cassette misses. MEASURED 2026-12-17 on the six regression cases - three replayed, three
+# raised `CassetteMiss`. That is the designed failure (a miss raises rather than going live),
+# but it means cassette replay is exact only where sampling happened to repeat itself.
+# `reference_now`, pinned per case, is the one leg of reproducibility that holds unconditionally.
 provider_fixed_temperature:
   bedrock: 1.0
 

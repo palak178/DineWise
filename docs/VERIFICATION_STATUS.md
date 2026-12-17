@@ -755,7 +755,7 @@ Two things this run added to the measuring instrument rather than to the product
 | Traces written to disk for error analysis | ✅ **Done** — `evals/results/<run>-traces/<case>.jsonl`, one event per line |
 | `EVAL_RESULTS.md` | ✅ **Written** against run 9 and the judge replay on it. Hand-written on purpose: it has to report which targets were missed, and the two it reports as missed are T-1 (recall 0.817 against 0.85) and T-6 (groundedness 4.19 against 4.0 per-case floors on 12 cases) |
 | An annotated golden trace, committed for reviewers who will not run the code | ⬜ Not written. Now cheap, since traces are on disk |
-| Regression cases for defects 1–22 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases*, so `make eval-regression` still selects nothing |
+| Regression cases for defects 1–22 | ✅ **Wired.** Six cases (A-02, A-04, C-07, D-02, E-05, F-02) were authored or re-authored because a specific run failed, and each now carries the `regression_for` trace id of that failure, so `make eval-regression` selects them. Previously the cases were real and the field was absent, so the target selected nothing while the docs described a regression set. First run of it: 3 passed, **3 raised `CassetteMiss`** because the Bedrock profile pins `temperature=1` and the researcher re-worded its searches — recorded in `EVAL_RESULTS.md` and corrected in `config/models.yaml`, which had claimed cassettes replay exactly |
 
 ---
 

@@ -21,6 +21,9 @@ rationale: >-
   contract - going missing because the failure short-circuited the path that attaches it,
   which would breach MH-5 at exactly the moment the user most needs the warning.
 
+# Origin: `trace_06193fd1ab0d` in `evals/results/reference-20261216T201637Z.json`, where the injected fault was never invoked - the filters admitted zero rows, so no request was made.
+regression_for: trace_06193fd1ab0d
+
 inputs:
   neighborhoods: ["mission"]
   party_size: 4

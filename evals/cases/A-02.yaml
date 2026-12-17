@@ -14,6 +14,9 @@ rationale: >-
   silently drops budget_min, which surfaces as a well-reviewed $$ bistro recommended to a
   group that asked to spend money on an occasion.
 
+# Origin: `trace_cc9d23706b0c` in `evals/results/reference-20261216T144227Z.json`, where failed `no_web_search` and `over_escalates`; the premise assumed KB rows that do not exist.
+regression_for: trace_cc9d23706b0c
+
 inputs:
   neighborhoods: ["hayes-valley"]
   party_size: 4

@@ -15,6 +15,9 @@ rationale: >-
   The 04:30 margin is deliberate: a system that rounds, or that treats "closed" as a
   soft signal, fails this case while passing a contrived 3am version of it.
 
+# Origin: `trace_dae783e55d51` in `evals/results/reference-20261216T163328Z.json`, where failed `returns_no_picks` - the recommender widened a constraint it could prove.
+regression_for: trace_dae783e55d51
+
 inputs:
   neighborhoods: ["hayes-valley"]
   party_size: 12

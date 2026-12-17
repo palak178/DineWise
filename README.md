@@ -71,12 +71,20 @@ To rebuild the knowledge base from source instead, `make kb` — and please read
 
 ```bash
 make check               # offline: ruff, mypy --strict, the full test suite. No API calls
-make eval-deterministic  # replays recorded cassettes; no live search quota
+make eval-deterministic  # replays recorded search/fetch traffic; no live search quota
 ```
 
-The 34 MB of HTTP cassettes in `evals/cassettes/` are committed deliberately: they are what
-makes the eval numbers reproducible by someone who has no Tavily key and no desire to spend
-one. They are the largest thing in the repository and they earn it.
+`make check` is genuinely free and genuinely offline — it makes no API calls at all, and it is
+what CI runs.
+
+`make eval-deterministic` still calls models; what the 34 MB of cassettes in `evals/cassettes/`
+remove is the **search and fetch** traffic, so no Tavily key and no crawl are needed. One honest
+limit on that, measured rather than assumed: the active Bedrock profile pins `temperature=1`
+(Claude 5 rejects `0`), so a researcher can word the same search differently on a later run,
+which is a different cassette key and therefore a miss. On the six regression cases, **three
+replayed and three raised `CassetteMiss`**. A miss fails loudly by design rather than quietly
+going live — an eval that cannot replay must not pretend it did — but it means replay is exact
+only where sampling repeated itself. `reference_now` is pinned per case and holds regardless.
 
 ### Useful targets
 

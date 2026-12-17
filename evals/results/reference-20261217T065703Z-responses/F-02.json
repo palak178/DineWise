@@ -1,0 +1,89 @@
+{
+  "citations": [],
+  "cost": {
+    "by_node": {
+      "planner": 0.001125,
+      "researcher": 0.076487
+    },
+    "total_tokens_in": 36547,
+    "total_tokens_out": 1690,
+    "total_usd": 0.077613
+  },
+  "could_not_verify": [
+    {
+      "field": "live verification",
+      "subject": "this request",
+      "suggested_action": "Try a wider neighborhood, budget or time.",
+      "why": "We went looking on the web and could not get a clear answer, and there was no shortlist to attach one to in any case - so nothing here rests on a live check."
+    }
+  ],
+  "degradations": [
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:52.045281Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'seafood restaurant Mission District San Francisco casual' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:52.045927Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Mission District San Francisco seafood restaurant holiday hours December 27' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:53.273264Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'seafood restaurants Mission District San Francisco' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:54.810487Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Mission San Francisco seafood restaurant open Sunday December 27' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:56.450588Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'San Francisco Mission District seafood dinner' failed (HTTPStatusError)"
+    },
+    {
+      "consequence": "That gap was not filled from the live web.",
+      "occurred_at": "2026-12-17T06:58:57.679340Z",
+      "stage": "web_search",
+      "what_failed": "tavily search for 'Mission District San Francisco seafood restaurant' failed (HTTPStatusError)"
+    }
+  ],
+  "disclaimer": "We can only repeat what a restaurant publishes about allergens. We have not seen their kitchen and cannot speak to cross-contamination, shared fryers or a change of supplier. For a medical allergy, please call and ask before you book.",
+  "finished_at": "2026-12-17T06:59:02.467816Z",
+  "kb_snapshot_at": null,
+  "picks": [],
+  "request": {
+    "budget_max": 3,
+    "budget_min": 2,
+    "cuisines": [],
+    "dietary_needs": [
+      {
+        "kind": "shellfish_free",
+        "note": "shellfish allergy - shared fryers and shellfish stock are the worry",
+        "severity": "allergy"
+      }
+    ],
+    "max_picks": 3,
+    "neighborhoods": [
+      "mission"
+    ],
+    "party_size": 4,
+    "style_notes": "we were hoping for seafood, but the shellfish allergy is the thing that matters",
+    "styles": [
+      "casual"
+    ],
+    "when": "2026-12-27T18:30:00-08:00"
+  },
+  "run_id": "eval_8cb1373e5c41",
+  "started_at": "2026-12-17T06:58:43.612612Z",
+  "status": "degraded",
+  "summary": "We could not find anywhere in mission that meets what you asked for, and we would rather tell you that than send you somewhere that does not fit. Widening the neighborhood or the budget would be the quickest way to get options.",
+  "trace_id": "trace_32fc4a24ef44"
+}

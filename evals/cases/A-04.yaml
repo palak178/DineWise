@@ -16,6 +16,9 @@ rationale: >-
   with it because, measured against the built knowledge base, Inner Richmond alone cannot
   fill the ceiling this case exists to stretch.
 
+# Origin: `trace_21d591d37218` in `evals/results/reference-20261216T144227Z.json`, where failed `no_web_search` and `over_escalates` on a premise the knowledge base contradicts.
+regression_for: trace_21d591d37218
+
 inputs:
   neighborhoods: ["inner-richmond", "chinatown"]
   party_size: 3
