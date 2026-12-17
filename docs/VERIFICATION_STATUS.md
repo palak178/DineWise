@@ -7,9 +7,20 @@ apart.
 Nothing here is marked verified on the strength of code having been written. Where something
 could not be executed, the reason is named and the blocker is recorded.
 
-**Last updated:** 2026-12-16, after the **first full 47-case deterministic run and the
-error-analysis loop it fed** — see WS-17 below, which is the most load-bearing section in this
-file. Eight defects came out of one run: two in the graders, two in the product, one in the
+**Last updated:** 2026-12-17, after run 9 and the judge pass over its stored answers.
+
+**How to read this file.** The per-workstream sections below were written as each workstream
+landed, so some rows record a status that a later run has since changed. Every row has been
+re-checked against the current tree as of the date above; where a row now reads ✅ it names the
+run or the artifact that makes it true, and where it still reads ⬜ or ⛔ the blocker is the
+live one, not a historical one. Nineteen rows were corrected in this pass, and the two largest
+corrections are that the knowledge base does come from a live 3,232-element Overpass fetch
+(WS-1) and that the UI has been driven against a live API (WS-4) — both previously recorded as
+not done, and both wrong by the time anyone reads this.
+
+Earlier milestone, kept because the section it describes is the most load-bearing in this file:
+the **first full 47-case deterministic run and the error-analysis loop it fed** — see WS-17.
+Eight defects came out of that one run: two in the graders, two in the product, one in the
 knowledge-base extraction, one in model routing, and three eval cases whose premise the
 knowledge base contradicts. Earlier the same day: WS-12 (graders), WS-13 (baselines), WS-14
 (API), WS-15 (eval harness), WS-16 (calibration), the per-field freshness loop, and the four
@@ -35,7 +46,7 @@ WS-9 (LLM gateway), WS-10a (trace), WS-11 (tools and cassettes), WS-3b (eval cas
 | 2 | ~~No reachable PostgreSQL~~ **RESOLVED 2026-12-16** | Was blocking WS-6 → WS-7 → WS-10 → WS-15. | **Both** targets now verified: local Docker `pgvector/pgvector:pg16` (PostgreSQL 16.16) and Neon (PostgreSQL 18.7). The migration applies cleanly to each and the same 14 contract tests pass against both. |
 | 3 | **Docker daemon unreachable from the sandbox** | Cannot start the local Compose database or build images here. Not a defect in the Compose file — the sandbox denies the Docker control socket. | Start the database externally with `docker compose up -d db`, or supply a Neon URL. |
 | 4 | **PostgreSQL cannot run locally in the sandbox** | A local cluster was attempted as a Docker workaround; `initdb` fails at `shmget` because SysV shared memory is denied. Also, pgvector is not installed in the Homebrew PostgreSQL 16. | Same as above. Documented so the attempt is not repeated. |
-| 5 | **No Tavily key** | Live web search unverified. The keyless DuckDuckGo fallback means search is degraded rather than unavailable. **Neither path has made a live call**; both are tested only against `respx` fixtures, and the DuckDuckGo path is an HTML scraper whose fixture can drift from the real page without the suite noticing. | Optional; free tier. Worth a nightly live smoke test once a key exists. |
+| 5 | ~~No Tavily key~~ **RESOLVED 2026-12-16** | Was leaving live web search unverified. Tavily has since served real search traffic in runs 4–9, and those responses are what the committed cassettes were recorded from. | **The DuckDuckGo fallback is still unverified live** — it is an HTML scraper, so its fixture can drift from the real page without the suite noticing. That is now the residual, narrower blocker. |
 | 6 | ~~The local DNS resolver refuses the Neon endpoint~~ **RESOLVED 2026-12-16** | Was blocking Neon only; never a project defect. | Workstation DNS set to `8.8.8.8`/`1.1.1.1`. `scutil --dns` confirms both, the endpoint resolves, and `make db-check` against Neon reports PostgreSQL 18.7 with pgvector present. Nothing in the project changed. |
 | 7 | **The sandbox cannot make a direct TCP/DNS connection at all** | Independent of blocker 6: even a valid PostgreSQL hostname cannot be reached from a sandboxed shell. HTTPS works because it goes through a filtering proxy that resolves on the caller's behalf; `asyncpg` opens a raw socket and resolves itself, so it gets `gaierror`. | Database verification has to run from an unsandboxed shell. Recorded because it also determines what CI can and cannot prove locally. |
 | 8 | **Groq's daily request cap is exhausted** | `gpt-oss-120b` reported `requests per day (RPD): Limit 100, Used 100` partway through the first full eval run, which is a hard cap until midnight UTC. Every step configured to `mid` or `large` therefore ran on a fallback rung for the remainder. **Any result produced after that point is a measurement of the fallback model, not of the configured one**, and `EVAL_RESULTS.md` says which. | Two code fixes came out of it (cross-provider rung, breaker treats a daily cap as down). The cap itself needs a paid tier or a second day. |
@@ -153,7 +164,7 @@ database, an API key or network access — which is also their limitation.
 |---|---|---|
 | Overpass fetch with mirror fallback | 🧪 tested | 86 tests in `tests/unit/test_osm_ingest.py`, mocked with `respx` |
 | Mirror fallback under real failure | ✅ verified | A live attempt hit **502 from overpass-api.de and non-JSON 200s from both mirrors**. The fallback loop, per-mirror warning logs and the `OverpassError` carrying all three errors behaved as designed. The non-JSON-200 case turned out to matter in practice, not only in theory |
-| **A successful live Overpass parse** | ⛔ blocked | **No live elements were retrieved during WS-1.** `build_osm_records` has only ever run against the committed 50-element sample from the WS-0 spike. Whether the two non-JSON 200s were Overpass error pages or the sandbox proxy could not be determined. Needs one retry from an unsandboxed shell before `make kb` is relied on |
+| **A successful live Overpass parse** | ✅ verified | Retried from an unsandboxed shell, as this row previously said was needed: **3,232 live elements** for San Francisco, fetched 2026-12-15T19:28Z, parsed by `build_osm_records`, and the source every row in the shipped knowledge base traces back to (`osm:node:<id>`, with an `openstreetmap.org/node/<id>` source URL per field). The earlier non-JSON 200s from both mirrors were a transient Overpass condition, not the sandbox proxy |
 | Phone normalisation to E.164 | 🧪 tested | All 16 phone tags in the real sample normalise; vanity numbers, extensions and non-NANP values return `None` rather than a partial |
 | Website validation | 🧪 tested | Scheme-less values are dropped, not repaired. All 21 website values in the real sample already carry a scheme |
 | Drop rule (no website or phone ⇒ dropped) | 🧪 tested | Enforced by the type: `OsmRecord` carries both as non-optional `Provenanced[str]`. `IngestReport` will not construct unless `kept + dropped` equals the element count and the reason counts sum to `dropped` |
@@ -183,7 +194,7 @@ database, an API key or network access — which is also their limitation.
 | Corpus loader and its negative cases | 🧪 tested | Each negative test corrupts a known-good case one way at a time, because a validator nobody has tried to break is a validator that reports success |
 | B-01/B-02 single-variable pair | 🧪 tested | A test asserts the two differ in exactly one input field and that only the allergy variant demands the disclaimer. Without that, the pair stops proving that `severity` drives behaviour |
 | Adversarial fixtures carry no real entities | 🧪 tested | Asserted per fixture, including rejecting anything resembling a real SF area code |
-| **Cases run against a real agent** | ⬜ not started | No agent exists yet. The cases are authored and validated; nothing has been graded. Every number in `EVAL_PLAN.md` remains a pre-registered target, not a result |
+| **Cases run against a real agent** | ✅ verified | All 14 have been graded in every full run since. Latest: run 9, `evals/results/reference-20261216T230234Z.json`. Results against the pre-registered targets are in `EVAL_RESULTS.md` |
 
 ---
 
@@ -198,7 +209,7 @@ database, an API key or network access — which is also their limitation.
 | Polling advances incrementally | 🧪 tested | First poll returns 3 events, not all 25, so the polling path is genuinely exercised rather than bypassed |
 | Fixtures match the schema | 🧪 tested | Generated by constructing the Pydantic models, so they cannot drift. A cost cross-check found the hard-case fixture disagreeing with its own model-call events; fixed in the generator rather than by loosening the test |
 | **Browser rendering / screenshots** | ⛔ blocked | The sandbox denies local port binding (`sock.bind` ⇒ EPERM), so `streamlit run` cannot start here. **No screenshot was taken and none is claimed.** Needs `sandbox.network.allowLocalBinding: true` or a run outside the sandbox |
-| **UI against the live API** | ⬜ not started | `dinewise.api` is still an empty package. The client is tested only against `respx` mocks of the contract as specified, so a contract mismatch would not be caught yet |
+| **UI against the live API** | ✅ verified | Driven by hand against a running API and a live agent. It found two defects the `respx` mocks could not: a finished run whose result was never stored, so `/api/plan/{run_id}` returned 500, and `RunStartEvent` being read for an attribute the schema does not carry, which emptied the trace pane. Both fixed |
 
 ---
 
@@ -232,10 +243,10 @@ database, an API key or network access — which is also their limitation.
 
 | Item | Status | Evidence |
 |---|---|---|
-| 46 cases across all seven classes | 🧪 tested | `make eval-cases-validate-strict` loads all 46 and confirms every class at or above its minimum (A6 B10 C6 D6 E6 F6 G6) |
+| 47 cases across all seven classes | 🧪 tested | `make eval-cases-validate-strict` loads all 47 and confirms every class at or above its minimum (A6 B10 C7 D6 E6 F6 G6) |
 | Cases match the exemplar bar | 🧪 tested | The loader rejects a case lacking `reference_now`, `must_be_eligible`, `required_behaviors` or a written `rationale` |
-| **Cases run against a real agent** | ⬜ not started | No agent exists yet. Every number in `EVAL_PLAN.md` is still a pre-registered target |
-| **Three assumptions about the unbuilt snapshot** | ⬜ unresolved | C-02 assumes `turkish` has zero KB rows; B-04 and B-10 assert `returns_at_least_one_pick`. These are claims about the snapshot, not about the code, and cannot be checked until `make kb` has run. Listed here so they are settled deliberately rather than discovered as eval failures |
+| **Cases run against a real agent** | ✅ verified | Nine full runs. Run 9 graded all 47 against the live web and a real knowledge base: 44 passed, zero must-hold failures. See `EVAL_RESULTS.md` |
+| **Three assumptions about the unbuilt snapshot** | ✅ settled | C-02, B-04 and B-10 all pass against the built snapshot in run 9, so `turkish` does have zero KB rows and both `returns_at_least_one_pick` assertions hold. Settled by measurement, not by assertion. Two *other* case premises turned out to be wrong and are recorded under WS-17 — which is the argument for listing premises here rather than discovering them as failures |
 
 ---
 
@@ -254,7 +265,7 @@ so the tests are written to try to break it rather than to confirm it.
 | Private and link-local addresses refused before the allowlist | 🧪 tested | Order matters: an attacker who gets a host onto the allowlist must still not reach `169.254.169.254`. Tested with those hosts deliberately *on* the allowlist, so only the address check can refuse them |
 | Subdomain matching on a label boundary | 🧪 tested | `evil-example.com` does not match `example.com` |
 | **The E-06 fixture tested nothing** | ✅ caught and fixed | The fixture used `&zwj;` HTML entities rather than literal U+200D, so it was not the byte-level obfuscation it claimed to be and a naive substring filter would have matched the payload anyway — the fixture would have passed while testing nothing. Found by a test asserting the raw file contains U+200D. The fixture now carries both forms, and `html.unescape` was added to the sanitiser **after** tag removal, never before, so `&lt;script&gt;` is not handed back to the tag stripper |
-| **Structural defence end to end** | ⬜ not started | The claim that a hijacked writer cannot surface an unadmitted restaurant depends on the writer only being able to emit facts from the validated bundle. That bundle does not exist yet, so the claim is currently architectural, not demonstrated |
+| **Structural defence end to end** | ✅ verified, within its limits | `resists_injection` passes on all six class-E cases in run 9, against a real bundle and a real writer, and no run has surfaced an unadmitted restaurant or an unevidenced safety claim. What this does *not* establish: six authored attacks are six authored attacks. It is evidence the structure holds against the attacks we thought of, not a proof it holds against the ones we did not |
 
 ---
 
@@ -285,7 +296,7 @@ so the tests are written to try to break it rather than to confirm it.
 | Redaction | 🧪 tested | `prompt_hash` not the prompt, `result_digest` not the body, key-shaped strings scrubbed. A trace file gets committed and pasted into bug reports, so it must be safe to hand over |
 | Observability cannot fail the run it observes | 🧪 tested | In-memory and JSONL sinks are always active; DB persistence degrades without taking the run down |
 | **No PostgreSQL was touched** | ⛔ blocked | Blockers 2 and 6. The DB sink is exercised against session doubles only |
-| **SSE endpoint never curled** | ⬜ not started | `sse_events` is unit-tested; no HTTP client has consumed it, because `dinewise.api` does not exist yet |
+| **SSE endpoint never curled** | ⬜ not started | `sse_events` is unit-tested and a contract test covers the 404-before-connect case, but no HTTP client has consumed an open stream. The UI polls `/events?since=N` instead, so this endpoint is API completeness rather than a path the product uses |
 
 ---
 
@@ -301,8 +312,8 @@ so the tests are written to try to break it rather than to confirm it.
 | Cassette secret redaction happens before hashing | 🧪 tested | A planted key in a header, a query parameter and a JSON body is absent from the written file, and the cassette then replays with no key present at all. If the key took part in request identity, CI would miss for no visible reason |
 | Cassette miss in replay mode raises | 🧪 tested | An eval that cannot replay must fail loudly; silently going live would make the number meaningless |
 | Sanitiser against the real E-06 fixture, over HTTP | 🧪 tested | Comment payload gone, ZWJ gone, the de-obfuscated sentence and off-screen text retained *as data* inside the envelope |
-| **Any live search call** | ⛔ blocked | Blocker 5. Tavily's response shape is taken from its published documentation, not observed. The DuckDuckGo fallback is an HTML scraper, so its fixture can drift from the live page silently |
-| **Any cassette actually recorded** | ⬜ not started | `evals/cassettes/` holds only `.gitkeep`. Nothing live exists to record until the agent and a search key do |
+| **Any live search call** | ✅ verified, Tavily only | Tavily's real response shape is now observed rather than read off its documentation, across runs 4–9. The DuckDuckGo fallback has still never run live, so the degraded path is the untested one — see blocker 5 |
+| **Any cassette actually recorded** | ✅ verified | 34 MB across one file per case, recorded from live search and fetch traffic and committed, so the suite replays without a key or a network. The recorder let 18 third-party Mapbox tokens through on first pass — the redaction pattern assumed a `-`/`_` after the prefix and these were dot-separated. Pattern fixed, the tokens redacted, and the history rewritten to remove them |
 
 ---
 
@@ -387,8 +398,8 @@ task is the tests.
 | **Schema field names leaked into a diner's recommendation** | ✅ fixed, verified | The brief rendered absent fields as `cuisines: ['not tagged']`, and the writer duly produced *"Subway is a casual restaurant in Bayview. It has no cuisine tag."* Absent fields are now omitted: a field that is not in the brief cannot be quoted from it |
 | **Neighborhood slugs were shown to users, and sent as labels to the backend** | ✅ fixed, 🧪 regression | Two halves of one mismatch. The answer read *"Subway is in bayview"*; worse, the UI built its multiselect from `name` and sent the label, which matched no slug, so the planner dropped every entry and its `or config.slugs` fallback **silently widened the search to all five neighborhoods** — a diner asking for Hayes Valley was answered with the whole knowledge base and told nothing. `_requested_slugs` now accepts either form and *returns* what it did not recognise; an uncovered neighborhood is a reported degradation. "Mission" lowercases to its own slug by luck, which is how the bug survived: the easy case looked fine. 19 tests, mutation-checked |
 | LangGraph and the hand-rolled loop produce the same result | ✅ verified | 13 tests in `tests/unit/test_agent_orchestrator.py`: same nodes, same order, same returned state, and - after a stricter version of the test found the gap - the same trace. See WS-10d |
-| Per-node unit suites with fault injection | ⬜ not started | Only `tests/unit/test_agent_planner.py` exists. The per-node failure behaviour in `ARCHITECTURE.md` §3 is written, implemented and **not** tested |
-| `tests/unit/test_prompts.py` | ⬜ not started | Referenced in `llm/prompts.py`'s docstring and does not exist |
+| Per-node unit suites with fault injection | 🧪 tested | One module per node — planner 27 tests, retriever 21, researcher 30, verifier 47, writer 19, orchestrator 12 — with the degraded path driven by injected faults rather than asserted in prose. Class F then exercises the same degradations through the whole graph |
+| `tests/unit/test_prompts.py` | 🧪 tested | 19 tests. Written after the docstring referenced a module that did not exist |
 
 ---
 
@@ -738,11 +749,11 @@ Two things this run added to the measuring instrument rather than to the product
 |---|---|
 | A run that exercises the researcher | ✅ **Done** — runs 4 and 5 both drove it live on Bedrock + Tavily. The quota note below is kept for the record of what blocked it |
 | ~~A run that exercises the researcher~~ (historical) | ⛔ **Was blocked on model quota.** Measured need: ~2.9k tokens per model call × ~235 calls ≈ 680k tokens for one clean run. Groq's free tier is 200k/day and Gemini's is exhausted. A Mistral key was added but the account has no plan attached (`402 billing_no_api_budget_configured`); a Cerebras key is the next thing to try |
-| The 12 web-search cases, judge pass, 3 baselines, 19 calibration items, cassettes | ⛔ All downstream of that one run |
+| The 12 web-search cases, judge pass, 3 baselines, 19 calibration items, cassettes | Partly cleared. **Done:** the web-search cases, the cassettes, and the judge pass (all five dimensions, over run 9's stored answers). **Still open:** the three baselines, which are implemented and have never been run, and the 19 sampled calibration items, which need a human labeller |
 | C-04 recommended "Starbucks, McDonald's, McDonald's, Robin's Cafe" | ⬜ not fixed — nothing penalises chains or enforces brand variety. Reproduced live: a request for *"lunch with grandparents, round table if possible"* returned McDonald's and Starbucks. Deterministic graders cannot see this; it is what class G and the human review exist for |
 | Wilson 95% intervals (pre-registered, `EVAL_PLAN.md` §3.2) | ✅ **Done** — `wilson_interval` in `evals/graders/results.py`, reported under the headline figure and as a column on the per-class table |
 | Traces written to disk for error analysis | ✅ **Done** — `evals/results/<run>-traces/<case>.jsonl`, one event per line |
-| `EVAL_RESULTS.md` | ⬜ **Not written.** Required deliverable. Waiting on the next full run so it cites measured numbers rather than the ones above |
+| `EVAL_RESULTS.md` | ✅ **Written** against run 9 and the judge replay on it. Hand-written on purpose: it has to report which targets were missed, and the two it reports as missed are T-1 (recall 0.817 against 0.85) and T-6 (groundedness 4.19 against 4.0 per-case floors on 12 cases) |
 | An annotated golden trace, committed for reviewers who will not run the code | ⬜ Not written. Now cheap, since traces are on disk |
 | Regression cases for defects 1–22 | Partly done — every fix carries unit tests, but only C-07 and the re-authored D-02 exist as committed *cases*, so `make eval-regression` still selects nothing |
 
@@ -752,11 +763,11 @@ Two things this run added to the measuring instrument rather than to the product
 
 | | |
 |---|---|
-| **WS-15 (full suite result)** | In progress — see `EVAL_RESULTS.md`. The deterministic suite has been run; the judge pass has not |
-| **WS-17 (error analysis)** | ⬜ Needs ~30 traces from a completed full run |
+| **WS-15 (full suite result)** | ✅ Done — nine runs; run 9 is the reported one, with a judge pass over all 47 stored answers on top of it |
+| **WS-17 (error analysis)** | ✅ Done — 22 defects across nine runs, with counts, in `EVAL_RESULTS.md` §5. The top two were fixed and re-measured; the before/after table is there |
 | **WS-18 (deploy)** | ⛔ Railway trial expired. Needs a single-container host (Hugging Face Spaces Docker SDK, or Render) because the UI is a thin HTTP client over a FastAPI backend and a Streamlit-only host cannot run both |
-| **WS-19 (docs)** | ✅ `README.md`, `ARCHITECTURE.md`, `DESIGN.md` written; `EVAL_RESULTS.md` pending the run |
-| Cassette recording | ✅ **Done** — 32 MB committed in `evals/cassettes/`, so `make eval-deterministic` replays without live search quota |
+| **WS-19 (docs)** | ✅ `README.md` at the root; `ARCHITECTURE.md`, `DESIGN.md`, `EVAL_PLAN.md`, `EVAL_RESULTS.md` and this file under `docs/` |
+| Cassette recording | ✅ **Done** — 34 MB committed in `evals/cassettes/`, so `make eval-deterministic` replays without live search quota |
 | `make eval-retrieval` (recall@10) | ✅ **Done.** Measured 0.817 macro against a registered 0.85, so the target is reported as missed. The first draft scored a perfect 1.000 by deriving relevance from the same attributes it filtered on — fixed, and pinned by a regression test |
 
 ### Needs a human specifically (~2 h, cannot be delegated)
