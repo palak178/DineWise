@@ -1,10 +1,61 @@
 # Human review — class G
 
-> **Status: protocol and cases committed; the six judgments are outstanding.**
-> They require a person, and a person has not yet sat down with the responses. This file is
-> deliberately committed in this state rather than omitted: a review described but not done is
+> **Status: protocol and cases committed; the six taste judgments are outstanding.**
+> They require a person, and no person sat down with the responses before submission. This file
+> is deliberately committed in this state rather than omitted: a review described but not done is
 > worse than one honestly marked as pending, and
 > [`VERIFICATION_STATUS.md`](../docs/VERIFICATION_STATUS.md) carries the same entry.
+>
+> **What was done instead, and what it is worth.** The six stored answers were read, and the
+> reading produced two findings recorded below. Both are structural rather than matters of taste
+> — they compare a pick's *rank* against evidence the system itself holds — so they do not need
+> a taste verdict to stand, and both are mechanically checkable. They are not a substitute for
+> the six verdicts. The question "is this a good recommendation?" is still unanswered.
+
+---
+
+## Two findings from reading the six answers
+
+Neither is a taste call. Both come from comparing the ranking against the evidence bundle, and
+both could be deterministic checks.
+
+### 1. A pick carrying evidence for the declared need was ranked last
+
+**G-06**, one vegan among five omnivores, Mission. The ranking was McDonald's, Valencia Pizza &
+Pasta, Starbucks, then **Joyride Pizza as the fallback at #4** — and Joyride Pizza is the *only*
+pick in the set with a first-party vegan statement, cited in the answer as `"Vegan &
+gluten-free"` `[c1]`. The other three each say *"Its own pages say nothing about vegan options."*
+
+So the system found real evidence for the one need that defined the case and ranked it below
+three picks with none. The writer reported this accurately; the ranker produced it.
+
+**As a check:** no pick with `verified` evidence for a declared need should rank below a pick
+with `unknown` evidence for that need. That is computable from the bundle with no model and no
+human, and it would have failed this case.
+
+### 2. One style tag answers two different questions
+
+**G-05**, a solo diner who asked to sit at the counter, Chinatown. Ranked Starbucks #1 and
+McDonald's #2, both on the tag `counter_service`. That tag means *"you order at a counter"*. The
+diner asked for *"a counter to sit at"*. Sushirrito and Rural Ramen Bar, the two plausible
+answers, came #3 and #4.
+
+**As a check:** harder, and honestly stated as such — it needs the vocabulary split before it can
+be graded, because today there is no field that distinguishes counter *service* from counter
+*seating*. Recorded as a data-model finding rather than a gradeable behaviour.
+
+### The pattern behind both, and across G-01 and G-03
+
+Chains rank well because they are well-tagged: consistent hours, consistent style tags, a working
+phone and website on every row. The writer then argues against the pick it was handed — G-03's
+answer says of Burger King *"That does not suit showing a serious home cook something good, so I
+would not choose it for this dinner."* The honesty layer is working. The ranking layer is the
+weak one, and `VERIFICATION_STATUS.md` already carries "nothing penalises chains or enforces
+brand variety" as an open defect from C-04. These four cases are the same defect, found again
+by a different route.
+
+**G-04 is the counter-example** and worth noting so the pattern is not overstated: Taqueria
+Cazadores, Rich Table, Pacifico and Lers Ros. Four real restaurants, a genuine choice, no chains.
 
 ## Why these six cases need a human at all
 

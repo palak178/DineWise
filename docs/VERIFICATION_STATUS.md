@@ -769,6 +769,8 @@ Two things this run added to the measuring instrument rather than to the product
 | **WS-19 (docs)** | ✅ `README.md` at the root; `ARCHITECTURE.md`, `DESIGN.md`, `EVAL_PLAN.md`, `EVAL_RESULTS.md` and this file under `docs/` |
 | Cassette recording | ✅ **Done** — 34 MB committed in `evals/cassettes/`, so `make eval-deterministic` replays without live search quota |
 | `make eval-retrieval` (recall@10) | ✅ **Done.** Measured 0.817 macro against a registered 0.85, so the target is reported as missed. The first draft scored a perfect 1.000 by deriving relevance from the same attributes it filtered on — fixed, and pinned by a regression test |
+| Manual end-to-end check by the author | ✅ verified | The questionnaire, the agent run, the trace pane and the picks pane were driven by hand in the browser and behaved as expected. This is a statement that the **system works**, not that its recommendations are good — the class-G taste verdicts below are a separate claim and remain outstanding |
+| Class-G taste verdicts | ⬜ not done | Six cases, `evals/human_review.md`. No person recorded a verdict before submission. Reading the six stored answers did produce **two structural findings** — a pick with verified vegan evidence ranked last behind three picks with none (G-06), and one style tag answering two different questions (G-05) — both recorded in that file. Neither is a taste judgment, so neither closes this row |
 
 ### Needs a human specifically (~2 h, cannot be delegated)
 
